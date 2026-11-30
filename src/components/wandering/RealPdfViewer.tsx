@@ -58,6 +58,14 @@ interface RealPdfViewerProps {
   onQuickAskText: (excerpt: string, prompt: string) => void;
   onTriggerFloatingInsight: (prompt: string) => void;
   onExtractedText: (summaryText: string) => void;
+  onActiveSelectionChange?: (
+    selection: {
+      text: string;
+      docId: string;
+      docLabel: string;
+      pageNumber: number;
+    } | null
+  ) => void;
 }
 
 interface PdfPageCanvasProps {
@@ -661,6 +669,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
   onQuickAskText,
   onTriggerFloatingInsight,
   onExtractedText,
+  onActiveSelectionChange,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
@@ -723,6 +732,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
       setLoading(true);
       setError(null);
       setSelectionPopup(null);
+      onActiveSelectionChange?.(null);
       setPendingNote(null);
       setActiveNoteId(null);
       setCurrentPage(1);
@@ -812,6 +822,8 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
       const raw = sel?.toString().replace(/\s+/g, ' ').trim() || '';
       const container = scrollContainerRef.current;
       if (raw.length < 3 || !container || !sel?.rangeCount) {
+        setSelectionPopup(null);
+        onActiveSelectionChange?.(null);
         return;
       }
 
@@ -844,8 +856,9 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
         ? Math.max(56, rRect.top - cRect.top + container.scrollTop - 48)
         : e.clientY - cRect.top + container.scrollTop - 44;
 
+      const cleanExcerpt = raw.slice(0, 260);
       setSelectionPopup({
-        text: raw.slice(0, 260),
+        text: cleanExcerpt,
         pageNumber: matchedPage,
         rects,
         anchorXPct: firstRect ? Math.min(92, firstRect.xPct + firstRect.wPct) : 50,
@@ -853,8 +866,14 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
         x,
         y,
       });
+      onActiveSelectionChange?.({
+        text: cleanExcerpt,
+        docId: currentDocKey,
+        docLabel: currentDocLabel,
+        pageNumber: matchedPage,
+      });
     },
-    [toolMode, currentPage]
+    [toolMode, currentPage, currentDocKey, currentDocLabel, onActiveSelectionChange]
   );
 
   const handleCreateHighlight = useCallback(
@@ -1250,6 +1269,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                     );
                   }
                   setSelectionPopup(null);
+                  onActiveSelectionChange?.(null);
                   window.getSelection()?.removeAllRanges();
                 }}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:bg-white/15 transition-colors whitespace-nowrap"
@@ -1268,6 +1288,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                     rects: selectionPopup.rects,
                   });
                   setSelectionPopup(null);
+                  onActiveSelectionChange?.(null);
                   window.getSelection()?.removeAllRanges();
                 }}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:bg-white/15 transition-colors whitespace-nowrap"
@@ -1280,6 +1301,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                 onClick={() => {
                   onQuoteText(selectionPopup.text);
                   setSelectionPopup(null);
+                  onActiveSelectionChange?.(null);
                   window.getSelection()?.removeAllRanges();
                 }}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:bg-white/15 transition-colors whitespace-nowrap"
@@ -1295,6 +1317,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                     '请围绕我刚刚划选的这段 PDF 原文，解读核心含义并给出一个关键追问'
                   );
                   setSelectionPopup(null);
+                  onActiveSelectionChange?.(null);
                   window.getSelection()?.removeAllRanges();
                 }}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:bg-white/15 transition-colors whitespace-nowrap"
@@ -1304,7 +1327,10 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setSelectionPopup(null)}
+                onClick={() => {
+                  setSelectionPopup(null);
+                  onActiveSelectionChange?.(null);
+                }}
                 className="p-1 rounded-full text-stone-400 hover:text-white"
               >
                 <X className="w-3 h-3" />

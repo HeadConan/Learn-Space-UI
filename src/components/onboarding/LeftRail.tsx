@@ -12,6 +12,7 @@ import {
   Settings2,
   Palette,
   Sparkles,
+  MessageSquareText,
 } from 'lucide-react';
 
 import type { LearnSpaceView } from './ViewSwitchCapsule';
@@ -32,6 +33,8 @@ interface LeftRailProps {
   onChangeAgentTone: (tone: AgentTone) => void;
   scheme: VisualScheme;
   onChangeScheme: (scheme: VisualScheme) => void;
+  agentDrawerOpen?: boolean;
+  onToggleAgentDrawer?: () => void;
 }
 
 export const LeftRail: React.FC<LeftRailProps> = ({
@@ -46,6 +49,8 @@ export const LeftRail: React.FC<LeftRailProps> = ({
   onChangeAgentTone,
   scheme,
   onChangeScheme,
+  agentDrawerOpen = false,
+  onToggleAgentDrawer,
 }) => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const avatarContainerRef = useRef<HTMLDivElement | null>(null);
@@ -198,6 +203,25 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         >
           <Library className="w-4 h-4" />
         </button>
+
+        {onToggleAgentDrawer && (
+          <>
+            <div className="w-5 h-px bg-stone-900/10 my-1" />
+            <button
+              type="button"
+              title="Global Agent 对话抽屉 (⌘J)"
+              aria-pressed={agentDrawerOpen}
+              onClick={onToggleAgentDrawer}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+                agentDrawerOpen
+                  ? 'bg-stone-900 text-amber-300 shadow-sm'
+                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-900/6'
+              }`}
+            >
+              <MessageSquareText className="w-4 h-4" />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Bottom Avatar & Settings Popover */}

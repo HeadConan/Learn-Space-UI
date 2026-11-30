@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   RotateCcw,
@@ -6,6 +6,8 @@ import {
   X,
   Search,
   Sparkles,
+  MessageSquareText,
+  Check,
 } from 'lucide-react';
 import {
   INITIAL_ONBOARDING_ITEMS,
@@ -26,8 +28,33 @@ import { OnboardingCard } from './components/onboarding/OnboardingCard';
 import { LeftRail, type RailFilterMode, type AgentTone } from './components/onboarding/LeftRail';
 import { WanderingWorkspace } from './components/wandering/WanderingWorkspace';
 import { ViewSwitchCapsule, type LearnSpaceView } from './components/onboarding/ViewSwitchCapsule';
-import { CanvasStageStub } from './components/onboarding/ViewStageStubs';
+import { CanvasView } from './components/canvas/CanvasView';
 import { GridView } from './components/grid/GridView';
+import { FloatingVoiceCapsule } from './components/voice/FloatingVoiceCapsule';
+import type { BoundPdfExcerpt } from './components/voice/useVoiceCompanion';
+import { GlobalAgentDrawer } from './components/agent/GlobalAgentDrawer';
+import {
+  RECENT_GLOBAL_THREAD,
+  RYM_PERSONAS,
+  type AgentContextRef,
+  type AgentCrystallizeSuggestion,
+  type AgentMessage,
+  type AgentPersonaMode,
+  type ContextSourceView,
+} from './data/globalAgent';
+import { PDF_CATALOG } from './data/pdfDocuments';
+import {
+  INITIAL_CANVAS_EDGES,
+  INITIAL_CANVAS_NODES,
+  computeNextCanvasPosition,
+  type CanvasDomain,
+  type CanvasEdge,
+  type CanvasNode,
+} from './data/canvasGraph';
+import {
+  INITIAL_SPACE_FILES,
+  type SpaceFileItem,
+} from './data/spaceFiles';
 
 const SPARK_PALETTE = [
   { bg: '#F7D08A', text: '#3A2606', muted: 'rgba(58, 38, 6, 0.72)' },
@@ -69,7 +96,58 @@ export default function App() {
   const [pdfAnnotations, setPdfAnnotations] = useState<PdfAnnotation[]>([]);
   const pendingPulseIdsRef = useRef<string[]>([]);
 
+  // Voice Companion System states (persists across desktop & workspace)
+  const [voiceBoundExcerpt, setVoiceBoundExcerpt] =
+    useState<BoundPdfExcerpt | null>(null);
+  const [voiceWorkspaceCtx, setVoiceWorkspaceCtx] = useState<{
+    topicTitle: string;
+    documentExcerpt: string;
+    splitMode: 'split' | 'pdf-focus' | 'agent-focus';
+  }>({
+    topicTitle: 'Wandering Onboarding 空间桌面',
+    documentExcerpt: '',
+    splitMode: 'split',
+  });
+  const [latestVoiceTurn, setLatestVoiceTurn] = useState<{
+    id: string;
+    userText: string;
+    assistantText: string;
+    excerpt?: BoundPdfExcerpt;
+  } | null>(null);
+
+  // Live Canvas View graph state (synced with Wandering PDF/voice/Agent actions)
+  const [canvasNodes, setCanvasNodes] = useState<CanvasNode[]>(INITIAL_CANVAS_NODES);
+  const [canvasEdges, setCanvasEdges] = useState<CanvasEdge[]>(INITIAL_CANVAS_EDGES);
+
+  // User-uploaded multi-format files in Grid Library
+  const [uploadedSpaceFiles, setUploadedSpaceFiles] = useState<SpaceFileItem[]>([]);
+  const [activeGridFile, setActiveGridFile] = useState<SpaceFileItem | null>(null);
+  const [focusGridFileId, setFocusGridFileId] = useState<string | null>(null);
+  const [selectedCanvasNodeId, setSelectedCanvasNodeId] = useState<string | null>(null);
+
+  // Unified Cross-View Global Agent Drawer & Editorial Stream State
+  const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
+  const [agentMessages, setAgentMessages] = useState<AgentMessage[]>([]);
+  const [agentInputText, setAgentInputText] = useState('');
+  const [agentLoading, setAgentLoading] = useState(false);
+  const [agentError, setAgentError] = useState<string | null>(null);
+  const [agentPersona, setAgentPersona] = useState<AgentPersonaMode>('rym-default');
+  const [pinnedContexts, setPinnedContexts] = useState<AgentContextRef[]>([]);
+  const [autoContextIncluded, setAutoContextIncluded] = useState(true);
+  const [quotedExcerpt, setQuotedExcerpt] = useState<string | null>(null);
+  const [globalToast, setGlobalToast] = useState<string | null>(null);
+  const lastFailedPromptRef = useRef<{
+    prompt: string;
+    excerpt?: string;
+    docCtx?: { title: string; excerpt: string };
+  } | null>(null);
+
   const stageRef = useRef<HTMLDivElement | null>(null);
+
+  const showGlobalToast = useCallback((msg: string) => {
+    setGlobalToast(msg);
+    window.setTimeout(() => setGlobalToast(null), 2600);
+  }, []);
 
   const recordWanderingInteraction = useCallback((itemId: string) => {
     const trajId = WANDERING_ID_TO_TRAJECTORY[itemId];
@@ -159,6 +237,20 @@ export default function App() {
     [getBodyRect, recordWanderingInteraction]
   );
 
+  const inferCanvasDomain = useCallback((hintText: string): CanvasDomain => {
+    const low = hintText.toLowerCase();
+    if (low.includes('eigen') || low.includes('linalg') || low.includes('特征') || low.includes('抽象') || low.includes('数学')) {
+      return '数学与视觉';
+    }
+    if (low.includes('spanish') || low.includes('subjunctive') || low.includes('macondo') || low.includes('西语') || low.includes('百年孤独') || low.includes('café')) {
+      return '语言与文学';
+    }
+    if (low.includes('ream') || low.includes('llm') || low.includes('agent') || low.includes('awareness')) {
+      return 'AI 与人机交互';
+    }
+    return '元认知反思';
+  }, []);
+
   const handleCrystallizeToCanvas = useCallback(
     (itemId: string, summaryTitle: string, nodeCount: number) => {
       const trajId = WANDERING_ID_TO_TRAJECTORY[itemId];
@@ -191,8 +283,31 @@ export default function App() {
           ...prev,
         ];
       });
+
+      const sourceItem = items.find((i) => i.id === itemId);
+      const domain = inferCanvasDomain(`${sourceItem?.title || ''} ${summaryTitle}`);
+      setCanvasNodes((prev) => {
+        const pos = computeNextCanvasPosition(prev);
+        return [
+          ...prev,
+          {
+            id: `cn-agent-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            title: summaryTitle,
+            summary: `来自 ${sourceItem?.title || 'Global Agent'} 的 ${nodeCount} 轮研讨外部化沉淀`,
+            domain,
+            origin: 'agent-crystallize',
+            timelineStage: 3,
+            timeLabel: '刚刚 · Agent',
+            x: pos.x,
+            y: pos.y,
+            color: 'cobalt',
+            targetWanderingId: itemId,
+            isNew: true,
+          },
+        ];
+      });
     },
-    []
+    [items, inferCanvasDomain]
   );
 
   const handleOpenThoughtCapture = useCallback(() => {
@@ -315,8 +430,36 @@ export default function App() {
         },
         ...prev,
       ]);
+
+      const domain = inferCanvasDomain(`${created.docLabel} ${titleSource}`);
+      setCanvasNodes((prev) => {
+        const pos = computeNextCanvasPosition(prev);
+        return [
+          ...prev,
+          {
+            id: `cn-pdf-${id}`,
+            title: fragTitle,
+            summary: isNote
+              ? `在《${created.docLabel}》p.${created.pageNumber} 贴上的阅读便签`
+              : `在《${created.docLabel}》p.${created.pageNumber} 高亮的关键段落`,
+            excerpt: created.excerpt || undefined,
+            domain,
+            origin: 'pdf-annotation',
+            timelineStage: 3,
+            timeLabel: `刚刚 · p.${created.pageNumber}`,
+            x: pos.x,
+            y: pos.y,
+            color: created.color,
+            targetWanderingId: fragId,
+            sourceDocId: created.docId.startsWith('upload:') ? undefined : created.docId,
+            sourcePage: created.pageNumber,
+            sourceAnnotationId: id,
+            isNew: true,
+          },
+        ];
+      });
     },
-    [pdfAnnotations.length]
+    [pdfAnnotations.length, inferCanvasDomain]
   );
 
   const handleUpdatePdfAnnotation = useCallback(
@@ -333,6 +476,13 @@ export default function App() {
             : card
         )
       );
+      setCanvasNodes((prev) =>
+        prev.map((node) =>
+          node.sourceAnnotationId === annotationId
+            ? { ...node, title: fragTitle }
+            : node
+        )
+      );
     },
     []
   );
@@ -342,7 +492,319 @@ export default function App() {
     setItems((prev) =>
       prev.filter((card) => card.sourceAnnotationId !== annotationId)
     );
+    const deadNodeId = `cn-pdf-${annotationId}`;
+    setCanvasNodes((prev) =>
+      prev.filter((n) => n.sourceAnnotationId !== annotationId)
+    );
+    setCanvasEdges((prev) =>
+      prev.filter((e) => e.sourceId !== deadNodeId && e.targetId !== deadNodeId)
+    );
   }, []);
+
+  const handleVoiceAutoCrystallize = useCallback(
+    ({
+      title,
+      detail,
+      color,
+      excerpt,
+    }: {
+      title: string;
+      detail: string;
+      color: keyof typeof ANNOTATION_PALETTE;
+      excerpt?: BoundPdfExcerpt;
+    }) => {
+      const palette = ANNOTATION_PALETTE[color] || ANNOTATION_PALETTE.amber;
+      const cardId = `voice-frag-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 6)}`;
+      const slotIndex = items.length;
+      const col = slotIndex % 3;
+      const row = Math.floor(slotIndex / 3) % 3;
+
+      const voiceCard: OnboardingItem = {
+        id: cardId,
+        kind: 'thought-spark',
+        materialLayer: 'topic-surface',
+        title,
+        subtitle: detail || '来自语音对话的即时认知碎片',
+        metaLine: excerpt
+          ? `语音灵感 · ${excerpt.docLabel} p.${excerpt.pageNumber}`
+          : '语音灵感 · 刚刚',
+        quote: excerpt ? `“${excerpt.text}”` : undefined,
+        homeX: 500 + col * 140,
+        homeY: 110 + row * 145,
+        w: 224,
+        h: excerpt ? 156 : 134,
+        mass: 0.85,
+        blockBg: palette.bg,
+        blockText: palette.text,
+        blockMuted: palette.muted,
+        sourceDocId:
+          excerpt && !excerpt.docId.startsWith('upload:')
+            ? excerpt.docId
+            : undefined,
+        sourcePage: excerpt?.pageNumber,
+        companionPrompt: `围绕我们刚刚语音讨论出的「${title}」，想继续追问细节还是沉淀进 Canvas？`,
+        activities: ['继续语音追问', '打开对应文献上下文', '沉淀至 Canvas'],
+      };
+
+      setItems((prev) => [...prev, voiceCard]);
+      setTrajectory((prev) => [
+        {
+          id: `traj-${cardId}`,
+          concept: title,
+          source: 'wandering',
+          wanderingCount: 1,
+          canvasCount: 0,
+          recentAction: excerpt
+            ? `语音讨论《${excerpt.docLabel}》p.${excerpt.pageNumber} 自动沉淀「${title}」`
+            : `语音对话自动沉淀桌面碎片「${title}」`,
+          targetWanderingId: cardId,
+        },
+        ...prev,
+      ]);
+
+      const domain = inferCanvasDomain(
+        `${excerpt?.docLabel || ''} ${title} ${detail}`
+      );
+      setCanvasNodes((prev) => {
+        const pos = computeNextCanvasPosition(prev);
+        return [
+          ...prev,
+          {
+            id: `cn-voice-${cardId}`,
+            title,
+            summary: detail || '来自 Wandering 语音陪伴对话的即时灵感沉淀',
+            excerpt: excerpt?.text,
+            domain,
+            origin: 'voice-fragment',
+            timelineStage: 3,
+            timeLabel: excerpt ? `刚刚 · 语音 p.${excerpt.pageNumber}` : '刚刚 · 语音',
+            x: pos.x,
+            y: pos.y,
+            color,
+            targetWanderingId: cardId,
+            sourceDocId:
+              excerpt && !excerpt.docId.startsWith('upload:')
+                ? excerpt.docId
+                : undefined,
+            sourcePage: excerpt?.pageNumber,
+            isNew: true,
+          },
+        ];
+      });
+
+      if (workspaceEntry) {
+        pendingPulseIdsRef.current = [...pendingPulseIdsRef.current, cardId];
+      } else {
+        window.setTimeout(() => pulseItem(cardId), 160);
+      }
+      return cardId;
+    },
+    [items.length, workspaceEntry, pulseItem, inferCanvasDomain]
+  );
+
+  const handleUndoVoiceCrystallize = useCallback((cardId: string) => {
+    setItems((prev) => prev.filter((card) => card.id !== cardId));
+    setTrajectory((prev) => prev.filter((rec) => rec.targetWanderingId !== cardId));
+    pendingPulseIdsRef.current = pendingPulseIdsRef.current.filter(
+      (id) => id !== cardId
+    );
+    const deadNodeId = `cn-voice-${cardId}`;
+    setCanvasNodes((prev) => prev.filter((n) => n.id !== deadNodeId));
+    setCanvasEdges((prev) =>
+      prev.filter((e) => e.sourceId !== deadNodeId && e.targetId !== deadNodeId)
+    );
+  }, []);
+
+  const handleUpdateCanvasNodePos = useCallback(
+    (nodeId: string, x: number, y: number) => {
+      setCanvasNodes((prev) =>
+        prev.map((n) => (n.id === nodeId ? { ...n, x, y } : n))
+      );
+    },
+    []
+  );
+
+  const handleCreateCustomCanvasNode = useCallback(
+    (input: {
+      title: string;
+      summary: string;
+      domain: CanvasDomain;
+      x: number;
+      y: number;
+    }) => {
+      setCanvasNodes((prev) => [
+        ...prev,
+        {
+          id: `cn-custom-${Date.now()}`,
+          title: input.title,
+          summary: input.summary,
+          domain: input.domain,
+          origin: 'seed',
+          timelineStage: 3,
+          timeLabel: '刚刚',
+          x: input.x,
+          y: input.y,
+        },
+      ]);
+    },
+    []
+  );
+
+  const handleAddManualCanvasEdge = useCallback(
+    (sourceId: string, targetId: string) => {
+      const id = `ce-manual-${Date.now()}`;
+      setCanvasEdges((prev) => [
+        ...prev,
+        {
+          id,
+          sourceId,
+          targetId,
+          status: 'confirmed',
+          bridgeKind: 'cross-domain',
+          label: '手动关联',
+          rationale: '在认知画布中手动拉线建立的思考关联，可点击上方输入框重命名关系词。',
+        },
+      ]);
+      return id;
+    },
+    []
+  );
+
+  const handleConfirmCanvasEdge = useCallback((edgeId: string) => {
+    setCanvasEdges((prev) =>
+      prev.map((e) => (e.id === edgeId ? { ...e, status: 'confirmed' } : e))
+    );
+    setTrajectory((prev) =>
+      prev.map((rec, idx) =>
+        idx === 1 || idx === 2
+          ? { ...rec, source: 'both', canvasCount: rec.canvasCount + 1 }
+          : rec
+      )
+    );
+  }, []);
+
+  const handleDismissCanvasEdge = useCallback((edgeId: string) => {
+    setCanvasEdges((prev) => prev.filter((e) => e.id !== edgeId));
+  }, []);
+
+  const handleDeleteCanvasEdge = useCallback((edgeId: string) => {
+    setCanvasEdges((prev) => prev.filter((e) => e.id !== edgeId));
+  }, []);
+
+  const handleRenameCanvasEdge = useCallback((edgeId: string, label: string) => {
+    setCanvasEdges((prev) =>
+      prev.map((e) => (e.id === edgeId ? { ...e, label } : e))
+    );
+  }, []);
+
+  const handleAddSuggestedCanvasEdges = useCallback(
+    (
+      bridges: {
+        sourceId: string;
+        targetId: string;
+        bridgeKind: 'cross-domain' | 'evolution' | 'tension';
+        label: string;
+        rationale: string;
+        followUpQuestion: string;
+      }[]
+    ) => {
+      const existing = new Set<string>();
+      for (const e of canvasEdges) {
+        existing.add(`${e.sourceId}::${e.targetId}`);
+        existing.add(`${e.targetId}::${e.sourceId}`);
+      }
+      const toAdd: CanvasEdge[] = [];
+      for (const b of bridges) {
+        const key = `${b.sourceId}::${b.targetId}`;
+        if (existing.has(key)) continue;
+        existing.add(key);
+        existing.add(`${b.targetId}::${b.sourceId}`);
+        toAdd.push({
+          id: `ce-ai-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          sourceId: b.sourceId,
+          targetId: b.targetId,
+          status: 'suggested',
+          bridgeKind: b.bridgeKind,
+          label: b.label,
+          rationale: b.rationale,
+          followUpQuestion: b.followUpQuestion,
+        });
+      }
+      if (toAdd.length > 0) {
+        setCanvasEdges((prev) => [...prev, ...toAdd]);
+      }
+      return toAdd.length;
+    },
+    [canvasEdges]
+  );
+
+  const handleJumpToWanderingFromCanvas = useCallback(
+    (node: CanvasNode) => {
+      const targetId = node.targetWanderingId;
+      if (targetId && items.some((i) => i.id === targetId)) {
+        handleNavigateToWandering(targetId);
+        return;
+      }
+      setActiveView('wandering');
+    },
+    [items, handleNavigateToWandering]
+  );
+
+  const handleLaunchWanderingFromBridge = useCallback(
+    (title: string, question: string, domain: CanvasDomain) => {
+      const palette = SPARK_PALETTE[items.length % SPARK_PALETTE.length];
+      const sparkId = `bridge-spark-${Date.now()}`;
+      const newCard: OnboardingItem = {
+        id: sparkId,
+        kind: 'open-exploration',
+        materialLayer: 'topic-surface',
+        title: `跨界探索：${title}`,
+        subtitle: question,
+        metaLine: `Canvas 跨界牵引 · ${domain}`,
+        homeX: 480,
+        homeY: 220,
+        w: 290,
+        h: 176,
+        mass: 1.05,
+        blockBg: palette.bg,
+        blockText: palette.text,
+        blockMuted: palette.muted,
+        companionPrompt: question,
+        activities: ['展开跨界对比阅读', '语音口头探讨该联系', '回到 Canvas 更新连线'],
+      };
+      setItems((prev) => [...prev, newCard]);
+      setTrajectory((prev) => [
+        {
+          id: `traj-${sparkId}`,
+          concept: `跨界探索：${title}`,
+          source: 'both',
+          wanderingCount: 1,
+          canvasCount: 1,
+          recentAction: `从 Canvas 跨界连线「${title}」开启新一轮 Wandering 探索`,
+          targetWanderingId: sparkId,
+        },
+        ...prev,
+      ]);
+      handleNavigateToWandering(sparkId);
+    },
+    [items.length, handleNavigateToWandering]
+  );
+
+  const handleVoiceTurnComplete = useCallback(
+    (turn: {
+      userText: string;
+      assistantText: string;
+      excerpt?: BoundPdfExcerpt;
+    }) => {
+      setLatestVoiceTurn({
+        id: `vturn-${Date.now()}`,
+        ...turn,
+      });
+    },
+    []
+  );
 
   const dimmedIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -369,6 +831,586 @@ export default function App() {
     return set;
   }, [items, filterMode, searchQuery]);
 
+  const allSpaceFiles = useMemo<SpaceFileItem[]>(() => {
+    const dynamicNotes: SpaceFileItem[] = pdfAnnotations.map((ann) => ({
+      id: `sf-ann-${ann.id}`,
+      name: `${ann.docLabel} · p.${ann.pageNumber} ${ann.kind === 'sticky-note' ? '便签' : '高亮'}.md`,
+      format: 'markdown',
+      extension: 'md',
+      sizeLabel: '1.2 KB',
+      updatedAt: ann.createdAt,
+      folderLabel: ann.docLabel,
+      summary: ann.noteText || ann.excerpt,
+      targetWanderingId: `pdf-frag-${ann.id}`,
+      textContent: `# ${ann.docLabel} · 第 ${ann.pageNumber} 页标注\n\n> ${ann.excerpt}\n\n${
+        ann.noteText ? `## 我的便签\n${ann.noteText}` : ''
+      }`,
+    }));
+    return [...uploadedSpaceFiles, ...dynamicNotes, ...INITIAL_SPACE_FILES];
+  }, [uploadedSpaceFiles, pdfAnnotations]);
+
+  const handleAddUploadedSpaceFiles = useCallback((newFiles: SpaceFileItem[]) => {
+    setUploadedSpaceFiles((prev) => [...newFiles, ...prev]);
+  }, []);
+
+  const handleOpenFileInWandering = useCallback(
+    (file: SpaceFileItem) => {
+      if (file.targetWanderingId && items.some((i) => i.id === file.targetWanderingId)) {
+        const matched = items.find((i) => i.id === file.targetWanderingId)!;
+        if (file.format === 'pdf') {
+          setActiveView('wandering');
+          window.setTimeout(() => {
+            handleOpenWorkspaceDirect(matched);
+          }, 180);
+        } else {
+          handleNavigateToWandering(matched.id);
+        }
+        return;
+      }
+
+      // Spawn imported Grid file directly onto Wandering desktop as a Liquid Glass or Spark card
+      const newCardId = `grid-import-${file.id}`;
+      const existing = items.find((i) => i.id === newCardId);
+      if (existing) {
+        handleNavigateToWandering(existing.id);
+        return;
+      }
+
+      const newCard: OnboardingItem = {
+        id: newCardId,
+        kind: file.format === 'pdf' ? 'glass-file' : 'thought-spark',
+        materialLayer: file.format === 'pdf' ? 'liquid-glass' : 'topic-surface',
+        title: file.name,
+        subtitle: file.summary,
+        metaLine: `${file.extension.toUpperCase()} · ${file.sizeLabel}`,
+        homeX: 520,
+        homeY: 220,
+        w: 248,
+        h: 148,
+        mass: 1.0,
+        blockBg: file.format === 'pdf' ? 'rgba(255,255,255,0.62)' : '#F7D08A',
+        blockText: '#1C1917',
+        blockMuted: '#57534E',
+        companionPrompt: `围绕你从文件库打开的《${file.name}》，想先梳理核心结构还是直接提问？`,
+        activities: ['在 Wandering 中查看', '发起语音探讨', '沉淀至 Canvas'],
+      };
+      setItems((prev) => [...prev, newCard]);
+      handleNavigateToWandering(newCardId);
+    },
+    [items, handleOpenWorkspaceDirect, handleNavigateToWandering]
+  );
+
+  const availableContexts = useMemo<AgentContextRef[]>(() => {
+    const wanderingRefs: AgentContextRef[] = items.map((it) => ({
+      id: `ctx-w-${it.id}`,
+      targetId: it.id,
+      sourceView: 'wandering',
+      title: it.title,
+      subtitle: it.subtitle || it.metaLine,
+      snippet: it.quote || it.companionPrompt,
+    }));
+    const gridRefs: AgentContextRef[] = allSpaceFiles.map((f) => ({
+      id: `ctx-g-${f.id}`,
+      targetId: f.id,
+      sourceView: 'grid',
+      title: f.name,
+      subtitle: `${f.extension.toUpperCase()} · ${f.folderLabel}`,
+      snippet: f.summary,
+    }));
+    const canvasRefs: AgentContextRef[] = canvasNodes.map((n) => ({
+      id: `ctx-c-${n.id}`,
+      targetId: n.id,
+      sourceView: 'canvas',
+      title: n.title,
+      subtitle: `${n.domain} · ${n.timeLabel}`,
+      snippet: n.excerpt || n.summary,
+    }));
+    return [...wanderingRefs, ...gridRefs, ...canvasRefs];
+  }, [items, allSpaceFiles, canvasNodes]);
+
+  const autoActiveContext = useMemo<AgentContextRef | null>(() => {
+    if (workspaceEntry) {
+      return {
+        id: `auto-ws-${workspaceEntry.item.id}`,
+        targetId: workspaceEntry.item.id,
+        sourceView: 'pdf',
+        title: voiceWorkspaceCtx.topicTitle || workspaceEntry.item.title,
+        subtitle: '当前 PDF 阅读工作区',
+        snippet: voiceWorkspaceCtx.documentExcerpt.slice(0, 180) || workspaceEntry.item.subtitle,
+      };
+    }
+    if (activeView === 'wandering' && selectedId) {
+      const card = items.find((i) => i.id === selectedId);
+      if (card) {
+        return {
+          id: `auto-w-${card.id}`,
+          targetId: card.id,
+          sourceView: 'wandering',
+          title: card.title,
+          subtitle: card.metaLine,
+          snippet: card.quote || card.subtitle,
+        };
+      }
+    }
+    if (activeView === 'grid') {
+      if (activeGridFile) {
+        return {
+          id: `auto-g-${activeGridFile.id}`,
+          targetId: activeGridFile.id,
+          sourceView: 'grid',
+          title: activeGridFile.name,
+          subtitle: `${activeGridFile.extension.toUpperCase()} · ${activeGridFile.folderLabel}`,
+          snippet: activeGridFile.summary,
+        };
+      }
+      const modeTitle =
+        gridOrientation === 'goal'
+          ? 'Goal 目标推进概览'
+          : gridOrientation === 'explore'
+            ? 'Explore 探索激发视图'
+            : gridOrientation === 'reflect'
+              ? 'Reflect 认知反思视图'
+              : 'Space 全部多格式文件库';
+      return {
+        id: `auto-grid-${gridOrientation}`,
+        targetId: `grid-${gridOrientation}`,
+        sourceView: 'grid',
+        title: modeTitle,
+        subtitle: 'Grid View 当前视角',
+        snippet: `当前共管理 ${allSpaceFiles.length} 份学习文件与 ${trajectory.length} 条周轨迹。`,
+      };
+    }
+    if (activeView === 'canvas') {
+      if (selectedCanvasNodeId) {
+        const node = canvasNodes.find((n) => n.id === selectedCanvasNodeId);
+        if (node) {
+          return {
+            id: `auto-c-${node.id}`,
+            targetId: node.id,
+            sourceView: 'canvas',
+            title: node.title,
+            subtitle: `${node.domain} · ${node.timeLabel}`,
+            snippet: node.excerpt || node.summary,
+          };
+        }
+      }
+      return {
+        id: 'auto-canvas-overview',
+        targetId: 'canvas-overview',
+        sourceView: 'canvas',
+        title: `Canvas 图谱（${canvasNodes.length} 节点 · ${canvasEdges.length} 连线）`,
+        subtitle: '跨领域认知演化画布',
+      };
+    }
+    return null;
+  }, [
+    workspaceEntry,
+    voiceWorkspaceCtx.topicTitle,
+    voiceWorkspaceCtx.documentExcerpt,
+    activeView,
+    selectedId,
+    items,
+    activeGridFile,
+    gridOrientation,
+    allSpaceFiles.length,
+    trajectory.length,
+    selectedCanvasNodeId,
+    canvasNodes,
+    canvasEdges.length,
+  ]);
+
+  const handleTogglePinContext = useCallback((ctx: AgentContextRef) => {
+    setPinnedContexts((prev) =>
+      prev.some((c) => c.id === ctx.id)
+        ? prev.filter((c) => c.id !== ctx.id)
+        : [...prev, ctx]
+    );
+  }, []);
+
+  // Sync completed voice turns into unified editorial stream
+  const syncedVoiceIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!latestVoiceTurn || latestVoiceTurn.id === syncedVoiceIdRef.current) {
+      return;
+    }
+    syncedVoiceIdRef.current = latestVoiceTurn.id;
+    const nowLabel = new Date().toLocaleTimeString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    setAgentMessages((prev) => [
+      ...prev,
+      {
+        id: `voice-u-${latestVoiceTurn.id}`,
+        role: 'user',
+        text: latestVoiceTurn.userText,
+        timestamp: nowLabel,
+        excerpt: latestVoiceTurn.excerpt?.text,
+        isVoiceTurn: true,
+      },
+      {
+        id: `voice-a-${latestVoiceTurn.id}`,
+        role: 'companion',
+        text: latestVoiceTurn.assistantText,
+        timestamp: nowLabel,
+        personaLabel: 'Rym · 语音',
+        isVoiceTurn: true,
+        crystallizeSuggestion: {
+          title:
+            latestVoiceTurn.assistantText.length > 16
+              ? `${latestVoiceTurn.assistantText.slice(0, 16)}…`
+              : latestVoiceTurn.assistantText,
+          summary: '源自实时语音对话的瞬时洞察，可沉淀为桌面或画布节点。',
+          domain: inferCanvasDomain(latestVoiceTurn.assistantText),
+          color: 'amber',
+          actionHint: '语音转写沉淀',
+        },
+      },
+    ]);
+  }, [latestVoiceTurn, inferCanvasDomain]);
+
+  // Keyboard shortcut Cmd/Ctrl + J to toggle Global Agent Drawer
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        if (!workspaceEntry) {
+          setAgentDrawerOpen((v) => !v);
+        }
+      } else if (e.key === 'Escape' && agentDrawerOpen && !workspaceEntry) {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag !== 'input' && tag !== 'textarea') {
+          setAgentDrawerOpen(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [agentDrawerOpen, workspaceEntry]);
+
+  const handleSendAgentMessage = useCallback(
+    async (
+      overridePrompt?: string,
+      overrideExcerpt?: string,
+      overrideDocContext?: { title: string; excerpt: string }
+    ) => {
+      const cleanPrompt = (overridePrompt ?? agentInputText).trim();
+      const excerptToSend = (overrideExcerpt ?? quotedExcerpt ?? '').trim();
+      if (!cleanPrompt && !excerptToSend) return;
+      if (agentLoading) return;
+
+      const attachedContexts: AgentContextRef[] = [];
+      if (autoActiveContext && autoContextIncluded) {
+        attachedContexts.push(autoActiveContext);
+      }
+      for (const p of pinnedContexts) {
+        if (!attachedContexts.some((c) => c.targetId === p.targetId)) {
+          attachedContexts.push(p);
+        }
+      }
+
+      const nowLabel = new Date().toLocaleTimeString('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+
+      const userMsg: AgentMessage = {
+        id: `agent-u-${Date.now()}`,
+        role: 'user',
+        text: cleanPrompt || '请结合我附带的上下文进行梳理。',
+        timestamp: nowLabel,
+        excerpt: excerptToSend || undefined,
+        attachedContexts:
+          attachedContexts.length > 0 ? attachedContexts : undefined,
+      };
+
+      const nextHistory = [...agentMessages, userMsg];
+      setAgentMessages(nextHistory);
+      if (!overridePrompt) setAgentInputText('');
+      if (!overrideExcerpt) setQuotedExcerpt(null);
+      setAgentLoading(true);
+      setAgentError(null);
+      lastFailedPromptRef.current = {
+        prompt: cleanPrompt,
+        excerpt: excerptToSend,
+        docCtx: overrideDocContext,
+      };
+
+      const spaceOverview = `Wandering 卡片(${items.length}): ${items
+        .slice(0, 5)
+        .map((i) => i.title)
+        .join('、')}; Canvas 节点(${canvasNodes.length}): ${canvasNodes
+        .slice(0, 5)
+        .map((n) => n.title)
+        .join('、')}`;
+
+      try {
+        const res = await fetch('/api/agent/converse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            activeView,
+            userPrompt: cleanPrompt,
+            personaMode: agentPersona,
+            agentTone,
+            selectedExcerpt: excerptToSend,
+            documentExcerpt:
+              overrideDocContext?.excerpt || voiceWorkspaceCtx.documentExcerpt,
+            topicTitle:
+              overrideDocContext?.title || voiceWorkspaceCtx.topicTitle,
+            attachedContexts,
+            spaceOverview,
+            recentMessages: nextHistory.map((m) => ({
+              role: m.role,
+              text: m.text,
+            })),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error || `请求失败 (${res.status})`);
+        }
+
+        const personaLabel =
+          RYM_PERSONAS.find((p) => p.id === agentPersona)?.label || 'Rym';
+        const replyTime = new Date().toLocaleTimeString('zh-CN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+
+        setAgentMessages((prev) => [
+          ...prev,
+          {
+            id: `agent-a-${Date.now()}`,
+            role: 'companion',
+            text: data.reply,
+            timestamp: replyTime,
+            personaLabel,
+            citations: data.citations || [],
+            crystallizeSuggestion: data.crystallizeSuggestion,
+            followUpPrompts: data.followUpPrompts || [],
+          },
+        ]);
+        lastFailedPromptRef.current = null;
+      } catch (err: unknown) {
+        setAgentError(
+          err instanceof Error ? err.message : 'Global Agent 暂时不可用'
+        );
+      } finally {
+        setAgentLoading(false);
+      }
+    },
+    [
+      agentInputText,
+      quotedExcerpt,
+      agentLoading,
+      autoActiveContext,
+      autoContextIncluded,
+      pinnedContexts,
+      agentMessages,
+      items,
+      canvasNodes,
+      activeView,
+      agentPersona,
+      agentTone,
+      voiceWorkspaceCtx.documentExcerpt,
+      voiceWorkspaceCtx.topicTitle,
+    ]
+  );
+
+  const handleRetryAgentMessage = useCallback(() => {
+    const failed = lastFailedPromptRef.current;
+    if (!failed) return;
+    handleSendAgentMessage(failed.prompt, failed.excerpt, failed.docCtx);
+  }, [handleSendAgentMessage]);
+
+  const handleLoadRecentThread = useCallback((docId?: string) => {
+    if (docId) {
+      const doc = PDF_CATALOG.find((d) => d.id === docId);
+      if (doc) {
+        const mapped: AgentMessage[] = doc.recentConversation.messages.map(
+          (m, idx) => ({
+            id: `recent-doc-${docId}-${idx}`,
+            role: m.role,
+            text: m.text,
+            timestamp: doc.recentConversation.timeAgo,
+            personaLabel: m.role === 'companion' ? 'Rym' : undefined,
+            excerpt: m.excerpt,
+            crystallizeSuggestion:
+              m.role === 'companion'
+                ? {
+                    title: doc.recentConversation.title,
+                    summary: `整理自《${doc.shortLabel}》的近期研讨`,
+                    domain: inferCanvasDomain(doc.title),
+                    color: 'amber',
+                    actionHint: '历史线程精华',
+                  }
+                : undefined,
+          })
+        );
+        setAgentMessages(mapped);
+        setAgentError(null);
+        return;
+      }
+    }
+    setAgentMessages(RECENT_GLOBAL_THREAD);
+    setAgentError(null);
+  }, [inferCanvasDomain]);
+
+  const handleResetAgentThread = useCallback(() => {
+    setAgentMessages([]);
+    setAgentError(null);
+  }, []);
+
+  const handleCrystallizeMessageToWandering = useCallback(
+    (messageId: string, suggestion: AgentCrystallizeSuggestion) => {
+      const palette =
+        ANNOTATION_PALETTE[suggestion.color] || ANNOTATION_PALETTE.amber;
+      const newCardId = `agent-wand-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 5)}`;
+
+      const slotIndex = items.length;
+      const col = slotIndex % 3;
+      const row = Math.floor(slotIndex / 3) % 3;
+
+      const card: OnboardingItem = {
+        id: newCardId,
+        kind: 'thought-spark',
+        materialLayer: 'topic-surface',
+        title: suggestion.title,
+        subtitle: suggestion.summary || '来自 Global Agent 对话流的一键沉淀',
+        metaLine: `Agent 沉淀 · ${suggestion.domain}`,
+        homeX: 520 + col * 145,
+        homeY: 96 + row * 145,
+        w: 236,
+        h: 146,
+        mass: 0.9,
+        blockBg: palette.bg,
+        blockText: palette.text,
+        blockMuted: palette.muted,
+        companionPrompt: `围绕我们沉淀下来的「${suggestion.title}」，下一步你想拖近哪份资料展开对比？`,
+        activities: ['拖近资料建立关联', '继续向 Rym 追问', '沉淀为 Canvas 节点'],
+      };
+
+      setItems((prev) => [...prev, card]);
+      setAgentMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId ? { ...m, savedToWanderingId: newCardId } : m
+        )
+      );
+      setTrajectory((prev) => [
+        {
+          id: `traj-${newCardId}`,
+          concept: suggestion.title,
+          source: 'wandering',
+          wanderingCount: 1,
+          canvasCount: 0,
+          recentAction: `从 Global Agent 对话一键投放「${suggestion.title}」至 Wandering 桌面`,
+          targetWanderingId: newCardId,
+        },
+        ...prev,
+      ]);
+
+      if (activeView === 'wandering' && !workspaceEntry) {
+        window.setTimeout(() => pulseItem(newCardId), 160);
+      } else {
+        pendingPulseIdsRef.current = [...pendingPulseIdsRef.current, newCardId];
+      }
+      showGlobalToast(`已投入 Wandering 桌面：「${suggestion.title}」`);
+    },
+    [items.length, activeView, workspaceEntry, pulseItem, showGlobalToast]
+  );
+
+  const handleCrystallizeMessageToCanvas = useCallback(
+    (messageId: string, suggestion: AgentCrystallizeSuggestion) => {
+      const nodeId = `cn-agent-msg-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 5)}`;
+
+      setCanvasNodes((prev) => {
+        const pos = computeNextCanvasPosition(prev);
+        return [
+          ...prev,
+          {
+            id: nodeId,
+            title: suggestion.title,
+            summary: suggestion.summary || '从 Global Agent 对话流一键沉淀的概念节点',
+            domain: suggestion.domain,
+            origin: 'agent-crystallize',
+            timelineStage: 3,
+            timeLabel: '刚刚 · Agent',
+            x: pos.x,
+            y: pos.y,
+            color: suggestion.color,
+            isNew: true,
+          },
+        ];
+      });
+
+      setAgentMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId ? { ...m, savedToCanvasNodeId: nodeId } : m
+        )
+      );
+      setTrajectory((prev) => [
+        {
+          id: `traj-${nodeId}`,
+          concept: suggestion.title,
+          source: 'canvas',
+          wanderingCount: 0,
+          canvasCount: 1,
+          recentAction: `从 Global Agent 对话沉淀节点「${suggestion.title}」至 Canvas`,
+          targetWanderingId: items[0]?.id || 'item-file-ream',
+        },
+        ...prev,
+      ]);
+      showGlobalToast(`已收入 Canvas 画布：「${suggestion.title}」`);
+    },
+    [items, showGlobalToast]
+  );
+
+  const handleJumpToSource = useCallback(
+    (sourceView: ContextSourceView, refId: string) => {
+      if (sourceView === 'canvas') {
+        setWorkspaceEntry(null);
+        setSelectedCanvasNodeId(refId);
+        setActiveView('canvas');
+        return;
+      }
+      if (sourceView === 'grid') {
+        setWorkspaceEntry(null);
+        if (allSpaceFiles.some((f) => f.id === refId)) {
+          setGridOrientation('files');
+          setFocusGridFileId(refId);
+        }
+        setActiveView('grid');
+        return;
+      }
+      if (sourceView === 'pdf') {
+        const matchedItem =
+          items.find((i) => i.sourceDocId === refId || i.id === refId) ||
+          items.find((i) => i.id === 'item-file-ream');
+        setActiveView('wandering');
+        if (matchedItem) {
+          handleOpenWorkspaceDirect(matchedItem);
+        }
+        return;
+      }
+      // wandering
+      setWorkspaceEntry(null);
+      if (items.some((i) => i.id === refId)) {
+        handleNavigateToWandering(refId);
+      } else {
+        setActiveView('wandering');
+      }
+    },
+    [allSpaceFiles, items, handleOpenWorkspaceDirect, handleNavigateToWandering]
+  );
+
   const viewTitle =
     activeView === 'wandering'
       ? 'Wandering Onboarding 空间桌面'
@@ -391,6 +1433,15 @@ export default function App() {
         onChangeAgentTone={setAgentTone}
         scheme={scheme}
         onChangeScheme={setScheme}
+        agentDrawerOpen={agentDrawerOpen && !workspaceEntry}
+        onToggleAgentDrawer={() => {
+          if (workspaceEntry) {
+            setWorkspaceEntry(null);
+            setAgentDrawerOpen(true);
+          } else {
+            setAgentDrawerOpen((v) => !v);
+          }
+        }}
       />
 
       {/* Main Learn Space Column */}
@@ -419,65 +1470,91 @@ export default function App() {
             )}
           </div>
 
-          {activeView === 'wandering' && (
-            <div className="flex items-center gap-3 shrink-0">
-              {/* Inline Search Input when Rail Search is toggled */}
-              <AnimatePresence>
-                {searchOpen && (
-                  <motion.div
-                    initial={{ width: 0, opacity: 0 }}
-                    animate={{ width: 200, opacity: 1 }}
-                    exit={{ width: 0, opacity: 0 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/80 border border-stone-900/10">
-                      <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="筛选桌面组块..."
-                        className="w-full bg-transparent text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none"
-                      />
-                      {searchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery('')}
-                          className="text-stone-400 hover:text-stone-700"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+          <div className="flex items-center gap-2.5 shrink-0">
+            {activeView === 'wandering' && (
+              <>
+                {/* Inline Search Input when Rail Search is toggled */}
+                <AnimatePresence>
+                  {searchOpen && (
+                    <motion.div
+                      initial={{ width: 0, opacity: 0 }}
+                      animate={{ width: 200, opacity: 1 }}
+                      exit={{ width: 0, opacity: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/80 border border-stone-900/10">
+                        <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="筛选桌面组块..."
+                          className="w-full bg-transparent text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none"
+                        />
+                        {searchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setSearchQuery('')}
+                            className="text-stone-400 hover:text-stone-700"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-              <button
-                type="button"
-                onClick={() => {
-                  const reamItem =
-                    items.find((i) => i.id === 'item-file-ream') || items[0];
-                  if (reamItem) handleOpenWorkspaceDirect(reamItem);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-800 bg-white/85 hover:bg-white border border-stone-900/12 transition-colors whitespace-nowrap shrink-0"
-              >
-                PDF 阅读原型
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const reamItem =
+                      items.find((i) => i.id === 'item-file-ream') || items[0];
+                    if (reamItem) handleOpenWorkspaceDirect(reamItem);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-800 bg-white/85 hover:bg-white border border-stone-900/12 transition-colors whitespace-nowrap shrink-0"
+                >
+                  PDF 阅读原型
+                </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setExpandedFolderId(null);
-                  triggerTidyArrange();
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-700 bg-white/75 hover:bg-white border border-stone-900/10 transition-colors whitespace-nowrap shrink-0"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                整理桌面
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExpandedFolderId(null);
+                    triggerTidyArrange();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-700 bg-white/75 hover:bg-white border border-stone-900/10 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  整理桌面
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                if (workspaceEntry) {
+                  setWorkspaceEntry(null);
+                  setAgentDrawerOpen(true);
+                } else {
+                  setAgentDrawerOpen((v) => !v);
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                agentDrawerOpen && !workspaceEntry
+                  ? 'bg-stone-900 text-white shadow-sm'
+                  : 'bg-white/85 hover:bg-white text-stone-800 border border-stone-900/12'
+              }`}
+              title="呼出或收起全局 Global Agent 抽屉 (⌘J)"
+            >
+              <MessageSquareText className="w-3.5 h-3.5 text-amber-600" />
+              <span>Global Agent</span>
+              <span className="hidden sm:inline font-mono-tabular text-[10px] opacity-60">
+                ⌘J
+              </span>
+            </button>
+          </div>
         </header>
 
         {/* Spatial View Stage */}
@@ -491,8 +1568,14 @@ export default function App() {
           }}
           className="relative flex-1 w-full h-full overflow-hidden"
         >
-          {/* Persistent Floating Switching Capsule (Dot -> Capsule on Hover) */}
-          <div className="absolute top-5 right-6 z-40">
+          {/* Persistent Floating Switching Capsule (shifts left cleanly when Global Agent Drawer opens) */}
+          <div
+            className={`absolute top-5 z-40 transition-all duration-200 ${
+              agentDrawerOpen && !workspaceEntry
+                ? 'right-6 md:right-[464px]'
+                : 'right-6'
+            }`}
+          >
             <ViewSwitchCapsule activeView={activeView} onChangeView={handleViewChange} />
           </div>
 
@@ -553,7 +1636,13 @@ export default function App() {
                 ))}
 
                 {/* Spatial Anchor: Bottom-Right "在想些什么？" Quick Thought Launcher */}
-                <div className="absolute bottom-6 right-6 z-30 flex items-end justify-end">
+                <div
+                  className={`absolute bottom-6 z-30 flex items-end justify-end transition-all duration-200 ${
+                    agentDrawerOpen && !workspaceEntry
+                      ? 'right-6 md:right-[464px]'
+                      : 'right-6'
+                  }`}
+                >
                   <AnimatePresence mode="wait">
                     {!thoughtOpen ? (
                       <motion.button
@@ -628,8 +1717,23 @@ export default function App() {
                   agentTone={agentTone}
                   orientation={gridOrientation}
                   trajectory={trajectory}
-                  onChangeOrientation={setGridOrientation}
+                  spaceFiles={allSpaceFiles}
+                  pdfAnnotations={pdfAnnotations}
+                  canvasNodes={canvasNodes}
+                  canvasEdges={canvasEdges}
+                  onChangeOrientation={(next) => {
+                    setGridOrientation(next);
+                    if (next !== 'files') {
+                      setActiveGridFile(null);
+                      setFocusGridFileId(null);
+                    }
+                  }}
                   onNavigateToWandering={handleNavigateToWandering}
+                  onAddUploadedFiles={handleAddUploadedSpaceFiles}
+                  onOpenFileInWandering={handleOpenFileInWandering}
+                  onNavigateToCanvas={() => handleViewChange('canvas')}
+                  focusFileId={focusGridFileId}
+                  onActiveFileChange={setActiveGridFile}
                 />
               </motion.div>
             ) : (
@@ -641,12 +1745,28 @@ export default function App() {
                 transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                 className="absolute inset-0"
               >
-                <CanvasStageStub
-                  onReturnToWandering={() => setActiveView('wandering')}
+                <CanvasView
+                  nodes={canvasNodes}
+                  edges={canvasEdges}
+                  agentTone={agentTone}
+                  onUpdateNodePos={handleUpdateCanvasNodePos}
+                  onCreateCustomNode={handleCreateCustomCanvasNode}
+                  onAddManualEdge={handleAddManualCanvasEdge}
+                  onConfirmEdge={handleConfirmCanvasEdge}
+                  onDismissEdge={handleDismissCanvasEdge}
+                  onDeleteEdge={handleDeleteCanvasEdge}
+                  onRenameEdge={handleRenameCanvasEdge}
+                  onAddSuggestedEdges={handleAddSuggestedCanvasEdges}
+                  onJumpToWandering={handleJumpToWanderingFromCanvas}
+                  onLaunchWanderingFromBridge={handleLaunchWanderingFromBridge}
+                  selectedNodeId={selectedCanvasNodeId}
+                  onSelectNode={setSelectedCanvasNodeId}
+                  rightDrawerOpen={agentDrawerOpen && !workspaceEntry}
                 />
               </motion.div>
             )}
           </AnimatePresence>
+
           {/* Double-Click Zoom Dive: Full Wandering Active Workspace inside Stage */}
           <AnimatePresence>
             {activeView === 'wandering' && workspaceEntry && (
@@ -663,6 +1783,12 @@ export default function App() {
                 onDeleteAnnotation={handleDeletePdfAnnotation}
                 onClose={() => {
                   setWorkspaceEntry(null);
+                  setVoiceBoundExcerpt(null);
+                  setVoiceWorkspaceCtx({
+                    topicTitle: 'Wandering Onboarding 空间桌面',
+                    documentExcerpt: '',
+                    splitMode: 'split',
+                  });
                   const toPulse = [...pendingPulseIdsRef.current];
                   pendingPulseIdsRef.current = [];
                   if (toPulse.length > 0) {
@@ -672,7 +1798,112 @@ export default function App() {
                   }
                 }}
                 onCrystallizeToCanvas={handleCrystallizeToCanvas}
+                onVoiceContextChange={setVoiceWorkspaceCtx}
+                onPdfSelectionChange={setVoiceBoundExcerpt}
+                agentMessages={agentMessages}
+                agentInputText={agentInputText}
+                onChangeAgentInput={setAgentInputText}
+                onSendAgentMessage={handleSendAgentMessage}
+                onRetryAgentMessage={handleRetryAgentMessage}
+                agentLoading={agentLoading}
+                agentError={agentError}
+                personaMode={agentPersona}
+                onChangePersonaMode={setAgentPersona}
+                autoContext={autoActiveContext}
+                autoContextIncluded={autoContextIncluded}
+                onToggleAutoContext={() => setAutoContextIncluded((v) => !v)}
+                pinnedContexts={pinnedContexts}
+                onTogglePinContext={handleTogglePinContext}
+                availableContexts={availableContexts}
+                quotedExcerpt={quotedExcerpt}
+                onChangeQuotedExcerpt={setQuotedExcerpt}
+                onLoadRecentThread={handleLoadRecentThread}
+                onResetAgentThread={handleResetAgentThread}
+                onCrystallizeMessageToWandering={
+                  handleCrystallizeMessageToWandering
+                }
+                onCrystallizeMessageToCanvas={handleCrystallizeMessageToCanvas}
+                onJumpToSource={handleJumpToSource}
               />
+            )}
+          </AnimatePresence>
+
+          {/* Global Cross-View Liquid Glass Right Drawer (Wandering / Grid / Canvas) */}
+          <GlobalAgentDrawer
+            open={agentDrawerOpen && !workspaceEntry}
+            activeView={activeView}
+            messages={agentMessages}
+            inputText={agentInputText}
+            onChangeInput={setAgentInputText}
+            onSend={(overridePrompt) => handleSendAgentMessage(overridePrompt)}
+            onRetryLast={handleRetryAgentMessage}
+            loading={agentLoading}
+            error={agentError}
+            personaMode={agentPersona}
+            onChangePersonaMode={setAgentPersona}
+            autoContext={autoActiveContext}
+            autoContextIncluded={autoContextIncluded}
+            onToggleAutoContext={() => setAutoContextIncluded((v) => !v)}
+            pinnedContexts={pinnedContexts}
+            onTogglePinContext={handleTogglePinContext}
+            availableContexts={availableContexts}
+            quotedExcerpt={quotedExcerpt}
+            onClearQuotedExcerpt={() => setQuotedExcerpt(null)}
+            onLoadRecent={() => handleLoadRecentThread()}
+            onResetThread={handleResetAgentThread}
+            onCrystallizeToWandering={handleCrystallizeMessageToWandering}
+            onCrystallizeToCanvas={handleCrystallizeMessageToCanvas}
+            onJumpToSource={handleJumpToSource}
+            onClose={() => setAgentDrawerOpen(false)}
+          />
+
+          {/* Persistent Morphing Liquid Glass Voice Companion Capsule */}
+          <FloatingVoiceCapsule
+            enabled={activeView === 'wandering'}
+            isWorkspaceOpen={Boolean(workspaceEntry)}
+            workspaceSplitMode={voiceWorkspaceCtx.splitMode}
+            rightDrawerOpen={agentDrawerOpen && !workspaceEntry}
+            agentTone={agentTone}
+            topicTitle={
+              workspaceEntry
+                ? voiceWorkspaceCtx.topicTitle
+                : 'Wandering Onboarding 空间桌面（多文档自由探索）'
+            }
+            documentExcerpt={
+              workspaceEntry
+                ? voiceWorkspaceCtx.documentExcerpt
+                : items
+                    .slice(0, 6)
+                    .map((i) => `${i.title}: ${i.subtitle}`)
+                    .join(' | ')
+            }
+            boundExcerpt={voiceBoundExcerpt}
+            onClearBoundExcerpt={() => setVoiceBoundExcerpt(null)}
+            onConsumeBoundExcerpt={(consumed) =>
+              setVoiceBoundExcerpt((cur) =>
+                cur?.text === consumed.text &&
+                cur?.pageNumber === consumed.pageNumber
+                  ? null
+                  : cur
+              )
+            }
+            onVoiceTurnComplete={handleVoiceTurnComplete}
+            onAutoCrystallize={handleVoiceAutoCrystallize}
+            onUndoCrystallize={handleUndoVoiceCrystallize}
+          />
+
+          {/* Global Crystallization Toast */}
+          <AnimatePresence>
+            {globalToast && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-medium shadow-xl flex items-center gap-2 whitespace-nowrap"
+              >
+                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>{globalToast}</span>
+              </motion.div>
             )}
           </AnimatePresence>
         </main>

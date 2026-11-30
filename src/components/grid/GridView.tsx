@@ -13,6 +13,7 @@ import {
   Compass,
   Target,
   Eye,
+  FolderOpen,
 } from 'lucide-react';
 import {
   GOAL_ATTENTION_AREAS,
@@ -24,14 +25,27 @@ import {
 } from '../../data/gridContent';
 import type { TrajectoryConceptRecord } from '../../data/trajectoryLog';
 import type { AgentTone } from '../onboarding/LeftRail';
+import type { SpaceFileItem } from '../../data/spaceFiles';
+import type { PdfAnnotation } from '../../data/onboardingItems';
+import type { CanvasEdge, CanvasNode } from '../../data/canvasGraph';
 import { WeeklyKnowledgeDeltaCard } from './WeeklyKnowledgeDeltaCard';
+import { SpaceFilesLibrary } from './SpaceFilesLibrary';
 
 interface GridViewProps {
   agentTone: AgentTone;
   orientation: GridOrientation;
   trajectory: TrajectoryConceptRecord[];
+  spaceFiles: SpaceFileItem[];
+  pdfAnnotations: PdfAnnotation[];
+  canvasNodes: CanvasNode[];
+  canvasEdges: CanvasEdge[];
   onChangeOrientation: (next: GridOrientation) => void;
   onNavigateToWandering: (targetItemId?: string) => void;
+  onAddUploadedFiles: (items: SpaceFileItem[]) => void;
+  onOpenFileInWandering: (file: SpaceFileItem) => void;
+  onNavigateToCanvas: () => void;
+  focusFileId?: string | null;
+  onActiveFileChange?: (file: SpaceFileItem | null) => void;
 }
 
 const ORIENTATIONS: {
@@ -43,14 +57,24 @@ const ORIENTATIONS: {
   { id: 'goal', label: 'Goal 目标驱动', logic: 'Goal → Action → Progress', icon: Target },
   { id: 'explore', label: 'Explore 探索驱动', logic: 'Interest → Questions → Discovery', icon: Compass },
   { id: 'reflect', label: 'Reflect 反思驱动', logic: 'Experience → Understanding → Insight', icon: Eye },
+  { id: 'files', label: 'Files 全部文件', logic: 'Multi-Format Library → Preview', icon: FolderOpen },
 ];
 
 export const GridView: React.FC<GridViewProps> = ({
   agentTone,
   orientation,
   trajectory,
+  spaceFiles,
+  pdfAnnotations,
+  canvasNodes,
+  canvasEdges,
   onChangeOrientation,
   onNavigateToWandering,
+  onAddUploadedFiles,
+  onOpenFileInWandering,
+  onNavigateToCanvas,
+  focusFileId,
+  onActiveFileChange,
 }) => {
   const [goalExpanded, setGoalExpanded] = useState(false);
   const [openAttentionId, setOpenAttentionId] = useState<string | null>('att-clt');
@@ -96,14 +120,30 @@ export const GridView: React.FC<GridViewProps> = ({
                   )}
                   <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
                   <span className="relative z-10">{item.label}</span>
+                  {item.id === 'files' && (
+                    <span className="relative z-10 font-mono-tabular text-[11px] text-stone-400">
+                      {spaceFiles.length}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
 
-          <span className="text-xs font-mono-tabular text-stone-500 hidden sm:inline">
-            {ORIENTATIONS.find((o) => o.id === orientation)?.logic}
-          </span>
+          <div className="hidden sm:flex items-center gap-3">
+            <span className="text-xs font-mono-tabular text-stone-500">
+              {ORIENTATIONS.find((o) => o.id === orientation)?.logic}
+            </span>
+            {orientation !== 'files' && (
+              <button
+                type="button"
+                onClick={() => onChangeOrientation('files')}
+                className="text-xs font-semibold text-stone-900 hover:underline whitespace-nowrap shrink-0"
+              >
+                浏览全部 {spaceFiles.length} 份文件 →
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Orientation Stages */}
@@ -711,17 +751,41 @@ export const GridView: React.FC<GridViewProps> = ({
               </div>
             </motion.div>
           )}
+
+          {orientation === 'files' && (
+            <motion.div
+              key="grid-files"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <SpaceFilesLibrary
+                files={spaceFiles}
+                pdfAnnotations={pdfAnnotations}
+                canvasNodes={canvasNodes}
+                canvasEdges={canvasEdges}
+                onAddUploadedFiles={onAddUploadedFiles}
+                onOpenInWandering={onOpenFileInWandering}
+                onOpenInCanvas={onNavigateToCanvas}
+                focusFileId={focusFileId}
+                onActiveFileChange={onActiveFileChange}
+              />
+            </motion.div>
+          )}
         </AnimatePresence>
 
         {/* Weekly Knowledge Delta Smart Card (AI-Synthesized from Cognitive Trajectory) */}
-        <div className="mt-6">
-          <WeeklyKnowledgeDeltaCard
-            trajectory={trajectory}
-            agentTone={agentTone}
-            orientation={orientation}
-            onNavigateToWandering={onNavigateToWandering}
-          />
-        </div>
+        {orientation !== 'files' && (
+          <div className="mt-6">
+            <WeeklyKnowledgeDeltaCard
+              trajectory={trajectory}
+              agentTone={agentTone}
+              orientation={orientation}
+              onNavigateToWandering={onNavigateToWandering}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

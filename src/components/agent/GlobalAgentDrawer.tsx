@@ -1,0 +1,185 @@
+import React from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Clock, SquarePen, X } from 'lucide-react';
+import {
+  GLOBAL_STARTERS_BY_VIEW,
+  RECENT_GLOBAL_THREAD,
+  type AgentContextRef,
+  type AgentCrystallizeSuggestion,
+  type AgentMessage,
+  type AgentPersonaMode,
+  type ContextSourceView,
+} from '../../data/globalAgent';
+import type { LearnSpaceView } from '../onboarding/ViewSwitchCapsule';
+import { EditorialAgentStream } from './EditorialAgentStream';
+import { GlobalAgentComposer } from './GlobalAgentComposer';
+
+interface GlobalAgentDrawerProps {
+  open: boolean;
+  activeView: LearnSpaceView;
+  messages: AgentMessage[];
+  inputText: string;
+  onChangeInput: (val: string) => void;
+  onSend: (overridePrompt?: string) => void;
+  onRetryLast: () => void;
+  loading: boolean;
+  error: string | null;
+  personaMode: AgentPersonaMode;
+  onChangePersonaMode: (mode: AgentPersonaMode) => void;
+  autoContext: AgentContextRef | null;
+  autoContextIncluded: boolean;
+  onToggleAutoContext: () => void;
+  pinnedContexts: AgentContextRef[];
+  onTogglePinContext: (ctx: AgentContextRef) => void;
+  availableContexts: AgentContextRef[];
+  quotedExcerpt: string | null;
+  onClearQuotedExcerpt: () => void;
+  onLoadRecent: () => void;
+  onResetThread: () => void;
+  onCrystallizeToWandering: (
+    messageId: string,
+    suggestion: AgentCrystallizeSuggestion
+  ) => void;
+  onCrystallizeToCanvas: (
+    messageId: string,
+    suggestion: AgentCrystallizeSuggestion
+  ) => void;
+  onJumpToSource: (sourceView: ContextSourceView, refId: string) => void;
+  onClose: () => void;
+}
+
+const VIEW_BADGE_TEXT: Record<LearnSpaceView, string> = {
+  wandering: 'Wandering 桌面',
+  grid: 'Grid 概览与文件',
+  canvas: 'Canvas 认知画布',
+};
+
+export const GlobalAgentDrawer: React.FC<GlobalAgentDrawerProps> = ({
+  open,
+  activeView,
+  messages,
+  inputText,
+  onChangeInput,
+  onSend,
+  onRetryLast,
+  loading,
+  error,
+  personaMode,
+  onChangePersonaMode,
+  autoContext,
+  autoContextIncluded,
+  onToggleAutoContext,
+  pinnedContexts,
+  onTogglePinContext,
+  availableContexts,
+  quotedExcerpt,
+  onClearQuotedExcerpt,
+  onLoadRecent,
+  onResetThread,
+  onCrystallizeToWandering,
+  onCrystallizeToCanvas,
+  onJumpToSource,
+  onClose,
+}) => {
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.aside
+          key="global-agent-drawer"
+          aria-label="Global Agent 右侧玻璃抽屉"
+          initial={{ x: '100%', opacity: 0.8 }}
+          animate={{ x: 0, opacity: 1 }}
+          exit={{ x: '100%', opacity: 0.8 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+          className="absolute top-0 right-0 bottom-0 z-40 w-[min(440px,calc(100vw-24px))] bg-[#FCFAF7]/88 backdrop-blur-2xl border-l border-stone-900/10 shadow-[-18px_0_48px_-18px_rgba(28,25,23,0.18)] flex flex-col overflow-hidden"
+        >
+          {/* Drawer Header */}
+          <div className="h-12 px-5 border-b border-stone-900/8 flex items-center justify-between gap-3 shrink-0 bg-white/45">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="font-display text-[15px] font-semibold text-stone-900 whitespace-nowrap shrink-0">
+                Global Agent
+              </span>
+              <span className="text-[11px] text-stone-500 truncate">
+                · {VIEW_BADGE_TEXT[activeView]}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={onLoadRecent}
+                className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6 transition-colors"
+                title="载入最近跨界讨论"
+              >
+                <Clock className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onResetThread}
+                className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6 transition-colors"
+                title="开启新话题"
+              >
+                <SquarePen className="w-3.5 h-3.5" />
+              </button>
+              <span className="hidden sm:inline font-mono-tabular text-[10px] text-stone-400 px-1">
+                ⌘J
+              </span>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6 transition-colors"
+                title="收起 Global Agent"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Editorial Bubble-Free Stream */}
+          <EditorialAgentStream
+            messages={messages}
+            starterPrompts={GLOBAL_STARTERS_BY_VIEW[activeView]}
+            recentTitle={
+              RECENT_GLOBAL_THREAD[0]?.text.slice(0, 26) + '…' || '百年孤独与特征方向'
+            }
+            recentTimeAgo="昨天 21:40"
+            loading={loading}
+            error={error}
+            activeContextLabel={
+              autoContext && autoContextIncluded
+                ? autoContext.title
+                : VIEW_BADGE_TEXT[activeView]
+            }
+            onSendPrompt={(prompt) => onSend(prompt)}
+            onRetryLast={onRetryLast}
+            onLoadRecent={onLoadRecent}
+            onResetThread={onResetThread}
+            onCrystallizeToWandering={onCrystallizeToWandering}
+            onCrystallizeToCanvas={onCrystallizeToCanvas}
+            onJumpToSource={onJumpToSource}
+          />
+
+          {/* Cross-View Context Capsule + Composer */}
+          <div className="bg-white/55 border-t border-stone-900/8">
+            <GlobalAgentComposer
+              inputText={inputText}
+              onChangeInput={onChangeInput}
+              onSend={() => onSend()}
+              loading={loading}
+              personaMode={personaMode}
+              onChangePersonaMode={onChangePersonaMode}
+              autoContext={autoContext}
+              autoContextIncluded={autoContextIncluded}
+              onToggleAutoContext={onToggleAutoContext}
+              pinnedContexts={pinnedContexts}
+              onTogglePinContext={onTogglePinContext}
+              availableContexts={availableContexts}
+              quotedExcerpt={quotedExcerpt}
+              onClearQuotedExcerpt={onClearQuotedExcerpt}
+            />
+          </div>
+        </motion.aside>
+      )}
+    </AnimatePresence>
+  );
+};

@@ -1,6 +1,6 @@
 import type { AgentTone } from '../components/onboarding/LeftRail';
 
-export type GridOrientation = 'goal' | 'explore' | 'reflect';
+export type GridOrientation = 'goal' | 'explore' | 'reflect' | 'files';
 
 export interface AttentionArea {
   id: string;
