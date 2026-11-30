@@ -9,9 +9,11 @@ import {
 } from 'lucide-react';
 import {
   INITIAL_ONBOARDING_ITEMS,
+  ANNOTATION_PALETTE,
   type OnboardingItem,
   type VisualScheme,
   type FolderChildFile,
+  type PdfAnnotation,
 } from './data/onboardingItems';
 import { type GridOrientation } from './data/gridContent';
 import {
@@ -62,6 +64,10 @@ export default function App() {
     subfile?: FolderChildFile;
     rect: BodyRect | null;
   } | null>(null);
+
+  // Real PDF annotations synced bi-directionally with Wandering desktop fragment cards
+  const [pdfAnnotations, setPdfAnnotations] = useState<PdfAnnotation[]>([]);
+  const pendingPulseIdsRef = useRef<string[]>([]);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -243,6 +249,100 @@ export default function App() {
     },
     [thoughtText, items.length, agentTone]
   );
+
+  const handleAddPdfAnnotation = useCallback(
+    (input: Omit<PdfAnnotation, 'id' | 'createdAt'>) => {
+      const id = `ann-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const created: PdfAnnotation = {
+        ...input,
+        id,
+        createdAt: '刚刚',
+      };
+      setPdfAnnotations((prev) => [...prev, created]);
+
+      const palette = ANNOTATION_PALETTE[created.color];
+      const fragId = `pdf-frag-${id}`;
+      const isNote = created.kind === 'sticky-note';
+      const titleSource = isNote
+        ? created.noteText?.trim() || created.excerpt
+        : created.excerpt;
+      const fragTitle =
+        titleSource.length > 34 ? `${titleSource.slice(0, 34)}…` : titleSource;
+
+      const slotIndex = pdfAnnotations.length;
+      const col = slotIndex % 3;
+      const row = Math.floor(slotIndex / 3) % 3;
+
+      const fragCard: OnboardingItem = {
+        id: fragId,
+        kind: 'thought-spark',
+        materialLayer: 'topic-surface',
+        title: fragTitle,
+        subtitle: isNote
+          ? `PDF 便签 · ${created.docLabel} p.${created.pageNumber}`
+          : `PDF 高亮摘录 · ${created.docLabel} p.${created.pageNumber}`,
+        metaLine: `${isNote ? 'PDF 便签' : 'PDF 高亮'} · p.${created.pageNumber}`,
+        quote: isNote && created.excerpt ? `“${created.excerpt}”` : undefined,
+        homeX: 760 + col * 145,
+        homeY: 46 + row * 155,
+        w: 220,
+        h: isNote && created.excerpt ? 156 : 134,
+        mass: 0.85,
+        blockBg: palette.bg,
+        blockText: palette.text,
+        blockMuted: palette.muted,
+        sourceDocId: created.docId.startsWith('upload:') ? undefined : created.docId,
+        sourcePage: created.pageNumber,
+        sourceAnnotationId: id,
+        companionPrompt: `围绕你在《${created.docLabel}》第 ${created.pageNumber} 页标注的片段：「${titleSource}」，想顺着哪条思路继续深挖？`,
+        activities: ['回到原文献页码', '展开 Global Agent 追问', '沉淀至 Canvas'],
+      };
+
+      setItems((prev) => [...prev, fragCard]);
+      pendingPulseIdsRef.current = [...pendingPulseIdsRef.current, fragId];
+
+      setTrajectory((prev) => [
+        {
+          id: `traj-${fragId}`,
+          concept: fragTitle,
+          source: 'wandering',
+          wanderingCount: 1,
+          canvasCount: 0,
+          recentAction: `在《${created.docLabel}》p.${created.pageNumber} 添加${
+            isNote ? '便签' : '高亮'
+          }并同步碎片卡片`,
+          targetWanderingId: fragId,
+        },
+        ...prev,
+      ]);
+    },
+    [pdfAnnotations.length]
+  );
+
+  const handleUpdatePdfAnnotation = useCallback(
+    (annotationId: string, noteText: string) => {
+      setPdfAnnotations((prev) =>
+        prev.map((a) => (a.id === annotationId ? { ...a, noteText } : a))
+      );
+      const fragTitle =
+        noteText.length > 34 ? `${noteText.slice(0, 34)}…` : noteText;
+      setItems((prev) =>
+        prev.map((card) =>
+          card.sourceAnnotationId === annotationId
+            ? { ...card, title: fragTitle }
+            : card
+        )
+      );
+    },
+    []
+  );
+
+  const handleDeletePdfAnnotation = useCallback((annotationId: string) => {
+    setPdfAnnotations((prev) => prev.filter((a) => a.id !== annotationId));
+    setItems((prev) =>
+      prev.filter((card) => card.sourceAnnotationId !== annotationId)
+    );
+  }, []);
 
   const dimmedIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -557,7 +657,20 @@ export default function App() {
                 originRect={workspaceEntry.rect}
                 scheme={scheme}
                 agentTone={agentTone}
-                onClose={() => setWorkspaceEntry(null)}
+                annotations={pdfAnnotations}
+                onAddAnnotation={handleAddPdfAnnotation}
+                onUpdateAnnotation={handleUpdatePdfAnnotation}
+                onDeleteAnnotation={handleDeletePdfAnnotation}
+                onClose={() => {
+                  setWorkspaceEntry(null);
+                  const toPulse = [...pendingPulseIdsRef.current];
+                  pendingPulseIdsRef.current = [];
+                  if (toPulse.length > 0) {
+                    window.setTimeout(() => {
+                      toPulse.forEach((fid) => pulseItem(fid));
+                    }, 240);
+                  }
+                }}
                 onCrystallizeToCanvas={handleCrystallizeToCanvas}
               />
             )}

@@ -155,6 +155,10 @@ export function resolvePdfForItem(
   item: OnboardingItem,
   subfile?: FolderChildFile
 ): PdfCatalogDoc {
+  if (item.sourceDocId) {
+    const matched = PDF_CATALOG.find((d) => d.id === item.sourceDocId);
+    if (matched) return matched;
+  }
   if (subfile?.id === 'f-la-1' || item.id === 'item-folder-linalg') {
     return PDF_CATALOG[2];
   }

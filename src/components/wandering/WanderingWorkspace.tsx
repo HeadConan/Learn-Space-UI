@@ -24,7 +24,12 @@ import {
   Quote,
   AtSign,
 } from 'lucide-react';
-import type { OnboardingItem, FolderChildFile, VisualScheme } from '../../data/onboardingItems';
+import type {
+  OnboardingItem,
+  FolderChildFile,
+  VisualScheme,
+  PdfAnnotation,
+} from '../../data/onboardingItems';
 import type { BodyRect } from '../onboarding/useJellyPhysics';
 import type { AgentTone } from '../onboarding/LeftRail';
 import {
@@ -41,6 +46,12 @@ interface WanderingWorkspaceProps {
   originRect: BodyRect | null;
   scheme: VisualScheme;
   agentTone: AgentTone;
+  annotations: PdfAnnotation[];
+  onAddAnnotation: (
+    annotation: Omit<PdfAnnotation, 'id' | 'createdAt'>
+  ) => void;
+  onUpdateAnnotation: (id: string, noteText: string) => void;
+  onDeleteAnnotation: (id: string) => void;
   onClose: () => void;
   onCrystallizeToCanvas: (
     itemId: string,
@@ -78,6 +89,10 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
   subfile,
   originRect,
   agentTone,
+  annotations,
+  onAddAnnotation,
+  onUpdateAnnotation,
+  onDeleteAnnotation,
   onClose,
   onCrystallizeToCanvas,
 }) => {
@@ -439,6 +454,23 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
               activeDoc={activeDoc}
               catalog={PDF_CATALOG}
               uploadedFile={uploadedPdf}
+              annotations={annotations}
+              onAddAnnotation={(ann) => {
+                onAddAnnotation(ann);
+                showToast(
+                  ann.kind === 'sticky-note'
+                    ? '已贴上便签，并同步碎片卡片至 Wandering 桌面'
+                    : '已高亮文本，并同步碎片卡片至 Wandering 桌面'
+                );
+              }}
+              onUpdateAnnotation={(id, noteText) => {
+                onUpdateAnnotation(id, noteText);
+                showToast('便签已更新，桌面碎片卡片同步完成');
+              }}
+              onDeleteAnnotation={(id) => {
+                onDeleteAnnotation(id);
+                showToast('已移除标注及对应桌面碎片卡片');
+              }}
               onSelectCatalogDoc={(docId) => {
                 setUploadedPdf(null);
                 setActiveDocId(docId);

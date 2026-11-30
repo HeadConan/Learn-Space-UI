@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
@@ -14,16 +14,44 @@ import {
   Loader2,
   AlertCircle,
   X,
+  MousePointer2,
+  Highlighter,
+  StickyNote,
+  Layers,
+  Trash2,
+  Check,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { PdfCatalogDoc } from '../../data/pdfDocuments';
+import {
+  ANNOTATION_PALETTE,
+  type PdfAnnotation,
+  type PdfAnnotationColor,
+  type PdfAnnotationRect,
+} from '../../data/onboardingItems';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+type AnnotationToolMode = 'select' | 'highlight' | 'note';
+
+interface PendingNoteDraft {
+  pageNumber: number;
+  anchorXPct: number;
+  anchorYPct: number;
+  excerpt: string;
+  rects: PdfAnnotationRect[];
+}
 
 interface RealPdfViewerProps {
   activeDoc: PdfCatalogDoc;
   catalog: PdfCatalogDoc[];
   uploadedFile: { name: string; data: Uint8Array } | null;
+  annotations: PdfAnnotation[];
+  onAddAnnotation: (
+    annotation: Omit<PdfAnnotation, 'id' | 'createdAt'>
+  ) => void;
+  onUpdateAnnotation: (id: string, noteText: string) => void;
+  onDeleteAnnotation: (id: string) => void;
   onSelectCatalogDoc: (docId: string) => void;
   onUploadPdf: (name: string, data: Uint8Array) => void;
   onQuoteText: (excerpt: string) => void;
@@ -37,8 +65,55 @@ interface PdfPageCanvasProps {
   pageNumber: number;
   targetWidth: number;
   zoomMultiplier: number;
+  toolMode: AnnotationToolMode;
+  activeColor: PdfAnnotationColor;
+  pageAnnotations: PdfAnnotation[];
+  activeNoteId: string | null;
+  pendingNote: PendingNoteDraft | null;
+  onSelectNote: (id: string | null) => void;
+  onCreateHighlight: (
+    pageNumber: number,
+    excerpt: string,
+    rects: PdfAnnotationRect[],
+    anchorXPct: number,
+    anchorYPct: number
+  ) => void;
+  onOpenNoteDraft: (draft: PendingNoteDraft) => void;
+  onSubmitPendingNote: (text: string) => void;
+  onCancelPendingNote: () => void;
+  onUpdateAnnotation: (id: string, noteText: string) => void;
+  onDeleteAnnotation: (id: string) => void;
+  onQuoteText: (excerpt: string) => void;
   setPageRef: (pageNum: number, el: HTMLDivElement | null) => void;
   onVisible: (pageNum: number) => void;
+}
+
+function getSelectionRectsForPage(
+  range: Range,
+  pageEl: HTMLDivElement
+): PdfAnnotationRect[] {
+  const pageRect = pageEl.getBoundingClientRect();
+  if (pageRect.width <= 0 || pageRect.height <= 0) return [];
+  const rawRects = Array.from(range.getClientRects());
+  const normalized: PdfAnnotationRect[] = [];
+
+  for (const r of rawRects) {
+    if (r.width < 2 || r.height < 2) continue;
+    // Ensure rect intersects this page wrapper
+    const left = Math.max(pageRect.left, r.left);
+    const right = Math.min(pageRect.right, r.right);
+    const top = Math.max(pageRect.top, r.top);
+    const bottom = Math.min(pageRect.bottom, r.bottom);
+    if (right - left < 2 || bottom - top < 2) continue;
+
+    normalized.push({
+      xPct: ((left - pageRect.left) / pageRect.width) * 100,
+      yPct: ((top - pageRect.top) / pageRect.height) * 100,
+      wPct: ((right - left) / pageRect.width) * 100,
+      hPct: ((bottom - top) / pageRect.height) * 100,
+    });
+  }
+  return normalized;
 }
 
 const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
@@ -46,16 +121,53 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
   pageNumber,
   targetWidth,
   zoomMultiplier,
+  toolMode,
+  activeColor,
+  pageAnnotations,
+  activeNoteId,
+  pendingNote,
+  onSelectNote,
+  onCreateHighlight,
+  onOpenNoteDraft,
+  onSubmitPendingNote,
+  onCancelPendingNote,
+  onUpdateAnnotation,
+  onDeleteAnnotation,
+  onQuoteText,
   setPageRef,
   onVisible,
 }) => {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
+
   const [dimensions, setDimensions] = useState<{ w: number; h: number }>({
     w: 560,
     h: 724,
   });
+
+  // Area drag box state when dragging in highlight mode over non-text diagrams
+  const dragBoxStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [dragBoxPreview, setDragBoxPreview] = useState<PdfAnnotationRect | null>(
+    null
+  );
+
+  // Local editing state for pending note & existing note
+  const [draftText, setDraftText] = useState('');
+  const [editingNoteText, setEditingNoteText] = useState('');
+
+  useEffect(() => {
+    if (pendingNote?.pageNumber === pageNumber) {
+      setDraftText('');
+    }
+  }, [pendingNote, pageNumber]);
+
+  useEffect(() => {
+    const active = pageAnnotations.find((a) => a.id === activeNoteId);
+    if (active) {
+      setEditingNoteText(active.noteText || '');
+    }
+  }, [activeNoteId, pageAnnotations]);
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -161,17 +273,373 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
     };
   }, [pdf, pageNumber, targetWidth, zoomMultiplier]);
 
+  const handlePageMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('[data-annotation-ui="true"]')) {
+      return;
+    }
+    if (toolMode !== 'highlight') return;
+    const pageEl = wrapperRef.current;
+    if (!pageEl) return;
+    const rect = pageEl.getBoundingClientRect();
+    dragBoxStartRef.current = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    };
+    setDragBoxPreview(null);
+  };
+
+  const handlePageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (toolMode !== 'highlight' || !dragBoxStartRef.current) return;
+    const selText = window.getSelection()?.toString().trim() || '';
+    if (selText.length >= 2) {
+      setDragBoxPreview(null);
+      return;
+    }
+    const pageEl = wrapperRef.current;
+    if (!pageEl) return;
+    const rect = pageEl.getBoundingClientRect();
+    const curX = e.clientX - rect.left;
+    const curY = e.clientY - rect.top;
+    const dx = Math.abs(curX - dragBoxStartRef.current.x);
+    const dy = Math.abs(curY - dragBoxStartRef.current.y);
+    if (dx < 10 && dy < 10) return;
+
+    const x = Math.min(dragBoxStartRef.current.x, curX);
+    const y = Math.min(dragBoxStartRef.current.y, curY);
+    setDragBoxPreview({
+      xPct: (x / rect.width) * 100,
+      yPct: (y / rect.height) * 100,
+      wPct: (dx / rect.width) * 100,
+      hPct: (dy / rect.height) * 100,
+    });
+  };
+
+  const handlePageMouseUp = (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('[data-annotation-ui="true"]')) {
+      dragBoxStartRef.current = null;
+      setDragBoxPreview(null);
+      return;
+    }
+    const pageEl = wrapperRef.current;
+    if (!pageEl) return;
+    const pageRect = pageEl.getBoundingClientRect();
+
+    if (toolMode === 'note') {
+      const sel = window.getSelection();
+      const selText = sel?.toString().replace(/\s+/g, ' ').trim() || '';
+      const rects =
+        selText.length >= 2 && sel?.rangeCount
+          ? getSelectionRectsForPage(sel.getRangeAt(0), pageEl)
+          : [];
+      const xPct = Math.max(
+        6,
+        Math.min(92, ((e.clientX - pageRect.left) / pageRect.width) * 100)
+      );
+      const yPct = Math.max(
+        4,
+        Math.min(94, ((e.clientY - pageRect.top) / pageRect.height) * 100)
+      );
+      sel?.removeAllRanges();
+      onOpenNoteDraft({
+        pageNumber,
+        anchorXPct: xPct,
+        anchorYPct: yPct,
+        excerpt: selText.slice(0, 180),
+        rects,
+      });
+      return;
+    }
+
+    if (toolMode === 'highlight') {
+      const sel = window.getSelection();
+      const selText = sel?.toString().replace(/\s+/g, ' ').trim() || '';
+      if (selText.length >= 2 && sel?.rangeCount) {
+        const rects = getSelectionRectsForPage(sel.getRangeAt(0), pageEl);
+        if (rects.length > 0) {
+          const first = rects[0];
+          onCreateHighlight(
+            pageNumber,
+            selText.slice(0, 260),
+            rects,
+            Math.min(94, first.xPct + first.wPct),
+            first.yPct
+          );
+          sel.removeAllRanges();
+          dragBoxStartRef.current = null;
+          setDragBoxPreview(null);
+          return;
+        }
+      }
+
+      if (dragBoxPreview && dragBoxPreview.wPct > 2 && dragBoxPreview.hPct > 1.2) {
+        onCreateHighlight(
+          pageNumber,
+          `第 ${pageNumber} 页版面/图表重点标注`,
+          [dragBoxPreview],
+          Math.min(94, dragBoxPreview.xPct + dragBoxPreview.wPct),
+          dragBoxPreview.yPct
+        );
+      }
+
+      dragBoxStartRef.current = null;
+      setDragBoxPreview(null);
+    }
+  };
+
+  const activeNote = pageAnnotations.find((a) => a.id === activeNoteId);
+
   return (
     <div
       ref={(el) => {
         wrapperRef.current = el;
         setPageRef(pageNumber, el);
       }}
+      onMouseDown={handlePageMouseDown}
+      onMouseMove={handlePageMouseMove}
+      onMouseUp={handlePageMouseUp}
       style={{ width: dimensions.w, height: dimensions.h }}
-      className="pdf-page-wrapper relative mx-auto bg-white shadow-[0_2px_12px_rgba(28,25,23,0.1)] border border-stone-900/10 select-text overflow-hidden shrink-0"
+      className={`pdf-page-wrapper relative mx-auto bg-white shadow-[0_2px_12px_rgba(28,25,23,0.1)] border border-stone-900/10 select-text overflow-visible shrink-0 ${
+        toolMode === 'highlight'
+          ? 'cursor-crosshair'
+          : toolMode === 'note'
+            ? 'cursor-copy'
+            : ''
+      }`}
     >
       <canvas ref={canvasRef} className="block" />
       <div ref={textLayerRef} className="textLayer" />
+
+      {/* Persisted Highlights & Sticky Note Pins Overlay */}
+      <div className="pointer-events-none absolute inset-0 z-10">
+        {pageAnnotations.map((ann) => {
+          const palette = ANNOTATION_PALETTE[ann.color];
+          return (
+            <React.Fragment key={ann.id}>
+              {ann.rects.map((r, idx) => (
+                <div
+                  key={`${ann.id}-r-${idx}`}
+                  style={{
+                    left: `${r.xPct}%`,
+                    top: `${r.yPct}%`,
+                    width: `${r.wPct}%`,
+                    height: `${r.hPct}%`,
+                    backgroundColor: palette.highlight,
+                    borderBottom:
+                      ann.kind === 'sticky-note'
+                        ? `1.5px solid ${palette.ring}`
+                        : undefined,
+                  }}
+                  className="absolute rounded-[2px] mix-blend-multiply transition-colors"
+                />
+              ))}
+
+              {/* Interactive Sticky Note Pin or Highlight Marker */}
+              {ann.kind === 'sticky-note' && (
+                <button
+                  type="button"
+                  data-annotation-ui="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectNote(activeNoteId === ann.id ? null : ann.id);
+                  }}
+                  style={{
+                    left: `${ann.anchorXPct}%`,
+                    top: `${ann.anchorYPct}%`,
+                    backgroundColor: palette.bg,
+                    color: palette.text,
+                    borderColor: palette.ring,
+                  }}
+                  className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-lg border shadow-md flex items-center justify-center hover:scale-110 transition-transform"
+                  title={ann.noteText || '查看便签'}
+                >
+                  <StickyNote className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </React.Fragment>
+          );
+        })}
+
+        {/* Area drag preview while highlighting figures/diagrams */}
+        {dragBoxPreview && (
+          <div
+            style={{
+              left: `${dragBoxPreview.xPct}%`,
+              top: `${dragBoxPreview.yPct}%`,
+              width: `${dragBoxPreview.wPct}%`,
+              height: `${dragBoxPreview.hPct}%`,
+              backgroundColor: ANNOTATION_PALETTE[activeColor].highlight,
+              borderColor: ANNOTATION_PALETTE[activeColor].ring,
+            }}
+            className="absolute border border-dashed rounded-xs"
+          />
+        )}
+      </div>
+
+      {/* Inline Sticky Note Viewer / Editor Popover */}
+      <AnimatePresence>
+        {activeNote && (
+          <motion.div
+            data-annotation-ui="true"
+            initial={{ opacity: 0, scale: 0.94, y: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94 }}
+            style={{
+              left: `${Math.min(62, Math.max(4, activeNote.anchorXPct))}%`,
+              top: `${Math.min(74, Math.max(4, activeNote.anchorYPct + 3))}%`,
+            }}
+            className="absolute z-30 w-64 rounded-2xl bg-[#FFFDF8] border border-stone-900/15 shadow-2xl p-3 space-y-2 text-xs"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ backgroundColor: ANNOTATION_PALETTE[activeNote.color].ring }}
+                />
+                <span className="font-semibold text-stone-800">
+                  便签 · 已同步桌面
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteAnnotation(activeNote.id);
+                    onSelectNote(null);
+                  }}
+                  className="p-1 rounded text-stone-400 hover:text-red-600"
+                  title="删除便签及桌面碎片卡片"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectNote(null)}
+                  className="p-1 rounded text-stone-400 hover:text-stone-800"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {activeNote.excerpt && (
+              <div className="text-[11px] text-stone-500 italic line-clamp-2 border-l-2 border-amber-400/60 pl-2">
+                “{activeNote.excerpt}”
+              </div>
+            )}
+
+            <textarea
+              rows={2}
+              value={editingNoteText}
+              onChange={(e) => setEditingNoteText(e.target.value)}
+              className="w-full rounded-xl bg-stone-50 border border-stone-900/10 p-2 text-xs text-stone-800 focus:outline-none focus:border-stone-900/25 resize-none"
+            />
+
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() =>
+                  onQuoteText(
+                    activeNote.excerpt
+                      ? `${activeNote.excerpt}（笔记：${editingNoteText}）`
+                      : editingNoteText
+                  )
+                }
+                className="text-[11px] font-medium text-stone-600 hover:text-stone-950 inline-flex items-center gap-1"
+              >
+                <Quote className="w-3 h-3" />
+                发给 Agent
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateAnnotation(activeNote.id, editingNoteText);
+                  onSelectNote(null);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-medium hover:bg-stone-800"
+              >
+                <Check className="w-3 h-3" />
+                保存
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Pending New Sticky Note Composer Popover */}
+      <AnimatePresence>
+        {pendingNote && pendingNote.pageNumber === pageNumber && (
+          <motion.div
+            data-annotation-ui="true"
+            initial={{ opacity: 0, scale: 0.94, y: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94 }}
+            style={{
+              left: `${Math.min(60, Math.max(4, pendingNote.anchorXPct))}%`,
+              top: `${Math.min(72, Math.max(4, pendingNote.anchorYPct))}%`,
+            }}
+            className="absolute z-30 w-64 rounded-2xl bg-[#FFFDF8] border border-stone-900/15 shadow-2xl p-3 space-y-2 text-xs"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ backgroundColor: ANNOTATION_PALETTE[activeColor].ring }}
+                />
+                <span className="font-semibold text-stone-800">新建 PDF 便签</span>
+              </div>
+              <button
+                type="button"
+                onClick={onCancelPendingNote}
+                className="p-1 rounded text-stone-400 hover:text-stone-800"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {pendingNote.excerpt && (
+              <div className="text-[11px] text-stone-500 italic line-clamp-2 border-l-2 border-amber-400/60 pl-2">
+                “{pendingNote.excerpt}”
+              </div>
+            )}
+
+            <textarea
+              autoFocus
+              rows={3}
+              value={draftText}
+              onChange={(e) => setDraftText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  if (draftText.trim()) onSubmitPendingNote(draftText.trim());
+                } else if (e.key === 'Escape') {
+                  onCancelPendingNote();
+                }
+              }}
+              placeholder="输入灵感或疑点，将同步到 Wandering 桌面..."
+              className="w-full rounded-xl bg-stone-50 border border-stone-900/10 p-2 text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-stone-900/25 resize-none"
+            />
+
+            <div className="flex items-center justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={onCancelPendingNote}
+                className="px-2.5 py-1 rounded-lg text-[11px] text-stone-500 hover:bg-stone-100"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={!draftText.trim()}
+                onClick={() => onSubmitPendingNote(draftText.trim())}
+                className="px-3 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-medium hover:bg-stone-800 disabled:opacity-40"
+              >
+                贴上并同步
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="pointer-events-none absolute bottom-2 right-3 text-[10px] font-mono-tabular text-stone-400">
         {pageNumber}
       </div>
@@ -183,6 +651,10 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
   activeDoc,
   catalog,
   uploadedFile,
+  annotations,
+  onAddAnnotation,
+  onUpdateAnnotation,
+  onDeleteAnnotation,
   onSelectCatalogDoc,
   onUploadPdf,
   onQuoteText,
@@ -203,11 +675,30 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
+  // Floating Annotation Toolbar states
+  const [toolMode, setToolMode] = useState<AnnotationToolMode>('select');
+  const [activeColor, setActiveColor] = useState<PdfAnnotationColor>('amber');
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [pendingNote, setPendingNote] = useState<PendingNoteDraft | null>(null);
+  const [showSyncedList, setShowSyncedList] = useState(false);
+
   const [selectionPopup, setSelectionPopup] = useState<{
     text: string;
+    pageNumber: number;
+    rects: PdfAnnotationRect[];
+    anchorXPct: number;
+    anchorYPct: number;
     x: number;
     y: number;
   } | null>(null);
+
+  const currentDocKey = uploadedFile ? `upload:${uploadedFile.name}` : activeDoc.id;
+  const currentDocLabel = uploadedFile ? uploadedFile.name : activeDoc.shortLabel;
+
+  const docAnnotations = useMemo(
+    () => annotations.filter((a) => a.docId === currentDocKey),
+    [annotations, currentDocKey]
+  );
 
   // Measure left pane width cleanly for crisp auto-fit PDF pages
   useEffect(() => {
@@ -232,6 +723,8 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
       setLoading(true);
       setError(null);
       setSelectionPopup(null);
+      setPendingNote(null);
+      setActiveNoteId(null);
       setCurrentPage(1);
 
       try {
@@ -305,29 +798,107 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
     [numPages]
   );
 
-  const handleMouseUp = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const sel = window.getSelection();
-    const raw = sel?.toString().replace(/\s+/g, ' ').trim() || '';
-    const container = scrollContainerRef.current;
-    if (raw.length < 4 || !container) {
-      return;
-    }
-    const cRect = container.getBoundingClientRect();
-    const range = sel?.rangeCount ? sel.getRangeAt(0) : null;
-    const rRect = range?.getBoundingClientRect();
-    const x = rRect
-      ? Math.max(16, Math.min(cRect.width - 250, rRect.left - cRect.left))
-      : e.clientX - cRect.left;
-    const y = rRect
-      ? Math.max(12, rRect.top - cRect.top + container.scrollTop - 44)
-      : e.clientY - cRect.top + container.scrollTop - 40;
+  // In default 'select' mode, selecting text opens contextual popup with Highlight / Sticky Note / Quote / Ask
+  const handleMouseUp = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (toolMode !== 'select') {
+        setSelectionPopup(null);
+        return;
+      }
+      if ((e.target as HTMLElement).closest('[data-annotation-ui="true"]')) {
+        return;
+      }
+      const sel = window.getSelection();
+      const raw = sel?.toString().replace(/\s+/g, ' ').trim() || '';
+      const container = scrollContainerRef.current;
+      if (raw.length < 3 || !container || !sel?.rangeCount) {
+        return;
+      }
 
-    setSelectionPopup({
-      text: raw.slice(0, 260),
-      x,
-      y,
-    });
-  }, []);
+      const range = sel.getRangeAt(0);
+      const anchorNode =
+        range.commonAncestorContainer instanceof Element
+          ? range.commonAncestorContainer
+          : range.commonAncestorContainer.parentElement;
+      const pageWrapper = anchorNode?.closest('.pdf-page-wrapper') as HTMLDivElement | null;
+
+      let matchedPage = currentPage;
+      if (pageWrapper) {
+        for (const [pNum, pEl] of pageRefs.current.entries()) {
+          if (pEl === pageWrapper) {
+            matchedPage = pNum;
+            break;
+          }
+        }
+      }
+
+      const rects = pageWrapper ? getSelectionRectsForPage(range, pageWrapper) : [];
+      const firstRect = rects[0];
+
+      const cRect = container.getBoundingClientRect();
+      const rRect = range.getBoundingClientRect();
+      const x = rRect
+        ? Math.max(16, Math.min(cRect.width - 330, rRect.left - cRect.left))
+        : e.clientX - cRect.left;
+      const y = rRect
+        ? Math.max(56, rRect.top - cRect.top + container.scrollTop - 48)
+        : e.clientY - cRect.top + container.scrollTop - 44;
+
+      setSelectionPopup({
+        text: raw.slice(0, 260),
+        pageNumber: matchedPage,
+        rects,
+        anchorXPct: firstRect ? Math.min(92, firstRect.xPct + firstRect.wPct) : 50,
+        anchorYPct: firstRect ? firstRect.yPct : 30,
+        x,
+        y,
+      });
+    },
+    [toolMode, currentPage]
+  );
+
+  const handleCreateHighlight = useCallback(
+    (
+      pageNumber: number,
+      excerpt: string,
+      rects: PdfAnnotationRect[],
+      anchorXPct: number,
+      anchorYPct: number
+    ) => {
+      onAddAnnotation({
+        docId: currentDocKey,
+        docLabel: currentDocLabel,
+        pageNumber,
+        kind: 'highlight',
+        color: activeColor,
+        excerpt,
+        rects,
+        anchorXPct,
+        anchorYPct,
+      });
+    },
+    [onAddAnnotation, currentDocKey, currentDocLabel, activeColor]
+  );
+
+  const handleSubmitPendingNote = useCallback(
+    (noteText: string) => {
+      if (!pendingNote) return;
+      onAddAnnotation({
+        docId: currentDocKey,
+        docLabel: currentDocLabel,
+        pageNumber: pendingNote.pageNumber,
+        kind: 'sticky-note',
+        color: activeColor,
+        excerpt: pendingNote.excerpt,
+        noteText,
+        rects: pendingNote.rects,
+        anchorXPct: pendingNote.anchorXPct,
+        anchorYPct: pendingNote.anchorYPct,
+      });
+      setPendingNote(null);
+    },
+    [pendingNote, onAddAnnotation, currentDocKey, currentDocLabel, activeColor]
+  );
 
   const handleFileChosen = useCallback(
     async (file: File | undefined) => {
@@ -370,7 +941,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                 onSelectCatalogDoc(e.target.value);
               }
             }}
-            className="text-xs font-medium text-stone-800 bg-stone-100/80 hover:bg-stone-100 border border-stone-900/8 rounded-lg px-2 py-1 max-w-[210px] truncate focus:outline-none"
+            className="text-xs font-medium text-stone-800 bg-stone-100/80 hover:bg-stone-100 border border-stone-900/8 rounded-lg px-2 py-1 max-w-[200px] truncate focus:outline-none"
           >
             {uploadedFile && (
               <option value="__uploaded__">已上传：{uploadedFile.name}</option>
@@ -462,23 +1033,248 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
         </div>
       </div>
 
+      {/* Floating Annotation Toolbar Dock inside PDF Reading Area */}
+      <div className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 max-w-[calc(100%-24px)]">
+        <div
+          data-annotation-ui="true"
+          className="pointer-events-auto liquid-glass-surface rounded-full px-2 py-1.5 shadow-lg flex items-center gap-1 text-[11px]"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setToolMode('select');
+              setPendingNote(null);
+            }}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium transition-colors whitespace-nowrap shrink-0 ${
+              toolMode === 'select'
+                ? 'bg-stone-900 text-white'
+                : 'text-stone-700 hover:bg-stone-900/8'
+            }`}
+            title="文本选择模式：划词后可快速高亮、贴便签或提问"
+          >
+            <MousePointer2 className="w-3 h-3" />
+            选择
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setToolMode('highlight');
+              setSelectionPopup(null);
+              setPendingNote(null);
+            }}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium transition-colors whitespace-nowrap shrink-0 ${
+              toolMode === 'highlight'
+                ? 'bg-stone-900 text-white'
+                : 'text-stone-700 hover:bg-stone-900/8'
+            }`}
+            title="拖拽高亮模式：直接拖拽文本或图表区域即高亮并同步到桌面"
+          >
+            <Highlighter className="w-3 h-3" />
+            拖拽高亮
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setToolMode('note');
+              setSelectionPopup(null);
+            }}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium transition-colors whitespace-nowrap shrink-0 ${
+              toolMode === 'note'
+                ? 'bg-stone-900 text-white'
+                : 'text-stone-700 hover:bg-stone-900/8'
+            }`}
+            title="便签模式：点击页面任意位置贴上便签并同步到桌面"
+          >
+            <StickyNote className="w-3 h-3" />
+            贴便签
+          </button>
+
+          <span aria-hidden="true" className="h-3.5 w-px bg-stone-900/12 mx-1 shrink-0" />
+
+          {/* Color Swatches */}
+          <div className="flex items-center gap-1 px-0.5 shrink-0" role="group" aria-label="标注颜色">
+            {(['amber', 'rose', 'mint', 'cobalt'] as PdfAnnotationColor[]).map((c) => {
+              const sw = ANNOTATION_PALETTE[c];
+              const active = activeColor === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setActiveColor(c)}
+                  aria-label={sw.label}
+                  title={sw.label}
+                  style={{ backgroundColor: sw.bg }}
+                  className={`w-4 h-4 rounded-full border transition-transform ${
+                    active
+                      ? 'scale-115 border-stone-900 ring-1 ring-stone-900/25'
+                      : 'border-stone-900/15 hover:scale-105'
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          <span aria-hidden="true" className="h-3.5 w-px bg-stone-900/12 mx-1 shrink-0" />
+
+          {/* Synced Annotations Counter Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => setShowSyncedList((v) => !v)}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium transition-colors whitespace-nowrap shrink-0 ${
+              showSyncedList
+                ? 'bg-stone-900/12 text-stone-950'
+                : 'text-stone-700 hover:bg-stone-900/8'
+            }`}
+            title="查看已同步到 Wandering 桌面的标注碎片"
+          >
+            <Layers className="w-3 h-3" />
+            <span className="font-mono-tabular">{docAnnotations.length}</span>
+            <span>已同步</span>
+          </button>
+        </div>
+
+        {/* Mode subtle cue when Highlight or Sticky Note tool is active */}
+        {toolMode !== 'select' && (
+          <div className="px-2.5 py-0.5 rounded-full bg-stone-900/80 text-white text-[10px] shadow-sm">
+            {toolMode === 'highlight'
+              ? '拖拽划选正文或框选图表即可高亮，并自动生成桌面碎片卡片'
+              : '点击 PDF 页面任意处即可添加便签，并自动同步到桌面'}
+          </div>
+        )}
+
+        {/* Synced Annotations Popover Drawer */}
+        <AnimatePresence>
+          {showSyncedList && (
+            <motion.div
+              data-annotation-ui="true"
+              initial={{ opacity: 0, y: -4, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.97 }}
+              className="pointer-events-auto w-80 max-h-64 overflow-y-auto rounded-2xl bg-white/95 backdrop-blur-md border border-stone-900/12 shadow-2xl p-3 space-y-2 text-xs"
+            >
+              <div className="flex items-center justify-between pb-1.5 border-b border-stone-900/8">
+                <span className="font-semibold text-stone-900">
+                  已同步至桌面 ({docAnnotations.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowSyncedList(false)}
+                  className="p-0.5 rounded text-stone-400 hover:text-stone-800"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {docAnnotations.length === 0 ? (
+                <p className="text-[11px] text-stone-500 py-3 text-center">
+                  用「拖拽高亮」或「贴便签」标注原文后，碎片卡片会自动同步到 Wandering 桌面。
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {docAnnotations.map((ann) => (
+                    <div
+                      key={ann.id}
+                      className="rounded-xl p-2 bg-stone-50 hover:bg-stone-100/90 border border-stone-900/6 flex items-start justify-between gap-2"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          jumpToPage(ann.pageNumber);
+                          if (ann.kind === 'sticky-note') {
+                            setActiveNoteId(ann.id);
+                          }
+                          setShowSyncedList(false);
+                        }}
+                        className="text-left min-w-0 flex-1"
+                      >
+                        <div className="flex items-center gap-1.5 text-[10px] text-stone-500">
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: ANNOTATION_PALETTE[ann.color].ring }}
+                          />
+                          <span>
+                            {ann.kind === 'sticky-note' ? '便签' : '高亮'} · p.{ann.pageNumber}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-[11px] font-medium text-stone-800 line-clamp-2">
+                          {ann.noteText || ann.excerpt}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteAnnotation(ann.id)}
+                        className="p-1 text-stone-400 hover:text-red-600 shrink-0"
+                        title="删除标注并移除对应桌面卡片"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
       {/* Scrollable Real PDF Pages Viewport */}
       <div
         ref={scrollContainerRef}
         onMouseUp={handleMouseUp}
-        className="relative flex-1 overflow-y-auto overflow-x-auto px-4 py-4 pb-24 space-y-4"
+        className="relative flex-1 overflow-y-auto overflow-x-auto px-4 pt-16 pb-24 space-y-4"
       >
-        {/* Selection Floating Action Toolbar */}
+        {/* Selection Floating Action Toolbar in Select Mode */}
         <AnimatePresence>
           {selectionPopup && (
             <motion.div
+              data-annotation-ui="true"
               initial={{ opacity: 0, y: 6, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4, scale: 0.96 }}
               transition={{ duration: 0.14 }}
               style={{ left: selectionPopup.x, top: selectionPopup.y }}
-              className="absolute z-30 bg-stone-900 text-white rounded-full px-2 py-1 shadow-xl flex items-center gap-1 text-[11px] border border-white/15"
+              className="absolute z-30 bg-stone-900 text-white rounded-full px-2 py-1 shadow-xl flex items-center gap-0.5 text-[11px] border border-white/15"
             >
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectionPopup.rects.length > 0) {
+                    handleCreateHighlight(
+                      selectionPopup.pageNumber,
+                      selectionPopup.text,
+                      selectionPopup.rects,
+                      selectionPopup.anchorXPct,
+                      selectionPopup.anchorYPct
+                    );
+                  }
+                  setSelectionPopup(null);
+                  window.getSelection()?.removeAllRanges();
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:bg-white/15 transition-colors whitespace-nowrap"
+              >
+                <Highlighter className="w-3 h-3 text-amber-300" />
+                高亮同步
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingNote({
+                    pageNumber: selectionPopup.pageNumber,
+                    anchorXPct: selectionPopup.anchorXPct,
+                    anchorYPct: selectionPopup.anchorYPct,
+                    excerpt: selectionPopup.text,
+                    rects: selectionPopup.rects,
+                  });
+                  setSelectionPopup(null);
+                  window.getSelection()?.removeAllRanges();
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:bg-white/15 transition-colors whitespace-nowrap"
+              >
+                <StickyNote className="w-3 h-3 text-emerald-300" />
+                贴便签
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -486,10 +1282,10 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                   setSelectionPopup(null);
                   window.getSelection()?.removeAllRanges();
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-white/15 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:bg-white/15 transition-colors whitespace-nowrap"
               >
-                <Quote className="w-3 h-3 text-amber-300" />
-                引用到对话
+                <Quote className="w-3 h-3 text-amber-200" />
+                引用
               </button>
               <button
                 type="button"
@@ -501,10 +1297,10 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                   setSelectionPopup(null);
                   window.getSelection()?.removeAllRanges();
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-white/15 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:bg-white/15 transition-colors whitespace-nowrap"
               >
                 <Sparkles className="w-3 h-3 text-sky-300" />
-                直接提问
+                提问
               </button>
               <button
                 type="button"
@@ -541,6 +1337,19 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
               pageNumber={pageNum}
               targetWidth={containerWidth}
               zoomMultiplier={zoomMultiplier}
+              toolMode={toolMode}
+              activeColor={activeColor}
+              pageAnnotations={docAnnotations.filter((a) => a.pageNumber === pageNum)}
+              activeNoteId={activeNoteId}
+              pendingNote={pendingNote}
+              onSelectNote={setActiveNoteId}
+              onCreateHighlight={handleCreateHighlight}
+              onOpenNoteDraft={setPendingNote}
+              onSubmitPendingNote={handleSubmitPendingNote}
+              onCancelPendingNote={() => setPendingNote(null)}
+              onUpdateAnnotation={onUpdateAnnotation}
+              onDeleteAnnotation={onDeleteAnnotation}
+              onQuoteText={onQuoteText}
               setPageRef={setPageRef}
               onVisible={setCurrentPage}
             />

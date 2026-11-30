@@ -128,6 +128,7 @@ export function useJellyPhysics({
         prev.mass = item.mass;
       } else {
         const isSparkSpawn = item.id.startsWith('spark-live-');
+        const isPdfFragSpawn = item.id.startsWith('pdf-frag-');
         existing.set(item.id, {
           id: item.id,
           x: isSparkSpawn
@@ -140,16 +141,16 @@ export function useJellyPhysics({
           h: layout.h,
           homeX: layout.homeX,
           homeY: layout.homeY,
-          vx: isSparkSpawn ? -9.5 + (Math.random() - 0.5) * 4 : 0,
-          vy: isSparkSpawn ? -11.5 : 0,
-          sx: isSparkSpawn ? 0.84 : 1,
-          sy: isSparkSpawn ? 1.18 : 1,
-          vsx: isSparkSpawn ? 0.06 : 0,
-          vsy: isSparkSpawn ? -0.06 : 0,
-          angle: isSparkSpawn ? -3.5 : 0,
+          vx: isSparkSpawn ? -9.5 + (Math.random() - 0.5) * 4 : isPdfFragSpawn ? (Math.random() - 0.5) * 2.5 : 0,
+          vy: isSparkSpawn ? -11.5 : isPdfFragSpawn ? -3.5 : 0,
+          sx: isSparkSpawn ? 0.84 : isPdfFragSpawn ? 0.9 : 1,
+          sy: isSparkSpawn ? 1.18 : isPdfFragSpawn ? 1.12 : 1,
+          vsx: isSparkSpawn || isPdfFragSpawn ? 0.05 : 0,
+          vsy: isSparkSpawn || isPdfFragSpawn ? -0.05 : 0,
+          angle: isSparkSpawn ? -3.5 : isPdfFragSpawn ? (Math.random() - 0.5) * 3 : 0,
           vAngle: 0,
           mass: item.mass,
-          zIndex: isSparkSpawn ? ++topZRef.current : 10,
+          zIndex: isSparkSpawn || isPdfFragSpawn ? ++topZRef.current : 10,
         });
       }
     });

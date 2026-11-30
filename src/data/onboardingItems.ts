@@ -18,6 +18,68 @@ export interface FolderChildFile {
   progress?: number;
 }
 
+export type PdfAnnotationColor = 'amber' | 'rose' | 'mint' | 'cobalt';
+
+export const ANNOTATION_PALETTE: Record<
+  PdfAnnotationColor,
+  { label: string; bg: string; highlight: string; text: string; muted: string; ring: string }
+> = {
+  amber: {
+    label: '琥珀暖黄',
+    bg: '#F7D08A',
+    highlight: 'rgba(245, 185, 66, 0.36)',
+    text: '#3A2606',
+    muted: 'rgba(58, 38, 6, 0.72)',
+    ring: '#D97706',
+  },
+  rose: {
+    label: '玫瑰浅粉',
+    bg: '#F6C1DA',
+    highlight: 'rgba(244, 114, 182, 0.3)',
+    text: '#3F1429',
+    muted: 'rgba(63, 20, 41, 0.72)',
+    ring: '#DB2777',
+  },
+  mint: {
+    label: '薄荷鼠尾草',
+    bg: '#BFEAD2',
+    highlight: 'rgba(52, 211, 153, 0.3)',
+    text: '#113322',
+    muted: 'rgba(17, 51, 34, 0.72)',
+    ring: '#059669',
+  },
+  cobalt: {
+    label: '钴蓝墨水',
+    bg: '#C6D4FF',
+    highlight: 'rgba(96, 134, 255, 0.3)',
+    text: '#162148',
+    muted: 'rgba(22, 33, 72, 0.72)',
+    ring: '#2563EB',
+  },
+};
+
+export interface PdfAnnotationRect {
+  xPct: number;
+  yPct: number;
+  wPct: number;
+  hPct: number;
+}
+
+export interface PdfAnnotation {
+  id: string;
+  docId: string;
+  docLabel: string;
+  pageNumber: number;
+  kind: 'highlight' | 'sticky-note';
+  color: PdfAnnotationColor;
+  excerpt: string;
+  noteText?: string;
+  rects: PdfAnnotationRect[];
+  anchorXPct: number;
+  anchorYPct: number;
+  createdAt: string;
+}
+
 export interface OnboardingItem {
   id: string;
   kind: OnboardingItemKind;
@@ -44,6 +106,10 @@ export interface OnboardingItem {
   childrenFiles?: FolderChildFile[];
   /** Liquid Glass File reading progress */
   progress?: number;
+  /** Linked PDF document & annotation metadata for synced fragment cards */
+  sourceDocId?: string;
+  sourcePage?: number;
+  sourceAnnotationId?: string;
   /** Workspace entry preview payload */
   companionPrompt: string;
   activities: string[];
