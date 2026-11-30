@@ -1,0 +1,6 @@
+{
+  "name": "Lemma AI · Learn Space",
+  "description": "A living personal learning environment to learn, think, and wander across Grid, Canvas, and Wandering views.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
