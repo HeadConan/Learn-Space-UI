@@ -10,27 +10,31 @@ import {
   Waypoints,
 } from 'lucide-react';
 
+import type { LearnSpaceView } from './ViewSwitchCapsule';
+
 export type RailFilterMode = 'all' | 'glass-only' | 'priority';
 export type AgentTone = 'poetic' | 'crisp';
 
 interface LeftRailProps {
+  activeView: LearnSpaceView;
+  onChangeView: (view: LearnSpaceView) => void;
   filterMode: RailFilterMode;
   onToggleFilter: (mode: RailFilterMode) => void;
   onFocusQuickThought: () => void;
   onToggleSearch: () => void;
   searchOpen: boolean;
-  onOpenPerspective: (target: 'grid' | 'canvas') => void;
   agentTone: AgentTone;
   onChangeAgentTone: (tone: AgentTone) => void;
 }
 
 export const LeftRail: React.FC<LeftRailProps> = ({
+  activeView,
+  onChangeView,
   filterMode,
   onToggleFilter,
   onFocusQuickThought,
   onToggleSearch,
   searchOpen,
-  onOpenPerspective,
   agentTone,
   onChangeAgentTone,
 }) => {
@@ -45,8 +49,8 @@ export const LeftRail: React.FC<LeftRailProps> = ({
       <div className="flex flex-col items-center gap-2">
         <button
           type="button"
-          title="视角概览"
-          onClick={() => onOpenPerspective('grid')}
+          title="回到 Grid 概览"
+          onClick={() => onChangeView('grid')}
           className="w-9 h-9 rounded-xl flex items-center justify-center text-stone-800 hover:bg-stone-900/6 transition-colors"
         >
           <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
@@ -57,7 +61,10 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         <button
           type="button"
           title="在想些什么？(快速记下想法)"
-          onClick={onFocusQuickThought}
+          onClick={() => {
+            if (activeView !== 'wandering') onChangeView('wandering');
+            onFocusQuickThought();
+          }}
           className="w-9 h-9 rounded-xl flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-stone-900/6 transition-colors"
         >
           <SquarePen className="w-4 h-4" />
@@ -66,9 +73,12 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         <button
           type="button"
           title="检索桌面元素"
-          onClick={onToggleSearch}
+          onClick={() => {
+            if (activeView !== 'wandering') onChangeView('wandering');
+            onToggleSearch();
+          }}
           className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-            searchOpen
+            searchOpen && activeView === 'wandering'
               ? 'bg-stone-900 text-white'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-900/6'
           }`}
@@ -79,9 +89,12 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         <button
           type="button"
           title="聚焦核心焦点块"
-          onClick={() => onToggleFilter(filterMode === 'priority' ? 'all' : 'priority')}
+          onClick={() => {
+            if (activeView !== 'wandering') onChangeView('wandering');
+            onToggleFilter(filterMode === 'priority' ? 'all' : 'priority');
+          }}
           className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-            filterMode === 'priority'
+            filterMode === 'priority' && activeView === 'wandering'
               ? 'bg-amber-500/20 text-amber-900'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-900/6'
           }`}
@@ -95,36 +108,54 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         <button
           type="button"
           title="Grid View（网格视角）"
-          onClick={() => onOpenPerspective('grid')}
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-stone-500 hover:text-stone-900 hover:bg-stone-900/6 transition-colors"
+          onClick={() => onChangeView('grid')}
+          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+            activeView === 'grid'
+              ? 'bg-stone-900 text-white shadow-sm'
+              : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/6'
+          }`}
         >
           <LayoutGrid className="w-4 h-4" />
         </button>
 
         <button
           type="button"
-          title="Wandering Mode（当前漫游桌面）"
-          onClick={() => onToggleFilter('all')}
-          className="w-9 h-9 rounded-xl flex items-center justify-center bg-stone-900 text-white shadow-sm"
-        >
-          <Compass className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
           title="Canvas View（认知轨迹画布）"
-          onClick={() => onOpenPerspective('canvas')}
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-stone-500 hover:text-stone-900 hover:bg-stone-900/6 transition-colors"
+          onClick={() => onChangeView('canvas')}
+          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+            activeView === 'canvas'
+              ? 'bg-stone-900 text-white shadow-sm'
+              : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/6'
+          }`}
         >
           <Waypoints className="w-4 h-4" />
         </button>
 
         <button
           type="button"
-          title="仅高亮 Liquid Glass 资料与文件夹"
-          onClick={() => onToggleFilter(filterMode === 'glass-only' ? 'all' : 'glass-only')}
+          title="Wandering Mode（漫游桌面）"
+          onClick={() => {
+            onChangeView('wandering');
+            onToggleFilter('all');
+          }}
           className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-            filterMode === 'glass-only'
+            activeView === 'wandering'
+              ? 'bg-stone-900 text-white shadow-sm'
+              : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/6'
+          }`}
+        >
+          <Compass className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
+          title="仅高亮 Liquid Glass 资料与文件夹"
+          onClick={() => {
+            if (activeView !== 'wandering') onChangeView('wandering');
+            onToggleFilter(filterMode === 'glass-only' ? 'all' : 'glass-only');
+          }}
+          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+            filterMode === 'glass-only' && activeView === 'wandering'
               ? 'bg-sky-500/15 text-sky-900 ring-1 ring-sky-500/30'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-900/6'
           }`}
