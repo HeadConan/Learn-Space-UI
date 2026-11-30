@@ -14,10 +14,15 @@ import {
   type FolderChildFile,
 } from './data/onboardingItems';
 import { type GridOrientation } from './data/gridContent';
+import {
+  INITIAL_WEEKLY_TRAJECTORY,
+  WANDERING_ID_TO_TRAJECTORY,
+  type TrajectoryConceptRecord,
+} from './data/trajectoryLog';
 import { useJellyPhysics, type BodyRect } from './components/onboarding/useJellyPhysics';
 import { OnboardingCard } from './components/onboarding/OnboardingCard';
 import { LeftRail, type RailFilterMode, type AgentTone } from './components/onboarding/LeftRail';
-import { WorkspaceEntryPreview } from './components/onboarding/WorkspaceEntryPreview';
+import { WanderingWorkspace } from './components/wandering/WanderingWorkspace';
 import { ViewSwitchCapsule, type LearnSpaceView } from './components/onboarding/ViewSwitchCapsule';
 import { CanvasStageStub } from './components/onboarding/ViewStageStubs';
 import { GridView } from './components/grid/GridView';
@@ -38,6 +43,9 @@ export default function App() {
   const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
   const [filterMode, setFilterMode] = useState<RailFilterMode>('all');
   const [agentTone, setAgentTone] = useState<AgentTone>('poetic');
+  const [trajectory, setTrajectory] = useState<TrajectoryConceptRecord[]>(
+    INITIAL_WEEKLY_TRAJECTORY
+  );
 
   // Search bar state
   const [searchOpen, setSearchOpen] = useState(false);
@@ -57,9 +65,32 @@ export default function App() {
 
   const stageRef = useRef<HTMLDivElement | null>(null);
 
+  const recordWanderingInteraction = useCallback((itemId: string) => {
+    const trajId = WANDERING_ID_TO_TRAJECTORY[itemId];
+    setTrajectory((prev) =>
+      prev.map((rec) =>
+        rec.id === trajId || rec.targetWanderingId === itemId
+          ? { ...rec, wanderingCount: rec.wanderingCount + 1 }
+          : rec
+      )
+    );
+  }, []);
+
+  const handleViewChange = useCallback((nextView: LearnSpaceView) => {
+    setActiveView(nextView);
+    if (nextView === 'canvas') {
+      setTrajectory((prev) =>
+        prev.map((rec, idx) =>
+          idx === 1 ? { ...rec, canvasCount: rec.canvasCount + 1 } : rec
+        )
+      );
+    }
+  }, []);
+
   const handleSingleClick = useCallback(
     (id: string) => {
       setSelectedId(id);
+      recordWanderingInteraction(id);
       const target = items.find((i) => i.id === id);
       if (target?.kind === 'glass-folder') {
         setExpandedFolderId((prev) => (prev === id ? null : id));
@@ -67,17 +98,18 @@ export default function App() {
         setExpandedFolderId(null);
       }
     },
-    [items]
+    [items, recordWanderingInteraction]
   );
 
   const handleDoubleClick = useCallback(
     (id: string, rect: BodyRect) => {
       const target = items.find((i) => i.id === id);
       if (!target) return;
+      recordWanderingInteraction(id);
       setExpandedFolderId(null);
       setWorkspaceEntry({ item: target, rect });
     },
-    [items]
+    [items, recordWanderingInteraction]
   );
 
   const {
@@ -114,10 +146,47 @@ export default function App() {
   const handleOpenWorkspaceDirect = useCallback(
     (item: OnboardingItem, subfile?: FolderChildFile) => {
       const rect = getBodyRect(item.id);
+      recordWanderingInteraction(item.id);
       setExpandedFolderId(null);
       setWorkspaceEntry({ item, subfile, rect });
     },
-    [getBodyRect]
+    [getBodyRect, recordWanderingInteraction]
+  );
+
+  const handleCrystallizeToCanvas = useCallback(
+    (itemId: string, summaryTitle: string, nodeCount: number) => {
+      const trajId = WANDERING_ID_TO_TRAJECTORY[itemId];
+      setTrajectory((prev) => {
+        const matched = prev.some(
+          (r) => r.id === trajId || r.targetWanderingId === itemId
+        );
+        if (matched) {
+          return prev.map((rec) =>
+            rec.id === trajId || rec.targetWanderingId === itemId
+              ? {
+                  ...rec,
+                  source: 'both',
+                  canvasCount: rec.canvasCount + 1,
+                  recentAction: `将「${summaryTitle}」等 ${nodeCount} 个外部化节点沉淀至 Canvas`,
+                }
+              : rec
+          );
+        }
+        return [
+          {
+            id: `traj-cryst-${Date.now()}`,
+            concept: summaryTitle,
+            source: 'both',
+            wanderingCount: 1,
+            canvasCount: 2,
+            recentAction: `从 Wandering 外部化画布沉淀 ${nodeCount} 个关联节点至 Canvas`,
+            targetWanderingId: itemId,
+          },
+          ...prev,
+        ];
+      });
+    },
+    []
   );
 
   const handleOpenThoughtCapture = useCallback(() => {
@@ -157,6 +226,18 @@ export default function App() {
       };
 
       setItems((prev) => [...prev, newSpark]);
+      setTrajectory((prev) => [
+        {
+          id: `traj-${newSpark.id}`,
+          concept: trimmed,
+          source: 'wandering',
+          wanderingCount: 2,
+          canvasCount: 0,
+          recentAction: `刚刚在 Wandering 桌面抛出新念头「${trimmed}」`,
+          targetWanderingId: newSpark.id,
+        },
+        ...prev,
+      ]);
       setThoughtText('');
       setThoughtOpen(false);
     },
@@ -200,7 +281,7 @@ export default function App() {
       {/* Persistent Slim Left Rail */}
       <LeftRail
         activeView={activeView}
-        onChangeView={setActiveView}
+        onChangeView={handleViewChange}
         filterMode={filterMode}
         onToggleFilter={setFilterMode}
         onFocusQuickThought={handleOpenThoughtCapture}
@@ -275,6 +356,18 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
+                  const reamItem =
+                    items.find((i) => i.id === 'item-file-ream') || items[0];
+                  if (reamItem) handleOpenWorkspaceDirect(reamItem);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-800 bg-white/85 hover:bg-white border border-stone-900/12 transition-colors whitespace-nowrap shrink-0"
+              >
+                PDF 阅读原型
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
                   setExpandedFolderId(null);
                   triggerTidyArrange();
                 }}
@@ -300,7 +393,7 @@ export default function App() {
         >
           {/* Persistent Floating Switching Capsule (Dot -> Capsule on Hover) */}
           <div className="absolute top-5 right-6 z-40">
-            <ViewSwitchCapsule activeView={activeView} onChangeView={setActiveView} />
+            <ViewSwitchCapsule activeView={activeView} onChangeView={handleViewChange} />
           </div>
 
           <AnimatePresence mode="wait">
@@ -434,6 +527,7 @@ export default function App() {
                 <GridView
                   agentTone={agentTone}
                   orientation={gridOrientation}
+                  trajectory={trajectory}
                   onChangeOrientation={setGridOrientation}
                   onNavigateToWandering={handleNavigateToWandering}
                 />
@@ -453,22 +547,23 @@ export default function App() {
               </motion.div>
             )}
           </AnimatePresence>
+          {/* Double-Click Zoom Dive: Full Wandering Active Workspace inside Stage */}
+          <AnimatePresence>
+            {activeView === 'wandering' && workspaceEntry && (
+              <WanderingWorkspace
+                key={`${workspaceEntry.item.id}-${workspaceEntry.subfile?.id || 'main'}`}
+                item={workspaceEntry.item}
+                subfile={workspaceEntry.subfile}
+                originRect={workspaceEntry.rect}
+                scheme={scheme}
+                agentTone={agentTone}
+                onClose={() => setWorkspaceEntry(null)}
+                onCrystallizeToCanvas={handleCrystallizeToCanvas}
+              />
+            )}
+          </AnimatePresence>
         </main>
       </div>
-
-      {/* Double-Click Zoom Dive Workspace Entry Preview */}
-      <AnimatePresence>
-        {workspaceEntry && (
-          <WorkspaceEntryPreview
-            item={workspaceEntry.item}
-            subfile={workspaceEntry.subfile}
-            originRect={workspaceEntry.rect}
-            scheme={scheme}
-            agentTone={agentTone}
-            onClose={() => setWorkspaceEntry(null)}
-          />
-        )}
-      </AnimatePresence>
     </div>
   );
 }

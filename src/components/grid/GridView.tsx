@@ -22,11 +22,14 @@ import {
   getReflectionCopy,
   type GridOrientation,
 } from '../../data/gridContent';
+import type { TrajectoryConceptRecord } from '../../data/trajectoryLog';
 import type { AgentTone } from '../onboarding/LeftRail';
+import { WeeklyKnowledgeDeltaCard } from './WeeklyKnowledgeDeltaCard';
 
 interface GridViewProps {
   agentTone: AgentTone;
   orientation: GridOrientation;
+  trajectory: TrajectoryConceptRecord[];
   onChangeOrientation: (next: GridOrientation) => void;
   onNavigateToWandering: (targetItemId?: string) => void;
 }
@@ -45,6 +48,7 @@ const ORIENTATIONS: {
 export const GridView: React.FC<GridViewProps> = ({
   agentTone,
   orientation,
+  trajectory,
   onChangeOrientation,
   onNavigateToWandering,
 }) => {
@@ -708,6 +712,16 @@ export const GridView: React.FC<GridViewProps> = ({
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Weekly Knowledge Delta Smart Card (AI-Synthesized from Cognitive Trajectory) */}
+        <div className="mt-6">
+          <WeeklyKnowledgeDeltaCard
+            trajectory={trajectory}
+            agentTone={agentTone}
+            orientation={orientation}
+            onNavigateToWandering={onNavigateToWandering}
+          />
+        </div>
       </div>
     </div>
   );
