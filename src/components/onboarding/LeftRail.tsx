@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronLeft,
   SquarePen,
@@ -8,9 +9,13 @@ import {
   Compass,
   Library,
   Waypoints,
+  Settings2,
+  Palette,
+  Sparkles,
 } from 'lucide-react';
 
 import type { LearnSpaceView } from './ViewSwitchCapsule';
+import type { VisualScheme } from '../../data/onboardingItems';
 
 export type RailFilterMode = 'all' | 'glass-only' | 'priority';
 export type AgentTone = 'poetic' | 'crisp';
@@ -25,6 +30,8 @@ interface LeftRailProps {
   searchOpen: boolean;
   agentTone: AgentTone;
   onChangeAgentTone: (tone: AgentTone) => void;
+  scheme: VisualScheme;
+  onChangeScheme: (scheme: VisualScheme) => void;
 }
 
 export const LeftRail: React.FC<LeftRailProps> = ({
@@ -37,8 +44,37 @@ export const LeftRail: React.FC<LeftRailProps> = ({
   searchOpen,
   agentTone,
   onChangeAgentTone,
+  scheme,
+  onChangeScheme,
 }) => {
-  const [agentMenuOpen, setAgentMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const avatarContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        avatarContainerRef.current &&
+        !avatarContainerRef.current.contains(e.target as Node)
+      ) {
+        setSettingsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSettingsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [settingsOpen]);
 
   return (
     <aside
@@ -164,53 +200,117 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         </button>
       </div>
 
-      {/* Bottom Global Agent Orb */}
-      <div className="relative flex flex-col items-center">
+      {/* Bottom Avatar & Settings Popover */}
+      <div ref={avatarContainerRef} className="relative flex flex-col items-center">
         <button
           type="button"
-          title="Global Agent 语气与设定"
-          onClick={() => setAgentMenuOpen((v) => !v)}
-          className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-orange-400 shadow-sm ring-2 ring-white hover:scale-105 active:scale-95 transition-transform"
-        />
+          title="Ceaser · Settings"
+          aria-expanded={settingsOpen}
+          onClick={() => setSettingsOpen((v) => !v)}
+          className={`w-9 h-9 rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-orange-400 shadow-sm ring-2 flex items-center justify-center text-xs font-semibold text-stone-900 transition-transform hover:scale-105 active:scale-95 ${
+            settingsOpen ? 'ring-stone-900/40' : 'ring-white'
+          }`}
+        >
+          C
+        </button>
 
-        {agentMenuOpen && (
-          <div className="liquid-glass-surface absolute left-14 bottom-0 w-60 rounded-2xl p-3.5 shadow-xl text-left z-50">
-            <p className="text-xs font-semibold text-stone-900">Global Agent 同伴语气</p>
-            <p className="mt-0.5 text-[11px] text-stone-500 leading-relaxed">
-              调整桌面提示与同伴对话的叙事性格
-            </p>
-            <div className="mt-2.5 grid grid-cols-2 gap-1.5 bg-stone-900/5 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => {
-                  onChangeAgentTone('poetic');
-                  setAgentMenuOpen(false);
-                }}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-                  agentTone === 'poetic'
-                    ? 'bg-white text-stone-900 shadow-sm'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                诗意漫游
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onChangeAgentTone('crisp');
-                  setAgentMenuOpen(false);
-                }}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-                  agentTone === 'crisp'
-                    ? 'bg-white text-stone-900 shadow-sm'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                克制聚焦
-              </button>
-            </div>
-          </div>
-        )}
+        <AnimatePresence>
+          {settingsOpen && (
+            <motion.div
+              initial={{ opacity: 0, x: -8, scale: 0.96 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -8, scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+              className="liquid-glass-surface absolute left-14 bottom-0 w-72 rounded-[24px] p-4 shadow-2xl text-left z-50 bg-white/85"
+            >
+              {/* User header + Settings title */}
+              <div className="flex items-center justify-between pb-3 border-b border-stone-900/8">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-orange-400 flex items-center justify-center text-xs font-semibold text-stone-900 shrink-0">
+                    C
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-stone-900 truncate">Ceaser</div>
+                    <div className="text-[11px] text-stone-500 truncate">Learn Space · 个人设置</div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 shrink-0">
+                  <Settings2 className="w-3.5 h-3.5" />
+                  Settings
+                </span>
+              </div>
+
+              {/* Setting 1: Wandering Onboarding Visual Style (Color Blocks vs WAX) */}
+              <div className="mt-3.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-800">
+                  <Palette className="w-3.5 h-3.5 text-stone-600" />
+                  <span>桌面视觉风格</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  自由选择果冻纯色块或 Wax Pastel &amp; Gouache 场景插画
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-1.5 bg-stone-900/6 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => onChangeScheme('blocks')}
+                    className={`px-2.5 py-2 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                      scheme === 'blocks'
+                        ? 'bg-white text-stone-900 shadow-sm'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#F6A75A] shrink-0" />
+                    <span>色块</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeScheme('gouache')}
+                    className={`px-2.5 py-2 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                      scheme === 'gouache'
+                        ? 'bg-white text-stone-900 shadow-sm'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-amber-600 to-sky-700 shrink-0" />
+                    <span>WAX 插画</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Setting 2: Global Agent Tone */}
+              <div className="mt-4 pt-3.5 border-t border-stone-900/8">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-800">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Global Agent 同伴语气</span>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-1.5 bg-stone-900/6 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => onChangeAgentTone('poetic')}
+                    className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                      agentTone === 'poetic'
+                        ? 'bg-white text-stone-900 shadow-sm'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    诗意漫游
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeAgentTone('crisp')}
+                    className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                      agentTone === 'crisp'
+                        ? 'bg-white text-stone-900 shadow-sm'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    克制聚焦
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </aside>
   );

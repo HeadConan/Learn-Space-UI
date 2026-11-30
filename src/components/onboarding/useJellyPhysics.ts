@@ -533,6 +533,15 @@ export function useJellyPhysics({
     return { x: b.x, y: b.y, w: b.w, h: b.h };
   }, []);
 
+  const pulseItem = useCallback((id: string) => {
+    const b = bodiesRef.current.get(id);
+    if (!b) return;
+    b.zIndex = ++topZRef.current;
+    b.vsx += 0.085;
+    b.vsy -= 0.075;
+    b.vy -= 2.4;
+  }, []);
+
   return {
     draggingId,
     registerCardRef,
@@ -541,5 +550,6 @@ export function useJellyPhysics({
     handlePointerUp,
     triggerTidyArrange,
     getBodyRect,
+    pulseItem,
   };
 }

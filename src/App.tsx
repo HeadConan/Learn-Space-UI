@@ -13,12 +13,14 @@ import {
   type VisualScheme,
   type FolderChildFile,
 } from './data/onboardingItems';
+import { type GridOrientation } from './data/gridContent';
 import { useJellyPhysics, type BodyRect } from './components/onboarding/useJellyPhysics';
 import { OnboardingCard } from './components/onboarding/OnboardingCard';
 import { LeftRail, type RailFilterMode, type AgentTone } from './components/onboarding/LeftRail';
 import { WorkspaceEntryPreview } from './components/onboarding/WorkspaceEntryPreview';
 import { ViewSwitchCapsule, type LearnSpaceView } from './components/onboarding/ViewSwitchCapsule';
-import { ViewStageStub } from './components/onboarding/ViewStageStubs';
+import { CanvasStageStub } from './components/onboarding/ViewStageStubs';
+import { GridView } from './components/grid/GridView';
 
 const SPARK_PALETTE = [
   { bg: '#F7D08A', text: '#3A2606', muted: 'rgba(58, 38, 6, 0.72)' },
@@ -29,6 +31,7 @@ const SPARK_PALETTE = [
 
 export default function App() {
   const [activeView, setActiveView] = useState<LearnSpaceView>('wandering');
+  const [gridOrientation, setGridOrientation] = useState<GridOrientation>('goal');
   const [items, setItems] = useState<OnboardingItem[]>(INITIAL_ONBOARDING_ITEMS);
   const [scheme, setScheme] = useState<VisualScheme>('gouache');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -85,12 +88,28 @@ export default function App() {
     handlePointerUp,
     triggerTidyArrange,
     getBodyRect,
+    pulseItem,
   } = useJellyPhysics({
     items,
     stageRef,
     onSingleClick: handleSingleClick,
     onDoubleClick: handleDoubleClick,
   });
+
+  const handleNavigateToWandering = useCallback(
+    (targetItemId?: string) => {
+      setFilterMode('all');
+      setExpandedFolderId(null);
+      setActiveView('wandering');
+      if (targetItemId) {
+        setSelectedId(targetItemId);
+        window.setTimeout(() => {
+          pulseItem(targetItemId);
+        }, 260);
+      }
+    },
+    [pulseItem]
+  );
 
   const handleOpenWorkspaceDirect = useCallback(
     (item: OnboardingItem, subfile?: FolderChildFile) => {
@@ -189,6 +208,8 @@ export default function App() {
         searchOpen={searchOpen}
         agentTone={agentTone}
         onChangeAgentTone={setAgentTone}
+        scheme={scheme}
+        onChangeScheme={setScheme}
       />
 
       {/* Main Learn Space Column */}
@@ -251,40 +272,6 @@ export default function App() {
                 )}
               </AnimatePresence>
 
-              {/* Dual Visual Scheme Segmented Switcher */}
-              <div
-                role="tablist"
-                aria-label="桌面视觉方案切换"
-                className="flex items-center gap-1 p-1 rounded-xl bg-stone-900/6"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={scheme === 'blocks'}
-                  onClick={() => setScheme('blocks')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                    scheme === 'blocks'
-                      ? 'bg-white text-stone-900 shadow-sm'
-                      : 'text-stone-600 hover:text-stone-900'
-                  }`}
-                >
-                  方案一 · 色块
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={scheme === 'gouache'}
-                  onClick={() => setScheme('gouache')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                    scheme === 'gouache'
-                      ? 'bg-white text-stone-900 shadow-sm'
-                      : 'text-stone-600 hover:text-stone-900'
-                  }`}
-                >
-                  方案二 · Wax Pastel & Gouache
-                </button>
-              </div>
-
               <button
                 type="button"
                 onClick={() => {
@@ -311,7 +298,7 @@ export default function App() {
           }}
           className="relative flex-1 w-full h-full overflow-hidden"
         >
-          {/* Persistent Floating Switching Capsule (Grid / Canvas / Wandering) */}
+          {/* Persistent Floating Switching Capsule (Dot -> Capsule on Hover) */}
           <div className="absolute top-5 right-6 z-40">
             <ViewSwitchCapsule activeView={activeView} onChangeView={setActiveView} />
           </div>
@@ -435,17 +422,32 @@ export default function App() {
                   </AnimatePresence>
                 </div>
               </motion.div>
-            ) : (
+            ) : activeView === 'grid' ? (
               <motion.div
-                key={`view-${activeView}`}
-                initial={{ opacity: 0, scale: activeView === 'canvas' ? 0.96 : 1.02 }}
+                key="view-grid"
+                initial={{ opacity: 0, scale: 1.015 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: activeView === 'canvas' ? 0.96 : 1.02 }}
+                exit={{ opacity: 0, scale: 1.015 }}
                 transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                 className="absolute inset-0"
               >
-                <ViewStageStub
-                  view={activeView}
+                <GridView
+                  agentTone={agentTone}
+                  orientation={gridOrientation}
+                  onChangeOrientation={setGridOrientation}
+                  onNavigateToWandering={handleNavigateToWandering}
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="view-canvas"
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-0"
+              >
+                <CanvasStageStub
                   onReturnToWandering={() => setActiveView('wandering')}
                 />
               </motion.div>
