@@ -12,8 +12,8 @@ import {
   Settings2,
   Palette,
   Sparkles,
-  MessageSquareText,
   BookText,
+  Layers,
 } from 'lucide-react';
 
 import type { LearnSpaceView } from './ViewSwitchCapsule';
@@ -28,14 +28,13 @@ interface LeftRailProps {
   filterMode: RailFilterMode;
   onToggleFilter: (mode: RailFilterMode) => void;
   onFocusQuickThought: () => void;
-  onToggleSearch: () => void;
-  searchOpen: boolean;
+  onOpenCommandPalette: () => void;
+  onOpenArtifactWorkspace: () => void;
+  artifactWorkspaceOpen?: boolean;
   agentTone: AgentTone;
   onChangeAgentTone: (tone: AgentTone) => void;
   scheme: VisualScheme;
   onChangeScheme: (scheme: VisualScheme) => void;
-  agentDrawerOpen?: boolean;
-  onToggleAgentDrawer?: () => void;
 }
 
 export const LeftRail: React.FC<LeftRailProps> = ({
@@ -44,14 +43,13 @@ export const LeftRail: React.FC<LeftRailProps> = ({
   filterMode,
   onToggleFilter,
   onFocusQuickThought,
-  onToggleSearch,
-  searchOpen,
+  onOpenCommandPalette,
+  onOpenArtifactWorkspace,
+  artifactWorkspaceOpen = false,
   agentTone,
   onChangeAgentTone,
   scheme,
   onChangeScheme,
-  agentDrawerOpen = false,
-  onToggleAgentDrawer,
 }) => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const avatarContainerRef = useRef<HTMLDivElement | null>(null);
@@ -114,16 +112,9 @@ export const LeftRail: React.FC<LeftRailProps> = ({
 
         <button
           type="button"
-          title="检索桌面元素"
-          onClick={() => {
-            if (activeView !== 'wandering') onChangeView('wandering');
-            onToggleSearch();
-          }}
-          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-            searchOpen && activeView === 'wandering'
-              ? 'bg-stone-900 text-white'
-              : 'text-stone-600 hover:text-stone-900 hover:bg-stone-900/6'
-          }`}
+          title="全局指令与检索 (⌘K)"
+          onClick={onOpenCommandPalette}
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-stone-900/6 transition-colors"
         >
           <Search className="w-4 h-4" />
         </button>
@@ -204,6 +195,19 @@ export const LeftRail: React.FC<LeftRailProps> = ({
 
         <button
           type="button"
+          title="Artifact Workspace (Research Space)"
+          onClick={onOpenArtifactWorkspace}
+          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+            activeView === 'wandering' && artifactWorkspaceOpen
+              ? 'bg-stone-900 text-white shadow-sm'
+              : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/6'
+          }`}
+        >
+          <Layers className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
           title="仅高亮 Liquid Glass 资料与文件夹"
           onClick={() => {
             if (activeView !== 'wandering') onChangeView('wandering');
@@ -217,25 +221,6 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         >
           <Library className="w-4 h-4" />
         </button>
-
-        {onToggleAgentDrawer && (
-          <>
-            <div className="w-5 h-px bg-stone-900/10 my-1" />
-            <button
-              type="button"
-              title="Global Agent 对话抽屉 (⌘J)"
-              aria-pressed={agentDrawerOpen}
-              onClick={onToggleAgentDrawer}
-              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-                agentDrawerOpen
-                  ? 'bg-stone-900 text-amber-300 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-900/6'
-              }`}
-            >
-              <MessageSquareText className="w-4 h-4" />
-            </button>
-          </>
-        )}
       </div>
 
       {/* Bottom Avatar & Settings Popover */}

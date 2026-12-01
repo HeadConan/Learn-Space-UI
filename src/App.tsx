@@ -4,11 +4,11 @@ import {
   RotateCcw,
   Send,
   X,
-  Search,
   Sparkles,
   MessageSquareText,
   Check,
   Command,
+  Layers,
 } from 'lucide-react';
 import {
   INITIAL_ONBOARDING_ITEMS,
@@ -28,10 +28,12 @@ import { useJellyPhysics, type BodyRect } from './components/onboarding/useJelly
 import { OnboardingCard } from './components/onboarding/OnboardingCard';
 import { LeftRail, type RailFilterMode, type AgentTone } from './components/onboarding/LeftRail';
 import { WanderingWorkspace } from './components/wandering/WanderingWorkspace';
-import { ViewSwitchCapsule, type LearnSpaceView } from './components/onboarding/ViewSwitchCapsule';
+import type { LearnSpaceView } from './components/onboarding/ViewSwitchCapsule';
 import { CanvasView } from './components/canvas/CanvasView';
 import { GridView } from './components/grid/GridView';
 import { NotesView, type NoteDiveSignal } from './components/notes/NotesView';
+import { ArtifactWorkspace } from './components/artifact/ArtifactWorkspace';
+import { CommandPaletteModal } from './components/navigation/CommandPaletteModal';
 import { FloatingVoiceCapsule } from './components/voice/FloatingVoiceCapsule';
 import type { BoundPdfExcerpt } from './components/voice/useVoiceCompanion';
 import { GlobalAgentDrawer } from './components/agent/GlobalAgentDrawer';
@@ -87,9 +89,11 @@ export default function App() {
     INITIAL_WEEKLY_TRAJECTORY
   );
 
-  // Search bar state
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  // Unified Command Palette & Artifact Workspace states
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [artifactWorkspaceEntry, setArtifactWorkspaceEntry] = useState<{
+    initialArtifactId: string;
+  } | null>(null);
 
   // Quick thought capture ("在想些什么？")
   const [thoughtOpen, setThoughtOpen] = useState(false);
@@ -538,6 +542,8 @@ export default function App() {
   }, []);
 
   const handleViewChange = useCallback((nextView: LearnSpaceView) => {
+    setArtifactWorkspaceEntry(null);
+    setWorkspaceEntry(null);
     setActiveView(nextView);
     if (nextView === 'canvas') {
       setTrajectory((prev) =>
@@ -569,6 +575,13 @@ export default function App() {
       recordWanderingInteraction(id);
       setExpandedFolderId(null);
 
+      // Direct dive into Research Space Artifact Workspace
+      if (target.id === 'item-space-distributed-cognition') {
+        setWorkspaceEntry(null);
+        setArtifactWorkspaceEntry({ initialArtifactId: 'art-paper-pdf' });
+        return;
+      }
+
       // Seamless Obsidian Note dive-in for notes & spark cards
       if (
         target.kind === 'externalization-note' ||
@@ -598,6 +611,7 @@ export default function App() {
         return;
       }
 
+      setArtifactWorkspaceEntry(null);
       setWorkspaceEntry({ item: target, rect });
     },
     [items, noteVault, recordWanderingInteraction, handleCreateNote, openNoteInNotesView]
@@ -640,6 +654,14 @@ export default function App() {
       recordWanderingInteraction(item.id);
       setExpandedFolderId(null);
 
+      if (item.id === 'item-space-distributed-cognition') {
+        setWorkspaceEntry(null);
+        setArtifactWorkspaceEntry({
+          initialArtifactId: subfile?.id || 'art-paper-pdf',
+        });
+        return;
+      }
+
       if (subfile?.kindLabel === 'MD') {
         const cleanTitle = subfile.name.replace(/\.md$/i, '').trim();
         const matched = noteVault.find(
@@ -660,6 +682,7 @@ export default function App() {
         return;
       }
 
+      setArtifactWorkspaceEntry(null);
       setWorkspaceEntry({ item, subfile, rect });
     },
     [getBodyRect, recordWanderingInteraction, noteVault, handleCreateNote, openNoteInNotesView]
@@ -1221,7 +1244,6 @@ export default function App() {
   );
 
   const dimmedIds = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     const set = new Set<string>();
     items.forEach((item) => {
       let match = true;
@@ -1236,14 +1258,10 @@ export default function App() {
       ) {
         match = false;
       }
-      if (q) {
-        const hay = `${item.title} ${item.subtitle} ${item.metaLine}`.toLowerCase();
-        if (!hay.includes(q)) match = false;
-      }
       if (!match) set.add(item.id);
     });
     return set;
-  }, [items, filterMode, searchQuery]);
+  }, [items, filterMode]);
 
   const allSpaceFiles = useMemo<SpaceFileItem[]>(() => {
     const vaultFileItems: SpaceFileItem[] = noteVault.map((note) => {
@@ -1602,15 +1620,26 @@ export default function App() {
     ]);
   }, [latestVoiceTurn, inferCanvasDomain]);
 
-  // Keyboard shortcut Cmd/Ctrl + J to toggle Global Agent Drawer
+  // Keyboard shortcuts: Cmd/Ctrl + K (Command Palette), Cmd/Ctrl + J (Global Agent Drawer)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((v) => !v);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault();
-        if (!workspaceEntry) {
+        if (!workspaceEntry && !artifactWorkspaceEntry) {
           setAgentDrawerOpen((v) => !v);
         }
-      } else if (e.key === 'Escape' && agentDrawerOpen && !workspaceEntry) {
+      } else if (
+        e.key === 'Escape' &&
+        agentDrawerOpen &&
+        !workspaceEntry &&
+        !artifactWorkspaceEntry &&
+        !commandPaletteOpen
+      ) {
         const tag = (document.activeElement?.tagName || '').toLowerCase();
         if (tag !== 'input' && tag !== 'textarea') {
           setAgentDrawerOpen(false);
@@ -1619,7 +1648,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [agentDrawerOpen, workspaceEntry]);
+  }, [agentDrawerOpen, workspaceEntry, artifactWorkspaceEntry, commandPaletteOpen]);
 
   const handleSendAgentMessage = useCallback(
     async (
@@ -2023,21 +2052,17 @@ export default function App() {
         filterMode={filterMode}
         onToggleFilter={setFilterMode}
         onFocusQuickThought={handleOpenThoughtCapture}
-        onToggleSearch={() => setSearchOpen((v) => !v)}
-        searchOpen={searchOpen}
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        onOpenArtifactWorkspace={() => {
+          setActiveView('wandering');
+          setWorkspaceEntry(null);
+          setArtifactWorkspaceEntry({ initialArtifactId: 'art-paper-pdf' });
+        }}
+        artifactWorkspaceOpen={Boolean(artifactWorkspaceEntry)}
         agentTone={agentTone}
         onChangeAgentTone={setAgentTone}
         scheme={scheme}
         onChangeScheme={setScheme}
-        agentDrawerOpen={agentDrawerOpen && !workspaceEntry}
-        onToggleAgentDrawer={() => {
-          if (workspaceEntry) {
-            setWorkspaceEntry(null);
-            setAgentDrawerOpen(true);
-          } else {
-            setAgentDrawerOpen((v) => !v);
-          }
-        }}
       />
 
       {/* Main Learn Space Column */}
@@ -2067,50 +2092,35 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-700 bg-white/75 hover:bg-white border border-stone-900/10 transition-colors whitespace-nowrap shrink-0"
+              title="全局指令与跨视图检索 (⌘K)"
+            >
+              <Command className="w-3.5 h-3.5 text-stone-600" />
+              <span>全局检索</span>
+              <span className="hidden sm:inline font-mono-tabular text-[10px] opacity-60">
+                ⌘K
+              </span>
+            </button>
+
             {activeView === 'wandering' && (
               <>
-                {/* Inline Search Input when Rail Search is toggled */}
-                <AnimatePresence>
-                  {searchOpen && (
-                    <motion.div
-                      initial={{ width: 0, opacity: 0 }}
-                      animate={{ width: 200, opacity: 1 }}
-                      exit={{ width: 0, opacity: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/80 border border-stone-900/10">
-                        <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                        <input
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="筛选桌面组块..."
-                          className="w-full bg-transparent text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none"
-                        />
-                        {searchQuery && (
-                          <button
-                            type="button"
-                            onClick={() => setSearchQuery('')}
-                            className="text-stone-400 hover:text-stone-700"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        )}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
                 <button
                   type="button"
                   onClick={() => {
-                    const reamItem =
-                      items.find((i) => i.id === 'item-file-ream') || items[0];
-                    if (reamItem) handleOpenWorkspaceDirect(reamItem);
+                    setWorkspaceEntry(null);
+                    setArtifactWorkspaceEntry({ initialArtifactId: 'art-paper-pdf' });
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-800 bg-white/85 hover:bg-white border border-stone-900/12 transition-colors whitespace-nowrap shrink-0"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    artifactWorkspaceEntry
+                      ? 'bg-stone-900 text-white shadow-sm'
+                      : 'text-stone-800 bg-white/85 hover:bg-white border border-stone-900/12'
+                  }`}
                 >
-                  PDF 阅读原型
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Artifact Workspace</span>
                 </button>
 
                 <button
@@ -2149,15 +2159,16 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                if (workspaceEntry) {
+                if (workspaceEntry || artifactWorkspaceEntry) {
                   setWorkspaceEntry(null);
+                  setArtifactWorkspaceEntry(null);
                   setAgentDrawerOpen(true);
                 } else {
                   setAgentDrawerOpen((v) => !v);
                 }
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                agentDrawerOpen && !workspaceEntry
+                agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry
                   ? 'bg-stone-900 text-white shadow-sm'
                   : 'bg-white/85 hover:bg-white text-stone-800 border border-stone-900/12'
               }`}
@@ -2183,16 +2194,6 @@ export default function App() {
           }}
           className="relative flex-1 w-full h-full overflow-hidden"
         >
-          {/* Persistent Floating Switching Capsule (shifts left cleanly when Global Agent Drawer opens) */}
-          <div
-            className={`absolute top-5 z-40 transition-all duration-200 ${
-              agentDrawerOpen && !workspaceEntry
-                ? 'right-6 md:right-[464px]'
-                : 'right-6'
-            }`}
-          >
-            <ViewSwitchCapsule activeView={activeView} onChangeView={handleViewChange} />
-          </div>
 
           <AnimatePresence mode="wait">
             {activeView === 'wandering' ? (
@@ -2266,7 +2267,7 @@ export default function App() {
                 {/* Spatial Anchor: Bottom-Right "在想些什么？" Quick Thought Launcher */}
                 <div
                   className={`absolute bottom-6 z-30 flex items-end justify-end transition-all duration-200 ${
-                    agentDrawerOpen && !workspaceEntry
+                    agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry
                       ? 'right-6 md:right-[464px]'
                       : 'right-6'
                   }`}
@@ -2379,7 +2380,7 @@ export default function App() {
                   vaultIndex={vaultIndex}
                   activeNoteId={activeNoteId}
                   diveSignal={noteDiveSignal}
-                  rightDrawerOpen={agentDrawerOpen && !workspaceEntry}
+                  rightDrawerOpen={agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry}
                   onActiveNoteChange={setActiveNoteId}
                   onUpdateContent={handleUpdateNoteContent}
                   onRenameNote={handleRenameNote}
@@ -2423,7 +2424,7 @@ export default function App() {
                   onOpenNoteFromCanvas={handleOpenNoteFromCanvas}
                   selectedNodeId={selectedCanvasNodeId}
                   onSelectNode={setSelectedCanvasNodeId}
-                  rightDrawerOpen={agentDrawerOpen && !workspaceEntry}
+                  rightDrawerOpen={agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry}
                   focusHighlight={
                     provenanceHighlight?.view === 'canvas'
                       ? {
@@ -2499,9 +2500,21 @@ export default function App() {
             )}
           </AnimatePresence>
 
+          {/* Research Space Artifact Workspace Overlay */}
+          <AnimatePresence>
+            {activeView === 'wandering' && artifactWorkspaceEntry && (
+              <ArtifactWorkspace
+                initialArtifactId={artifactWorkspaceEntry.initialArtifactId}
+                onClose={() => setArtifactWorkspaceEntry(null)}
+                onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+                onNotify={showGlobalToast}
+              />
+            )}
+          </AnimatePresence>
+
           {/* Global Cross-View Liquid Glass Right Drawer (Wandering / Grid / Canvas) */}
           <GlobalAgentDrawer
-            open={agentDrawerOpen && !workspaceEntry}
+            open={agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry}
             activeView={activeView}
             messages={agentMessages}
             inputText={agentInputText}
@@ -2530,10 +2543,10 @@ export default function App() {
 
           {/* Persistent Morphing Liquid Glass Voice Companion Capsule */}
           <FloatingVoiceCapsule
-            enabled={activeView === 'wandering'}
+            enabled={activeView === 'wandering' && !artifactWorkspaceEntry}
             isWorkspaceOpen={Boolean(workspaceEntry)}
             workspaceSplitMode={voiceWorkspaceCtx.splitMode}
-            rightDrawerOpen={agentDrawerOpen && !workspaceEntry}
+            rightDrawerOpen={agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry}
             agentTone={agentTone}
             topicTitle={
               workspaceEntry
@@ -2561,6 +2574,47 @@ export default function App() {
             onVoiceTurnComplete={handleVoiceTurnComplete}
             onAutoCrystallize={handleVoiceAutoCrystallize}
             onUndoCrystallize={handleUndoVoiceCrystallize}
+          />
+
+          {/* Unified Cross-View Command Palette (⌘K) */}
+          <CommandPaletteModal
+            open={commandPaletteOpen}
+            onClose={() => setCommandPaletteOpen(false)}
+            notes={noteVault}
+            wanderingItems={items}
+            canvasNodes={canvasNodes}
+            spaceFiles={allSpaceFiles}
+            onSwitchView={handleViewChange}
+            onOpenArtifactWorkspace={(artifactId) => {
+              setWorkspaceEntry(null);
+              setActiveView('wandering');
+              setArtifactWorkspaceEntry({
+                initialArtifactId: artifactId || 'art-paper-pdf',
+              });
+            }}
+            onOpenNote={(noteId) => {
+              setWorkspaceEntry(null);
+              setArtifactWorkspaceEntry(null);
+              openNoteInNotesView(noteId);
+            }}
+            onFocusWanderingCard={(itemId) => {
+              setWorkspaceEntry(null);
+              setArtifactWorkspaceEntry(null);
+              handleNavigateToWandering(itemId);
+            }}
+            onFocusCanvasNode={(nodeId) => {
+              setWorkspaceEntry(null);
+              setArtifactWorkspaceEntry(null);
+              setSelectedCanvasNodeId(nodeId);
+              setActiveView('canvas');
+            }}
+            onFocusGridFile={(fileId) => {
+              setWorkspaceEntry(null);
+              setArtifactWorkspaceEntry(null);
+              setGridOrientation('files');
+              setFocusGridFileId(fileId);
+              setActiveView('grid');
+            }}
           />
 
           {/* Global Crystallization Toast */}
