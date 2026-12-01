@@ -35,6 +35,7 @@ interface SpaceFilesLibraryProps {
   onAddUploadedFiles: (items: SpaceFileItem[]) => void;
   onOpenInWandering: (file: SpaceFileItem) => void;
   onOpenInCanvas: () => void;
+  onOpenInNotes?: (file: SpaceFileItem) => void;
   focusFileId?: string | null;
   onActiveFileChange?: (file: SpaceFileItem | null) => void;
 }
@@ -69,6 +70,7 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
   onAddUploadedFiles,
   onOpenInWandering,
   onOpenInCanvas,
+  onOpenInNotes,
   focusFileId,
   onActiveFileChange,
 }) => {
@@ -501,6 +503,7 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
             onClose={() => setPreviewFile(null)}
             onOpenInWandering={onOpenInWandering}
             onOpenInCanvas={onOpenInCanvas}
+            onOpenInNotes={onOpenInNotes}
           />
         )}
       </AnimatePresence>

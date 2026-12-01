@@ -44,7 +44,11 @@ interface GlobalAgentDrawerProps {
     messageId: string,
     suggestion: AgentCrystallizeSuggestion
   ) => void;
-  onJumpToSource: (sourceView: ContextSourceView, refId: string) => void;
+  onJumpToSource: (
+    sourceView: ContextSourceView,
+    refId: string,
+    snippet?: string
+  ) => void;
   onClose: () => void;
 }
 
@@ -52,6 +56,7 @@ const VIEW_BADGE_TEXT: Record<LearnSpaceView, string> = {
   wandering: 'Wandering 桌面',
   grid: 'Grid 概览与文件',
   canvas: 'Canvas 认知画布',
+  notes: 'Notes 笔记工作室',
 };
 
 export const GlobalAgentDrawer: React.FC<GlobalAgentDrawerProps> = ({

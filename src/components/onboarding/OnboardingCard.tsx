@@ -27,6 +27,31 @@ interface OnboardingCardProps {
   onPointerUp: (id: string, e: React.PointerEvent<HTMLDivElement>) => void;
   onToggleFolder: (id: string) => void;
   onOpenWorkspace: (item: OnboardingItem, subfile?: FolderChildFile) => void;
+  isProvenanceHighlighted?: boolean;
+  highlightSnippet?: string;
+}
+
+function renderHighlightedSnippet(text: string, snippet?: string) {
+  if (!snippet || !snippet.trim()) return text;
+  const clean = snippet.trim();
+  const idx = text.toLowerCase().indexOf(clean.slice(0, 12).toLowerCase());
+  if (idx === -1) {
+    return (
+      <mark className="bg-amber-300/75 text-stone-950 rounded px-1 py-0.5 not-italic">
+        {text}
+      </mark>
+    );
+  }
+  const matchLen = Math.min(text.length - idx, clean.length);
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="bg-amber-300/80 text-stone-950 rounded px-0.5 not-italic">
+        {text.slice(idx, idx + matchLen)}
+      </mark>
+      {text.slice(idx + matchLen)}
+    </>
+  );
 }
 
 function FileIcon({ kind }: { kind: FolderChildFile['kindLabel'] }) {
@@ -53,6 +78,8 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
   onPointerUp,
   onToggleFolder,
   onOpenWorkspace,
+  isProvenanceHighlighted = false,
+  highlightSnippet,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -88,7 +115,11 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
 
         <div
           className={`liquid-glass-surface relative w-full h-full rounded-[24px] p-4 flex flex-col justify-between overflow-hidden transition-shadow duration-200 ${
-            isSelected ? 'ring-2 ring-stone-900/20' : ''
+            isProvenanceHighlighted
+              ? 'ring-2 ring-amber-600/90 shadow-[0_0_0_7px_rgba(217,119,6,0.18)]'
+              : isSelected
+                ? 'ring-2 ring-stone-900/20'
+                : ''
           }`}
         >
           {/* Optional subtle tinted gouache whisper inside folder corner in gouache mode */}
@@ -247,7 +278,11 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
     >
       <div
         className={`relative w-full h-full rounded-[26px] p-5 flex flex-col justify-between overflow-hidden transition-shadow duration-200 ${
-          isSelected ? 'ring-2 ring-stone-900/25 shadow-lg' : 'shadow-[0_10px_28px_-12px_rgba(28,25,23,0.16)]'
+          isProvenanceHighlighted
+            ? 'ring-2 ring-amber-600/90 shadow-[0_0_0_7px_rgba(217,119,6,0.2)]'
+            : isSelected
+              ? 'ring-2 ring-stone-900/25 shadow-lg'
+              : 'shadow-[0_10px_28px_-12px_rgba(28,25,23,0.16)]'
         }`}
         style={{
           backgroundColor: item.blockBg,
@@ -359,7 +394,9 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
                   isSpark ? 'text-[14px]' : 'text-[17px]'
                 } font-semibold leading-snug tracking-tight text-balance`}
               >
-                {item.title}
+                {isProvenanceHighlighted && !item.quote
+                  ? renderHighlightedSnippet(item.title, highlightSnippet)
+                  : item.title}
               </h3>
               {item.quote ? (
                 <p
@@ -370,7 +407,9 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
                       : { color: item.blockMuted }
                   }
                 >
-                  {item.quote}
+                  {isProvenanceHighlighted
+                    ? renderHighlightedSnippet(item.quote, highlightSnippet)
+                    : item.quote}
                 </p>
               ) : (
                 <p
@@ -381,7 +420,9 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
                       : { color: item.blockMuted }
                   }
                 >
-                  {item.subtitle}
+                  {isProvenanceHighlighted
+                    ? renderHighlightedSnippet(item.subtitle, highlightSnippet)
+                    : item.subtitle}
                 </p>
               )}
             </>

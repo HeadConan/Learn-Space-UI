@@ -534,13 +534,21 @@ export function useJellyPhysics({
     return { x: b.x, y: b.y, w: b.w, h: b.h };
   }, []);
 
-  const pulseItem = useCallback((id: string) => {
+  const pulseItem = useCallback((id: string, keepClearRightPx = 0) => {
     const b = bodiesRef.current.get(id);
     if (!b) return;
     b.zIndex = ++topZRef.current;
     b.vsx += 0.085;
     b.vsy -= 0.075;
     b.vy -= 2.4;
+
+    if (keepClearRightPx > 0) {
+      const { w: stageW } = stageSizeRef.current;
+      const safeMaxX = Math.max(STAGE_PADDING, stageW - keepClearRightPx - b.w - 28);
+      if (b.x > safeMaxX) {
+        b.vx += (safeMaxX - b.x) * 0.22;
+      }
+    }
   }, []);
 
   return {

@@ -10,7 +10,8 @@ export type CanvasNodeOrigin =
   | 'seed'
   | 'pdf-annotation'
   | 'voice-fragment'
-  | 'agent-crystallize';
+  | 'agent-crystallize'
+  | 'note-vault';
 
 export type CanvasTimelineStage = 0 | 1 | 2 | 3;
 
@@ -30,6 +31,7 @@ export interface CanvasNode {
   sourceDocId?: string;
   sourcePage?: number;
   sourceAnnotationId?: string;
+  sourceNoteId?: string;
   isNew?: boolean;
 }
 

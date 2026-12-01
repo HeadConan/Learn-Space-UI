@@ -8,6 +8,7 @@ import {
   Sparkles,
   MessageSquareText,
   Check,
+  Command,
 } from 'lucide-react';
 import {
   INITIAL_ONBOARDING_ITEMS,
@@ -30,6 +31,7 @@ import { WanderingWorkspace } from './components/wandering/WanderingWorkspace';
 import { ViewSwitchCapsule, type LearnSpaceView } from './components/onboarding/ViewSwitchCapsule';
 import { CanvasView } from './components/canvas/CanvasView';
 import { GridView } from './components/grid/GridView';
+import { NotesView, type NoteDiveSignal } from './components/notes/NotesView';
 import { FloatingVoiceCapsule } from './components/voice/FloatingVoiceCapsule';
 import type { BoundPdfExcerpt } from './components/voice/useVoiceCompanion';
 import { GlobalAgentDrawer } from './components/agent/GlobalAgentDrawer';
@@ -55,6 +57,15 @@ import {
   INITIAL_SPACE_FILES,
   type SpaceFileItem,
 } from './data/spaceFiles';
+import {
+  buildVaultIndex,
+  countNoteWords,
+  extractWikilinks,
+  loadVaultFromStorage,
+  renameNoteAndPropagateLinks,
+  saveVaultToStorage,
+  type NoteDocument,
+} from './data/notesVault';
 
 const SPARK_PALETTE = [
   { bg: '#F7D08A', text: '#3A2606', muted: 'rgba(58, 38, 6, 0.72)' },
@@ -125,6 +136,18 @@ export default function App() {
   const [focusGridFileId, setFocusGridFileId] = useState<string | null>(null);
   const [selectedCanvasNodeId, setSelectedCanvasNodeId] = useState<string | null>(null);
 
+  // Obsidian-grade Note Vault state (persisted locally + synced with Grid & Canvas)
+  const [noteVault, setNoteVault] = useState<NoteDocument[]>(() => loadVaultFromStorage());
+  useEffect(() => {
+    saveVaultToStorage(noteVault);
+  }, [noteVault]);
+  const vaultIndex = useMemo(() => buildVaultIndex(noteVault), [noteVault]);
+  const [activeNoteId, setActiveNoteId] = useState<string>(
+    () => noteVault[0]?.id || 'note-eigenvectors'
+  );
+  const [noteDiveSignal, setNoteDiveSignal] = useState<NoteDiveSignal | null>(null);
+  const [noteReturnView, setNoteReturnView] = useState<LearnSpaceView | null>(null);
+
   // Unified Cross-View Global Agent Drawer & Editorial Stream State
   const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
   const [agentMessages, setAgentMessages] = useState<AgentMessage[]>([]);
@@ -136,6 +159,13 @@ export default function App() {
   const [autoContextIncluded, setAutoContextIncluded] = useState(true);
   const [quotedExcerpt, setQuotedExcerpt] = useState<string | null>(null);
   const [globalToast, setGlobalToast] = useState<string | null>(null);
+  const [provenanceHighlight, setProvenanceHighlight] = useState<{
+    view: ContextSourceView;
+    targetId: string;
+    snippet?: string;
+    nonce: number;
+  } | null>(null);
+  const provenanceTimerRef = useRef<number | null>(null);
   const lastFailedPromptRef = useRef<{
     prompt: string;
     excerpt?: string;
@@ -148,6 +178,353 @@ export default function App() {
     setGlobalToast(msg);
     window.setTimeout(() => setGlobalToast(null), 2600);
   }, []);
+
+  const inferCanvasDomain = useCallback((hintText: string): CanvasDomain => {
+    const low = hintText.toLowerCase();
+    if (low.includes('eigen') || low.includes('linalg') || low.includes('特征') || low.includes('抽象') || low.includes('数学')) {
+      return '数学与视觉';
+    }
+    if (low.includes('spanish') || low.includes('subjunctive') || low.includes('macondo') || low.includes('西语') || low.includes('百年孤独') || low.includes('café')) {
+      return '语言与文学';
+    }
+    if (low.includes('ream') || low.includes('llm') || low.includes('agent') || low.includes('awareness')) {
+      return 'AI 与人机交互';
+    }
+    return '元认知反思';
+  }, []);
+
+  const openNoteInNotesView = useCallback(
+    (
+      noteId: string,
+      opts?: {
+        line?: number;
+        snippet?: string;
+        split?: boolean;
+        returnFrom?: LearnSpaceView;
+        returnLabel?: string;
+      }
+    ) => {
+      setWorkspaceEntry(null);
+      setActiveNoteId(noteId);
+      setNoteReturnView(opts?.returnFrom || null);
+      setNoteDiveSignal({
+        noteId,
+        line: opts?.line,
+        snippet: opts?.snippet,
+        split: opts?.split,
+        returnLabel: opts?.returnLabel,
+        nonce: Date.now(),
+      });
+      setActiveView('notes');
+    },
+    []
+  );
+
+  const handleUpdateNoteContent = useCallback((noteId: string, content: string) => {
+    setNoteVault((prev) =>
+      prev.map((n) =>
+        n.id === noteId ? { ...n, content, updatedAt: '刚刚' } : n
+      )
+    );
+  }, []);
+
+  const handleRenameNote = useCallback(
+    (noteId: string, newTitle: string) => {
+      let updatedLinkCount = 0;
+      let renamedMsg: string | null = null;
+      setNoteVault((prev) => {
+        const res = renameNoteAndPropagateLinks(prev, noteId, newTitle);
+        if (res.renamedFrom && res.renamedTo) {
+          updatedLinkCount = res.updatedNotes.filter(
+            (n, idx) => n.id !== noteId && n.content !== prev[idx]?.content
+          ).length;
+          renamedMsg =
+            updatedLinkCount > 0
+              ? `已重命名为「${res.renamedTo}」，并同步更新 ${updatedLinkCount} 篇笔记中的 [[双链]]`
+              : `已重命名为「${res.renamedTo}」`;
+        }
+        return res.updatedNotes;
+      });
+      if (renamedMsg) {
+        showGlobalToast(renamedMsg);
+      }
+    },
+    [showGlobalToast]
+  );
+
+  const handleCreateNote = useCallback(
+    (input: {
+      title: string;
+      folder?: string;
+      content?: string;
+      openInPane?: 'left' | 'right';
+      silent?: boolean;
+    }): NoteDocument => {
+      const cleanTitle = input.title.trim() || `未命名笔记 ${Date.now()}`;
+      const existing = noteVault.find(
+        (n) => n.title.trim().toLowerCase() === cleanTitle.toLowerCase()
+      );
+      if (existing) return existing;
+
+      const created: NoteDocument = {
+        id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        title: cleanTitle,
+        folder: input.folder || '未归档笔记',
+        content: input.content ?? `# ${cleanTitle}\n\n`,
+        tags: [],
+        updatedAt: '刚刚',
+        syncToCanvas: false,
+        linkedCanvasDomain: inferCanvasDomain(`${input.folder || ''} ${cleanTitle}`),
+      };
+      setNoteVault((prev) => [...prev, created]);
+      if (!input.silent) {
+        showGlobalToast(`已新建笔记「${cleanTitle}」`);
+      }
+      return created;
+    },
+    [noteVault, inferCanvasDomain, showGlobalToast]
+  );
+
+  const handleToggleNoteCanvasSync = useCallback(
+    (noteId: string) => {
+      const target = noteVault.find((n) => n.id === noteId);
+      if (!target) return;
+      const nextSync = !target.syncToCanvas;
+      setNoteVault((prev) =>
+        prev.map((n) =>
+          n.id === noteId
+            ? {
+                ...n,
+                syncToCanvas: nextSync,
+                linkedCanvasDomain:
+                  n.linkedCanvasDomain || inferCanvasDomain(`${n.folder} ${n.title}`),
+              }
+            : n
+        )
+      );
+      showGlobalToast(
+        nextSync
+          ? `「${target.title}」已开启 Canvas 双链同步`
+          : `「${target.title}」已取消同步新增 Canvas 节点`
+      );
+    },
+    [noteVault, inferCanvasDomain, showGlobalToast]
+  );
+
+  const handleConvertUnlinkedMention = useCallback(
+    (sourceNoteId: string, from: number, to: number, targetTitle: string) => {
+      setNoteVault((prev) =>
+        prev.map((n) => {
+          if (n.id !== sourceNoteId) return n;
+          if (from < 0 || to > n.content.length || from >= to) return n;
+          const nextContent =
+            n.content.slice(0, from) + `[[${targetTitle}]]` + n.content.slice(to);
+          return { ...n, content: nextContent, updatedAt: '刚刚' };
+        })
+      );
+      showGlobalToast(`已将提及转为 [[${targetTitle}]]`);
+    },
+    [showGlobalToast]
+  );
+
+  const handleOpenNoteInCanvas = useCallback(
+    (note: NoteDocument) => {
+      if (!note.syncToCanvas) {
+        setNoteVault((prev) =>
+          prev.map((n) =>
+            n.id === note.id
+              ? {
+                  ...n,
+                  syncToCanvas: true,
+                  linkedCanvasDomain:
+                    n.linkedCanvasDomain || inferCanvasDomain(`${n.folder} ${n.title}`),
+                }
+              : n
+          )
+        );
+      }
+      const targetCanvasId = note.linkedCanvasNodeId || `cn-note-${note.id}`;
+      setSelectedCanvasNodeId(targetCanvasId);
+      setActiveView('canvas');
+      showGlobalToast(`已在 Canvas 定位笔记节点「${note.title}」`);
+    },
+    [inferCanvasDomain, showGlobalToast]
+  );
+
+  // Deterministic Note Vault <-> Canvas Graph reconciliation (nodes + [[wikilink]] edges)
+  useEffect(() => {
+    const syncedNotes = noteVault.filter((n) => n.syncToCanvas);
+    const syncedById = new Map(syncedNotes.map((n) => [n.id, n]));
+    const syncedByTitle = new Map(
+      syncedNotes.map((n) => [n.title.trim().toLowerCase(), n])
+    );
+
+    const domainColorMap: Record<CanvasDomain, CanvasNode['color']> = {
+      '数学与视觉': 'cobalt',
+      '语言与文学': 'amber',
+      'AI 与人机交互': 'mint',
+      '元认知反思': 'rose',
+    };
+
+    const getNoteCanvasId = (note: NoteDocument) =>
+      note.linkedCanvasNodeId || `cn-note-${note.id}`;
+
+    const summarizeNote = (note: NoteDocument) => {
+      const firstBodyLine = note.content
+        .split('\n')
+        .map((l) => l.trim())
+        .find((l) => l && !l.startsWith('#') && !l.startsWith('```'));
+      const clean = (firstBodyLine || note.folder).replace(/[\[\]*`>#]/g, '').trim();
+      return clean.length > 52 ? `${clean.slice(0, 52)}…` : clean;
+    };
+
+    setCanvasNodes((prev) => {
+      let changed = false;
+      const next: CanvasNode[] = [];
+      const presentIds = new Set<string>();
+
+      for (const node of prev) {
+        // Remove dynamic cn-note-* nodes whose note is deleted or no longer synced
+        if (node.id.startsWith('cn-note-')) {
+          const noteId = node.id.slice('cn-note-'.length);
+          const matchedNote = syncedById.get(noteId);
+          if (!matchedNote || matchedNote.linkedCanvasNodeId) {
+            changed = true;
+            continue;
+          }
+          const nextSummary = summarizeNote(matchedNote);
+          if (node.title !== matchedNote.title || node.summary !== nextSummary) {
+            changed = true;
+            next.push({
+              ...node,
+              title: matchedNote.title,
+              summary: nextSummary,
+              sourceNoteId: matchedNote.id,
+            });
+          } else {
+            next.push(node);
+          }
+          presentIds.add(node.id);
+          continue;
+        }
+
+        // Attach sourceNoteId onto pre-seeded Canvas nodes linked to a Note
+        const linkedNote = syncedNotes.find((n) => n.linkedCanvasNodeId === node.id);
+        if (linkedNote && node.sourceNoteId !== linkedNote.id) {
+          changed = true;
+          next.push({ ...node, sourceNoteId: linkedNote.id });
+        } else {
+          next.push(node);
+        }
+        presentIds.add(node.id);
+      }
+
+      // Append missing cn-note-* nodes for newly synced notes
+      for (const note of syncedNotes) {
+        const targetId = getNoteCanvasId(note);
+        if (presentIds.has(targetId)) continue;
+        changed = true;
+        const pos = computeNextCanvasPosition(next);
+        const domain =
+          note.linkedCanvasDomain || inferCanvasDomain(`${note.folder} ${note.title}`);
+        next.push({
+          id: targetId,
+          title: note.title,
+          summary: summarizeNote(note),
+          domain,
+          origin: 'note-vault',
+          timelineStage: 3,
+          timeLabel: note.updatedAt || '刚刚 · 笔记',
+          x: pos.x,
+          y: pos.y,
+          color: domainColorMap[domain],
+          sourceNoteId: note.id,
+          targetWanderingId: note.linkedWanderingId,
+          isNew: true,
+        });
+        presentIds.add(targetId);
+      }
+
+      return changed ? next : prev;
+    });
+
+    // Reconcile ce-note-* edges derived from [[wikilinks]] between synced notes
+    const desiredEdges = new Map<string, { sourceId: string; targetId: string; label: string; rationale: string }>();
+    for (const srcNote of syncedNotes) {
+      const srcCanvasId = getNoteCanvasId(srcNote);
+      const links = extractWikilinks(srcNote.content);
+      for (const link of links) {
+        const dstNote = syncedByTitle.get(link.targetTitle.trim().toLowerCase());
+        if (!dstNote || dstNote.id === srcNote.id) continue;
+        const dstCanvasId = getNoteCanvasId(dstNote);
+        const edgeId = `ce-note-${srcNote.id}-${dstNote.id}`;
+        if (!desiredEdges.has(edgeId)) {
+          desiredEdges.set(edgeId, {
+            sourceId: srcCanvasId,
+            targetId: dstCanvasId,
+            label: link.heading ? `双链 · ${link.heading}` : '笔记双链',
+            rationale: `来自《${srcNote.title}》第 ${link.lineNumber} 行的 [[${dstNote.title}]] 双向链接。`,
+          });
+        }
+      }
+    }
+
+    setCanvasEdges((prev) => {
+      const nonNoteEdges = prev.filter((e) => !e.id.startsWith('ce-note-'));
+      const existingNonNotePairs = new Set<string>();
+      for (const e of nonNoteEdges) {
+        existingNonNotePairs.add(`${e.sourceId}::${e.targetId}`);
+        existingNonNotePairs.add(`${e.targetId}::${e.sourceId}`);
+      }
+
+      const prevNoteEdges = prev.filter((e) => e.id.startsWith('ce-note-'));
+      const nextNoteEdges: CanvasEdge[] = [];
+      for (const [edgeId, spec] of desiredEdges.entries()) {
+        const pairKey = `${spec.sourceId}::${spec.targetId}`;
+        if (existingNonNotePairs.has(pairKey)) continue;
+        nextNoteEdges.push({
+          id: edgeId,
+          sourceId: spec.sourceId,
+          targetId: spec.targetId,
+          status: 'confirmed',
+          bridgeKind: 'cross-domain',
+          label: spec.label,
+          rationale: spec.rationale,
+        });
+      }
+
+      const same =
+        prevNoteEdges.length === nextNoteEdges.length &&
+        prevNoteEdges.every(
+          (e, i) =>
+            e.id === nextNoteEdges[i].id &&
+            e.sourceId === nextNoteEdges[i].sourceId &&
+            e.targetId === nextNoteEdges[i].targetId &&
+            e.label === nextNoteEdges[i].label
+        );
+      if (same) return prev;
+      return [...nonNoteEdges, ...nextNoteEdges];
+    });
+  }, [noteVault, inferCanvasDomain]);
+
+  const triggerProvenanceHighlight = useCallback(
+    (view: ContextSourceView, targetId: string, snippet?: string) => {
+      if (provenanceTimerRef.current) {
+        window.clearTimeout(provenanceTimerRef.current);
+      }
+      setProvenanceHighlight({
+        view,
+        targetId,
+        snippet,
+        nonce: Date.now(),
+      });
+      provenanceTimerRef.current = window.setTimeout(() => {
+        setProvenanceHighlight(null);
+        provenanceTimerRef.current = null;
+      }, 5500);
+    },
+    []
+  );
 
   const recordWanderingInteraction = useCallback((itemId: string) => {
     const trajId = WANDERING_ID_TO_TRAJECTORY[itemId];
@@ -191,9 +568,39 @@ export default function App() {
       if (!target) return;
       recordWanderingInteraction(id);
       setExpandedFolderId(null);
+
+      // Seamless Obsidian Note dive-in for notes & spark cards
+      if (
+        target.kind === 'externalization-note' ||
+        target.kind === 'thought-spark'
+      ) {
+        const matched = noteVault.find(
+          (n) =>
+            n.linkedWanderingId === target.id ||
+            n.title.trim().toLowerCase() === target.title.trim().toLowerCase()
+        );
+        const noteToOpen =
+          matched ||
+          handleCreateNote({
+            title: target.title,
+            folder: 'Wandering 灵感沉淀',
+            content: `# ${target.title}\n\n${
+              target.quote ? `> ${target.quote.replace(/^“|”$/g, '')}\n\n` : ''
+            }${target.subtitle || ''}\n\n${
+              target.companionPrompt ? `## 待追问方向\n- [ ] ${target.companionPrompt}\n` : ''
+            }`,
+            silent: true,
+          });
+        openNoteInNotesView(noteToOpen.id, {
+          returnFrom: 'wandering',
+          returnLabel: 'Wandering 桌面',
+        });
+        return;
+      }
+
       setWorkspaceEntry({ item: target, rect });
     },
-    [items, recordWanderingInteraction]
+    [items, noteVault, recordWanderingInteraction, handleCreateNote, openNoteInNotesView]
   );
 
   const {
@@ -232,24 +639,31 @@ export default function App() {
       const rect = getBodyRect(item.id);
       recordWanderingInteraction(item.id);
       setExpandedFolderId(null);
+
+      if (subfile?.kindLabel === 'MD') {
+        const cleanTitle = subfile.name.replace(/\.md$/i, '').trim();
+        const matched = noteVault.find(
+          (n) => n.title.trim().toLowerCase() === cleanTitle.toLowerCase()
+        );
+        const noteToOpen =
+          matched ||
+          handleCreateNote({
+            title: cleanTitle,
+            folder: item.title,
+            content: `# ${cleanTitle}\n\n> 源自桌面文件夹「${item.title}」\n\n`,
+            silent: true,
+          });
+        openNoteInNotesView(noteToOpen.id, {
+          returnFrom: 'wandering',
+          returnLabel: 'Wandering 桌面',
+        });
+        return;
+      }
+
       setWorkspaceEntry({ item, subfile, rect });
     },
-    [getBodyRect, recordWanderingInteraction]
+    [getBodyRect, recordWanderingInteraction, noteVault, handleCreateNote, openNoteInNotesView]
   );
-
-  const inferCanvasDomain = useCallback((hintText: string): CanvasDomain => {
-    const low = hintText.toLowerCase();
-    if (low.includes('eigen') || low.includes('linalg') || low.includes('特征') || low.includes('抽象') || low.includes('数学')) {
-      return '数学与视觉';
-    }
-    if (low.includes('spanish') || low.includes('subjunctive') || low.includes('macondo') || low.includes('西语') || low.includes('百年孤独') || low.includes('café')) {
-      return '语言与文学';
-    }
-    if (low.includes('ream') || low.includes('llm') || low.includes('agent') || low.includes('awareness')) {
-      return 'AI 与人机交互';
-    }
-    return '元认知反思';
-  }, []);
 
   const handleCrystallizeToCanvas = useCallback(
     (itemId: string, summaryTitle: string, nodeCount: number) => {
@@ -832,6 +1246,37 @@ export default function App() {
   }, [items, filterMode, searchQuery]);
 
   const allSpaceFiles = useMemo<SpaceFileItem[]>(() => {
+    const vaultFileItems: SpaceFileItem[] = noteVault.map((note) => {
+      const bytesKb = Math.max(
+        1.1,
+        Number((new Blob([note.content]).size / 1024).toFixed(1))
+      );
+      const firstLine = note.content
+        .split('\n')
+        .map((l) => l.trim())
+        .find((l) => l && !l.startsWith('#') && !l.startsWith('```'));
+      return {
+        id: `sf-vault-${note.id}`,
+        name: `${note.title}.md`,
+        format: 'markdown',
+        extension: 'md',
+        sizeLabel: `${bytesKb} KB · ${countNoteWords(note.content)} 字`,
+        updatedAt: note.updatedAt,
+        folderLabel: note.folder,
+        summary: (firstLine || note.folder).replace(/[\[\]*`>#]/g, '').trim(),
+        targetWanderingId: note.linkedWanderingId,
+        jumpToCanvas: Boolean(note.syncToCanvas),
+        textContent: note.content,
+      };
+    });
+
+    const vaultNamesLower = new Set(
+      vaultFileItems.map((vf) => vf.name.trim().toLowerCase())
+    );
+    const dedupedInitialFiles = INITIAL_SPACE_FILES.filter(
+      (f) => !(f.format === 'markdown' && vaultNamesLower.has(f.name.trim().toLowerCase()))
+    );
+
     const dynamicNotes: SpaceFileItem[] = pdfAnnotations.map((ann) => ({
       id: `sf-ann-${ann.id}`,
       name: `${ann.docLabel} · p.${ann.pageNumber} ${ann.kind === 'sticky-note' ? '便签' : '高亮'}.md`,
@@ -846,12 +1291,75 @@ export default function App() {
         ann.noteText ? `## 我的便签\n${ann.noteText}` : ''
       }`,
     }));
-    return [...uploadedSpaceFiles, ...dynamicNotes, ...INITIAL_SPACE_FILES];
-  }, [uploadedSpaceFiles, pdfAnnotations]);
+
+    return [
+      ...uploadedSpaceFiles,
+      ...vaultFileItems,
+      ...dynamicNotes,
+      ...dedupedInitialFiles,
+    ];
+  }, [uploadedSpaceFiles, noteVault, pdfAnnotations]);
 
   const handleAddUploadedSpaceFiles = useCallback((newFiles: SpaceFileItem[]) => {
     setUploadedSpaceFiles((prev) => [...newFiles, ...prev]);
   }, []);
+
+  const handleOpenFileInNotes = useCallback(
+    (file: SpaceFileItem) => {
+      if (file.id.startsWith('sf-vault-')) {
+        const noteId = file.id.slice('sf-vault-'.length);
+        openNoteInNotesView(noteId, {
+          returnFrom: 'grid',
+          returnLabel: 'Grid 文件库',
+        });
+        return;
+      }
+      const cleanTitle = file.name.replace(/\.md$/i, '').trim();
+      const matched = noteVault.find(
+        (n) => n.title.trim().toLowerCase() === cleanTitle.toLowerCase()
+      );
+      const noteToOpen =
+        matched ||
+        handleCreateNote({
+          title: cleanTitle,
+          folder: file.folderLabel || 'Grid 导入笔记',
+          content: file.textContent || `# ${cleanTitle}\n\n${file.summary || ''}\n`,
+          silent: true,
+        });
+      openNoteInNotesView(noteToOpen.id, {
+        returnFrom: 'grid',
+        returnLabel: 'Grid 文件库',
+      });
+    },
+    [noteVault, handleCreateNote, openNoteInNotesView]
+  );
+
+  const handleOpenNoteFromCanvas = useCallback(
+    (node: CanvasNode) => {
+      const matched =
+        (node.sourceNoteId && noteVault.find((n) => n.id === node.sourceNoteId)) ||
+        noteVault.find(
+          (n) =>
+            n.linkedCanvasNodeId === node.id ||
+            n.title.trim().toLowerCase() === node.title.trim().toLowerCase()
+        );
+      const noteToOpen =
+        matched ||
+        handleCreateNote({
+          title: node.title,
+          folder: node.domain,
+          content: `# ${node.title}\n\n> 源自 Canvas 节点（${node.domain}）\n\n${
+            node.excerpt ? `> ${node.excerpt}\n\n` : ''
+          }${node.summary || ''}\n`,
+          silent: true,
+        });
+      openNoteInNotesView(noteToOpen.id, {
+        returnFrom: 'canvas',
+        returnLabel: 'Canvas 画布',
+      });
+    },
+    [noteVault, handleCreateNote, openNoteInNotesView]
+  );
 
   const handleOpenFileInWandering = useCallback(
     (file: SpaceFileItem) => {
@@ -909,6 +1417,14 @@ export default function App() {
       subtitle: it.subtitle || it.metaLine,
       snippet: it.quote || it.companionPrompt,
     }));
+    const noteRefs: AgentContextRef[] = noteVault.map((n) => ({
+      id: `ctx-n-${n.id}`,
+      targetId: n.id,
+      sourceView: 'notes',
+      title: n.title,
+      subtitle: `${n.folder} · ${countNoteWords(n.content)} 字`,
+      snippet: n.content.slice(0, 140),
+    }));
     const gridRefs: AgentContextRef[] = allSpaceFiles.map((f) => ({
       id: `ctx-g-${f.id}`,
       targetId: f.id,
@@ -925,8 +1441,8 @@ export default function App() {
       subtitle: `${n.domain} · ${n.timeLabel}`,
       snippet: n.excerpt || n.summary,
     }));
-    return [...wanderingRefs, ...gridRefs, ...canvasRefs];
-  }, [items, allSpaceFiles, canvasNodes]);
+    return [...noteRefs, ...wanderingRefs, ...gridRefs, ...canvasRefs];
+  }, [items, noteVault, allSpaceFiles, canvasNodes]);
 
   const autoActiveContext = useMemo<AgentContextRef | null>(() => {
     if (workspaceEntry) {
@@ -938,6 +1454,19 @@ export default function App() {
         subtitle: '当前 PDF 阅读工作区',
         snippet: voiceWorkspaceCtx.documentExcerpt.slice(0, 180) || workspaceEntry.item.subtitle,
       };
+    }
+    if (activeView === 'notes') {
+      const note = vaultIndex.byId.get(activeNoteId) || noteVault[0];
+      if (note) {
+        return {
+          id: `auto-n-${note.id}`,
+          targetId: note.id,
+          sourceView: 'notes',
+          title: note.title,
+          subtitle: `${note.folder} · ${countNoteWords(note.content)} 字`,
+          snippet: note.content.slice(0, 220),
+        };
+      }
     }
     if (activeView === 'wandering' && selectedId) {
       const card = items.find((i) => i.id === selectedId);
@@ -1008,6 +1537,9 @@ export default function App() {
     voiceWorkspaceCtx.topicTitle,
     voiceWorkspaceCtx.documentExcerpt,
     activeView,
+    vaultIndex.byId,
+    activeNoteId,
+    noteVault,
     selectedId,
     items,
     activeGridFile,
@@ -1374,22 +1906,48 @@ export default function App() {
   );
 
   const handleJumpToSource = useCallback(
-    (sourceView: ContextSourceView, refId: string) => {
-      if (sourceView === 'canvas') {
-        setWorkspaceEntry(null);
-        setSelectedCanvasNodeId(refId);
-        setActiveView('canvas');
+    (sourceView: ContextSourceView, refId: string, snippet?: string) => {
+      const wasInWorkspace = Boolean(workspaceEntry);
+      const drawerVisibleAfterJump = wasInWorkspace ? true : agentDrawerOpen;
+
+      if (sourceView === 'notes') {
+        if (wasInWorkspace) setAgentDrawerOpen(true);
+        const matchedNote =
+          vaultIndex.byId.get(refId) ||
+          noteVault.find((n) => n.title.toLowerCase() === refId.toLowerCase()) ||
+          noteVault[0];
+        if (matchedNote) {
+          openNoteInNotesView(matchedNote.id, { snippet });
+          showGlobalToast(`已在 Notes 高亮定位：「${matchedNote.title}」`);
+        }
         return;
       }
+
+      if (sourceView === 'canvas') {
+        setWorkspaceEntry(null);
+        if (wasInWorkspace) setAgentDrawerOpen(true);
+        setSelectedCanvasNodeId(refId);
+        setActiveView('canvas');
+        triggerProvenanceHighlight('canvas', refId, snippet);
+        const targetNode = canvasNodes.find((n) => n.id === refId);
+        showGlobalToast(
+          `已在 Canvas 高亮定位：「${targetNode?.title || '原始认知节点'}」`
+        );
+        return;
+      }
+
       if (sourceView === 'grid') {
         setWorkspaceEntry(null);
+        if (wasInWorkspace) setAgentDrawerOpen(true);
         if (allSpaceFiles.some((f) => f.id === refId)) {
           setGridOrientation('files');
           setFocusGridFileId(refId);
         }
         setActiveView('grid');
+        triggerProvenanceHighlight('grid', refId, snippet);
         return;
       }
+
       if (sourceView === 'pdf') {
         const matchedItem =
           items.find((i) => i.sourceDocId === refId || i.id === refId) ||
@@ -1400,15 +1958,51 @@ export default function App() {
         }
         return;
       }
-      // wandering
+
+      // wandering desktop (including child files nested inside glass folders)
       setWorkspaceEntry(null);
-      if (items.some((i) => i.id === refId)) {
-        handleNavigateToWandering(refId);
+      if (wasInWorkspace) setAgentDrawerOpen(true);
+      let targetItem = items.find((i) => i.id === refId);
+      let folderToExpand: string | null = null;
+      if (!targetItem) {
+        const parentFolder = items.find((i) =>
+          i.childrenFiles?.some((f) => f.id === refId)
+        );
+        if (parentFolder) {
+          targetItem = parentFolder;
+          folderToExpand = parentFolder.id;
+        }
+      }
+
+      if (targetItem) {
+        const targetId = targetItem.id;
+        setFilterMode('all');
+        setExpandedFolderId(folderToExpand);
+        setSelectedId(targetId);
+        setActiveView('wandering');
+        triggerProvenanceHighlight('wandering', targetId, snippet);
+        window.setTimeout(() => {
+          pulseItem(targetId, drawerVisibleAfterJump ? 440 : 0);
+        }, 240);
+        showGlobalToast(`已在桌面高亮溯源：「${targetItem.title}」`);
       } else {
         setActiveView('wandering');
       }
     },
-    [allSpaceFiles, items, handleOpenWorkspaceDirect, handleNavigateToWandering]
+    [
+      workspaceEntry,
+      agentDrawerOpen,
+      vaultIndex.byId,
+      noteVault,
+      openNoteInNotesView,
+      canvasNodes,
+      allSpaceFiles,
+      items,
+      handleOpenWorkspaceDirect,
+      pulseItem,
+      showGlobalToast,
+      triggerProvenanceHighlight,
+    ]
   );
 
   const viewTitle =
@@ -1416,7 +2010,9 @@ export default function App() {
       ? 'Wandering Onboarding 空间桌面'
       : activeView === 'grid'
         ? 'Grid View 空间概览'
-        : 'Canvas View 认知轨迹';
+        : activeView === 'notes'
+          ? 'Notes 双向笔记工作室'
+          : 'Canvas View 认知轨迹';
 
   return (
     <div className="h-screen w-screen flex studio-ambient-bg overflow-hidden text-stone-900">
@@ -1531,6 +2127,25 @@ export default function App() {
               </>
             )}
 
+            {activeView === 'notes' && (
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'o', metaKey: true })
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-700 bg-white/75 hover:bg-white border border-stone-900/10 transition-colors whitespace-nowrap shrink-0"
+                title="快速切换笔记 (⌘O)"
+              >
+                <Command className="w-3.5 h-3.5 text-amber-700" />
+                <span>快速切换</span>
+                <span className="hidden sm:inline font-mono-tabular text-[10px] opacity-60">
+                  ⌘O
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {
@@ -1614,26 +2229,39 @@ export default function App() {
                 )}
 
                 {/* Physics-Driven Learning Objects (8 Types across Liquid Glass + Topic Surface) */}
-                {items.map((item) => (
-                  <OnboardingCard
-                    key={item.id}
-                    item={item}
-                    scheme={scheme}
-                    isSelected={selectedId === item.id}
-                    isDragging={draggingId === item.id}
-                    isDimmed={dimmedIds.has(item.id)}
-                    isFolderExpanded={expandedFolderId === item.id}
-                    registerRef={registerCardRef}
-                    onPointerDown={handlePointerDown}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={handlePointerUp}
-                    onToggleFolder={(folderId) => {
-                      setSelectedId(folderId);
-                      setExpandedFolderId((prev) => (prev === folderId ? null : folderId));
-                    }}
-                    onOpenWorkspace={handleOpenWorkspaceDirect}
-                  />
-                ))}
+                {items.map((item) => {
+                  const isHighlightedCard =
+                    provenanceHighlight?.view === 'wandering' &&
+                    provenanceHighlight.targetId === item.id;
+                  return (
+                    <OnboardingCard
+                      key={item.id}
+                      item={item}
+                      scheme={scheme}
+                      isSelected={selectedId === item.id}
+                      isDragging={draggingId === item.id}
+                      isDimmed={dimmedIds.has(item.id)}
+                      isFolderExpanded={expandedFolderId === item.id}
+                      isProvenanceHighlighted={isHighlightedCard}
+                      highlightSnippet={
+                        isHighlightedCard
+                          ? provenanceHighlight?.snippet
+                          : undefined
+                      }
+                      registerRef={registerCardRef}
+                      onPointerDown={handlePointerDown}
+                      onPointerMove={handlePointerMove}
+                      onPointerUp={handlePointerUp}
+                      onToggleFolder={(folderId) => {
+                        setSelectedId(folderId);
+                        setExpandedFolderId((prev) =>
+                          prev === folderId ? null : folderId
+                        );
+                      }}
+                      onOpenWorkspace={handleOpenWorkspaceDirect}
+                    />
+                  );
+                })}
 
                 {/* Spatial Anchor: Bottom-Right "在想些什么？" Quick Thought Launcher */}
                 <div
@@ -1732,8 +2360,41 @@ export default function App() {
                   onAddUploadedFiles={handleAddUploadedSpaceFiles}
                   onOpenFileInWandering={handleOpenFileInWandering}
                   onNavigateToCanvas={() => handleViewChange('canvas')}
+                  onOpenFileInNotes={handleOpenFileInNotes}
                   focusFileId={focusGridFileId}
                   onActiveFileChange={setActiveGridFile}
+                />
+              </motion.div>
+            ) : activeView === 'notes' ? (
+              <motion.div
+                key="view-notes"
+                initial={{ opacity: 0, scale: 0.99 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.99 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-0"
+              >
+                <NotesView
+                  notes={noteVault}
+                  vaultIndex={vaultIndex}
+                  activeNoteId={activeNoteId}
+                  diveSignal={noteDiveSignal}
+                  rightDrawerOpen={agentDrawerOpen && !workspaceEntry}
+                  onActiveNoteChange={setActiveNoteId}
+                  onUpdateContent={handleUpdateNoteContent}
+                  onRenameNote={handleRenameNote}
+                  onCreateNote={handleCreateNote}
+                  onToggleCanvasSync={handleToggleNoteCanvasSync}
+                  onConvertUnlinkedMention={handleConvertUnlinkedMention}
+                  onOpenInCanvas={handleOpenNoteInCanvas}
+                  onReturnFromDive={
+                    noteReturnView
+                      ? () => {
+                          setActiveView(noteReturnView);
+                          setNoteReturnView(null);
+                        }
+                      : undefined
+                  }
                 />
               </motion.div>
             ) : (
@@ -1759,9 +2420,19 @@ export default function App() {
                   onAddSuggestedEdges={handleAddSuggestedCanvasEdges}
                   onJumpToWandering={handleJumpToWanderingFromCanvas}
                   onLaunchWanderingFromBridge={handleLaunchWanderingFromBridge}
+                  onOpenNoteFromCanvas={handleOpenNoteFromCanvas}
                   selectedNodeId={selectedCanvasNodeId}
                   onSelectNode={setSelectedCanvasNodeId}
                   rightDrawerOpen={agentDrawerOpen && !workspaceEntry}
+                  focusHighlight={
+                    provenanceHighlight?.view === 'canvas'
+                      ? {
+                          nodeId: provenanceHighlight.targetId,
+                          snippet: provenanceHighlight.snippet,
+                          nonce: provenanceHighlight.nonce,
+                        }
+                      : null
+                  }
                 />
               </motion.div>
             )}

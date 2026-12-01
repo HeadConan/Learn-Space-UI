@@ -64,6 +64,31 @@ interface CanvasViewProps {
   selectedNodeId?: string | null;
   onSelectNode?: (nodeId: string | null) => void;
   rightDrawerOpen?: boolean;
+  focusHighlight?: { nodeId: string; snippet?: string; nonce: number } | null;
+  onOpenNoteFromCanvas?: (node: CanvasNode) => void;
+}
+
+function renderCanvasHighlighted(text: string, snippet?: string) {
+  if (!snippet || !snippet.trim()) return text;
+  const clean = snippet.trim();
+  const idx = text.toLowerCase().indexOf(clean.slice(0, 12).toLowerCase());
+  if (idx === -1) {
+    return (
+      <mark className="bg-amber-300/75 text-stone-950 rounded px-0.5 not-italic">
+        {text}
+      </mark>
+    );
+  }
+  const matchLen = Math.min(text.length - idx, clean.length);
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="bg-amber-300/80 text-stone-950 rounded px-0.5 not-italic">
+        {text.slice(idx, idx + matchLen)}
+      </mark>
+      {text.slice(idx + matchLen)}
+    </>
+  );
 }
 
 type CanvasFilter = 'all' | 'cross-bridges' | 'wandering-synced';
@@ -136,6 +161,8 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
   selectedNodeId = null,
   onSelectNode,
   rightDrawerOpen = false,
+  focusHighlight = null,
+  onOpenNoteFromCanvas,
 }) => {
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -224,6 +251,27 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
       fitAllNodes();
     }
   }, [fitAllNodes]);
+
+  useEffect(() => {
+    if (!focusHighlight || !stageRef.current) return;
+    const targetNode = nodes.find((n) => n.id === focusHighlight.nodeId);
+    if (!targetNode) return;
+
+    setTimelineStage('all');
+    setFilterMode('all');
+    setIsPlayingTimeline(false);
+
+    const rect = stageRef.current.getBoundingClientRect();
+    const usableW = Math.max(320, rect.width - (rightDrawerOpen ? 440 : 0));
+    const zoom = Math.max(0.95, Math.min(1.12, viewport.zoom));
+    const nodeCenterX = targetNode.x + NODE_WIDTH / 2;
+    const nodeCenterY = targetNode.y + NODE_HEIGHT_EST / 2;
+    setViewport({
+      zoom,
+      panX: usableW / 2 - nodeCenterX * zoom,
+      panY: rect.height / 2 - nodeCenterY * zoom - 12,
+    });
+  }, [focusHighlight, nodes, rightDrawerOpen]);
 
   // Auto-playback for timeline scrubber
   useEffect(() => {
@@ -810,13 +858,22 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                 ? '语音对话沉淀'
                 : node.origin === 'agent-crystallize'
                   ? 'Agent 讨论沉淀'
-                  : node.domain;
+                  : node.origin === 'note-vault'
+                    ? 'Obsidian 笔记同步'
+                    : node.domain;
 
           return (
             <div
               key={node.id}
               data-canvas-node-id={node.id}
               data-canvas-ui="true"
+              onDoubleClick={(e) => {
+                if ((e.target as HTMLElement).closest('button')) return;
+                if (node.sourceNoteId && onOpenNoteFromCanvas) {
+                  e.stopPropagation();
+                  onOpenNoteFromCanvas(node);
+                }
+              }}
               onPointerDown={(e) => {
                 if ((e.target as HTMLElement).closest('button')) return;
                 e.stopPropagation();
@@ -844,12 +901,14 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                   ? 'border shadow-[0_10px_26px_-12px_rgba(28,25,23,0.16)]'
                   : 'liquid-glass-surface'
               } ${
-                selectedNodeId === node.id
-                  ? 'ring-2 ring-stone-900/70 shadow-lg'
-                  : ''
+                focusHighlight?.nodeId === node.id
+                  ? 'ring-2 ring-amber-600/90 shadow-[0_0_0_8px_rgba(217,119,6,0.18)]'
+                  : selectedNodeId === node.id
+                    ? 'ring-2 ring-stone-900/70 shadow-lg'
+                    : ''
               } ${!focused ? 'pointer-events-none' : ''}`}
             >
-              {/* Header: Clean Unboxed Metadata + Jump Back to Wandering */}
+              {/* Header: Clean Unboxed Metadata + Jump Back to Notes / Wandering */}
               <div className="flex items-center justify-between gap-2 text-[10.5px]">
                 <span
                   className="font-medium truncate"
@@ -863,25 +922,44 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                   {originLabel} · {node.timeLabel}
                 </span>
 
-                {(node.targetWanderingId || node.sourceDocId) && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onJumpToWandering(node);
-                    }}
-                    className="inline-flex items-center gap-0.5 font-medium opacity-70 hover:opacity-100 hover:underline whitespace-nowrap shrink-0"
-                    title="回到 Wandering 对应位置或文献上下文"
-                  >
-                    <span>溯源</span>
-                    <ArrowUpRight className="w-3 h-3" />
-                  </button>
-                )}
+                <div className="flex items-center gap-2 shrink-0">
+                  {node.sourceNoteId && onOpenNoteFromCanvas && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenNoteFromCanvas(node);
+                      }}
+                      className="inline-flex items-center gap-0.5 font-medium text-amber-800 hover:underline whitespace-nowrap shrink-0"
+                      title="在 Notes 中打开对应笔记（或双击节点）"
+                    >
+                      <span>笔记</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </button>
+                  )}
+
+                  {(node.targetWanderingId || node.sourceDocId) && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onJumpToWandering(node);
+                      }}
+                      className="inline-flex items-center gap-0.5 font-medium opacity-70 hover:opacity-100 hover:underline whitespace-nowrap shrink-0"
+                      title="回到 Wandering 对应位置或文献上下文"
+                    >
+                      <span>溯源</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Title */}
               <h3 className="mt-1.5 font-display text-[15px] font-semibold leading-snug text-balance">
-                {node.title}
+                {focusHighlight?.nodeId === node.id && !node.excerpt
+                  ? renderCanvasHighlighted(node.title, focusHighlight.snippet)
+                  : node.title}
               </h3>
 
               {/* Summary */}
@@ -892,13 +970,19 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                     isSyncedOrigin && tint ? tint.muted : '#57534E',
                 }}
               >
-                {node.summary}
+                {focusHighlight?.nodeId === node.id && !node.excerpt
+                  ? renderCanvasHighlighted(node.summary, focusHighlight.snippet)
+                  : node.summary}
               </p>
 
               {/* Optional Quoted Excerpt from PDF or Voice */}
               {node.excerpt && (
-                <div className="mt-2 pt-1.5 border-t border-stone-900/10 text-[10.5px] italic opacity-80 line-clamp-2">
-                  “{node.excerpt}”
+                <div className="mt-2 pt-1.5 border-t border-stone-900/10 text-[10.5px] italic opacity-90 line-clamp-2">
+                  “
+                  {focusHighlight?.nodeId === node.id
+                    ? renderCanvasHighlighted(node.excerpt, focusHighlight.snippet)
+                    : node.excerpt}
+                  ”
                 </div>
               )}
 

@@ -2,7 +2,7 @@ import type { CanvasDomain } from './canvasGraph';
 import type { PdfAnnotationColor } from './onboardingItems';
 import type { LearnSpaceView } from '../components/onboarding/ViewSwitchCapsule';
 
-export type ContextSourceView = 'wandering' | 'grid' | 'canvas' | 'pdf';
+export type ContextSourceView = 'wandering' | 'grid' | 'canvas' | 'pdf' | 'notes';
 export type AgentPersonaMode = 'rym-default' | 'rym-critique' | 'rym-socratic';
 
 export interface AgentContextRef {
@@ -61,6 +61,7 @@ export const VIEW_SOURCE_LABELS: Record<ContextSourceView, string> = {
   grid: 'Grid 文件库',
   canvas: 'Canvas 节点',
   pdf: 'PDF 文献',
+  notes: 'Notes 笔记库',
 };
 
 export const GLOBAL_STARTERS_BY_VIEW: Record<LearnSpaceView, string[]> = {
@@ -81,6 +82,12 @@ export const GLOBAL_STARTERS_BY_VIEW: Record<LearnSpaceView, string[]> = {
     '帮我检查当前画布上还有哪些孤立节点可以建立跨界连线',
     '从提取悖论出发，为我设计一条可回到 Wandering 验证的思路',
     '沿着时间轴回顾这半年我的认知重心如何迁移',
+  ],
+  notes: [
+    '帮我检查当前笔记还能和库里的哪几篇笔记建立 [[双链]]',
+    '把这篇笔记里的核心论点提炼成 3 条可供主动提取的自测问题',
+    '结合当前笔记与 Ream 论文，补全一段批判性对比段落',
+    '梳理我所有笔记标签之间尚未被意识到的跨界结构桥',
   ],
 };
 

@@ -96,7 +96,11 @@ interface WanderingWorkspaceProps {
     messageId: string,
     suggestion: AgentCrystallizeSuggestion
   ) => void;
-  onJumpToSource: (sourceView: ContextSourceView, refId: string) => void;
+  onJumpToSource: (
+    sourceView: ContextSourceView,
+    refId: string,
+    snippet?: string
+  ) => void;
 }
 
 export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({

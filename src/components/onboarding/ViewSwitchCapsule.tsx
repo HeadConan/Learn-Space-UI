@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { LayoutGrid, Waypoints, Compass } from 'lucide-react';
+import { LayoutGrid, Waypoints, Compass, BookText } from 'lucide-react';
 
-export type LearnSpaceView = 'grid' | 'canvas' | 'wandering';
+export type LearnSpaceView = 'grid' | 'canvas' | 'wandering' | 'notes';
 
 interface ViewSwitchCapsuleProps {
   activeView: LearnSpaceView;
@@ -18,6 +18,7 @@ const VIEWS: {
   { id: 'grid', label: 'Grid', dotColor: 'bg-sky-700', icon: LayoutGrid },
   { id: 'canvas', label: 'Canvas', dotColor: 'bg-emerald-700', icon: Waypoints },
   { id: 'wandering', label: 'Wandering', dotColor: 'bg-stone-900', icon: Compass },
+  { id: 'notes', label: 'Notes', dotColor: 'bg-amber-700', icon: BookText },
 ];
 
 export const ViewSwitchCapsule: React.FC<ViewSwitchCapsuleProps> = ({

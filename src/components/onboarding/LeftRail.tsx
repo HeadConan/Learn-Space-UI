@@ -13,6 +13,7 @@ import {
   Palette,
   Sparkles,
   MessageSquareText,
+  BookText,
 } from 'lucide-react';
 
 import type { LearnSpaceView } from './ViewSwitchCapsule';
@@ -186,6 +187,19 @@ export const LeftRail: React.FC<LeftRailProps> = ({
           }`}
         >
           <Compass className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
+          title="Notes（Obsidian 双向笔记）"
+          onClick={() => onChangeView('notes')}
+          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+            activeView === 'notes'
+              ? 'bg-stone-900 text-white shadow-sm'
+              : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/6'
+          }`}
+        >
+          <BookText className="w-4 h-4" />
         </button>
 
         <button

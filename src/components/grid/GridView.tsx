@@ -44,6 +44,7 @@ interface GridViewProps {
   onAddUploadedFiles: (items: SpaceFileItem[]) => void;
   onOpenFileInWandering: (file: SpaceFileItem) => void;
   onNavigateToCanvas: () => void;
+  onOpenFileInNotes?: (file: SpaceFileItem) => void;
   focusFileId?: string | null;
   onActiveFileChange?: (file: SpaceFileItem | null) => void;
 }
@@ -73,6 +74,7 @@ export const GridView: React.FC<GridViewProps> = ({
   onAddUploadedFiles,
   onOpenFileInWandering,
   onNavigateToCanvas,
+  onOpenFileInNotes,
   focusFileId,
   onActiveFileChange,
 }) => {
@@ -768,6 +770,7 @@ export const GridView: React.FC<GridViewProps> = ({
                 onAddUploadedFiles={onAddUploadedFiles}
                 onOpenInWandering={onOpenFileInWandering}
                 onOpenInCanvas={onNavigateToCanvas}
+                onOpenInNotes={onOpenFileInNotes}
                 focusFileId={focusFileId}
                 onActiveFileChange={onActiveFileChange}
               />

@@ -36,6 +36,7 @@ interface GridFilePreviewDrawerProps {
   onClose: () => void;
   onOpenInWandering: (file: SpaceFileItem) => void;
   onOpenInCanvas: () => void;
+  onOpenInNotes?: (file: SpaceFileItem) => void;
 }
 
 const MiniPdfPreview: React.FC<{
@@ -190,6 +191,7 @@ export const GridFilePreviewDrawer: React.FC<GridFilePreviewDrawerProps> = ({
   onClose,
   onOpenInWandering,
   onOpenInCanvas,
+  onOpenInNotes,
 }) => {
   const [copied, setCopied] = useState(false);
   const [csvQuery, setCsvQuery] = useState('');
@@ -681,6 +683,20 @@ export const GridFilePreviewDrawer: React.FC<GridFilePreviewDrawerProps> = ({
             </div>
 
             <div className="space-y-2.5 pt-4 border-t border-stone-900/8">
+              {file.format === 'markdown' && onOpenInNotes && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenInNotes(file);
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-medium transition-colors"
+                >
+                  <span>在 Obsidian Notes 中编辑</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
