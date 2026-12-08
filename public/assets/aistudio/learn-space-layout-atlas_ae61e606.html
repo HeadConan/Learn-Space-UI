@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn Space 布局图谱与体验全流程</title>
+<style>
+  :root{
+    --ink:#1c1b19; --ink2:#3f3a34; --ink3:#6b655c; --ink4:#8a847b;
+    --bg:#faf8f5; --paper:#fff; --soft:#f2eee8; --rule:#e6e1d8;
+    --accent:#1f3a5f; --teal:#2f6f63; --clay:#b4653f;
+    --blue:#6e8fb8; --lilac:#b7a8cf; --sand:#c9b79a; --green:#bfd8b8;
+    --pink:#f2b8c6; --cyan:#bde3e8; --orange:#e8a06a;
+    --shadow:0 1px 2px rgba(28,27,25,.04),0 10px 28px rgba(28,27,25,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",-apple-system,sans-serif;
+    font-size:15px;line-height:1.72}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  header.hero{padding:62px 0 34px;border-bottom:1px solid var(--rule)}
+  .eyebrow{font-size:11px;letter-spacing:.22em;color:var(--ink4);text-transform:uppercase}
+  h1{font-family:"Source Serif SC","Noto Serif SC",Georgia,serif;font-weight:600;font-size:40px;
+    line-height:1.2;margin:12px 0 10px;letter-spacing:-.01em}
+  h2{font-family:"Source Serif SC",Georgia,serif;font-size:26px;font-weight:600;margin:0 0 8px}
+  h2 .num{color:var(--ink4);font-size:14px;margin-right:10px}
+  h3{font-size:16.5px;margin:22px 0 8px}
+  p{margin:8px 0;max-width:920px}
+  .lede{font-size:16px;color:var(--ink2);max-width:900px}
+  .sub{font-size:17px;color:var(--ink3);max-width:860px}
+  .meta{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 24px;font-size:12.5px;color:var(--ink4)}
+  .meta b{color:var(--ink2);font-weight:500}
+  nav.toc{position:sticky;top:0;z-index:20;background:rgba(250,248,245,.95);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+  nav.toc .wrap{display:flex;gap:6px;overflow-x:auto;padding:9px 28px}
+  nav.toc a{white-space:nowrap;font-size:12.5px;color:var(--ink3);padding:5px 10px;border-radius:999px}
+  nav.toc a:hover{background:var(--soft);color:var(--ink)}
+  main{padding:34px 0 80px}
+  section{padding:30px 0;border-bottom:1px solid var(--rule)}
+  section:last-child{border-bottom:0}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px;background:var(--paper)}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--rule);vertical-align:top}
+  th{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink4);
+    font-weight:500;background:#fcfbf9}
+  tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#fdfcfa}
+  code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.86em;background:var(--soft);
+    padding:1px 5px;border-radius:3px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+  .card{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;box-shadow:var(--shadow)}
+  .callout{border-left:3px solid var(--accent);background:var(--paper);padding:12px 16px;margin:14px 0;border-radius:0 8px 8px 0}
+  .callout.warn{border-left-color:var(--clay);background:#fdf7f2}
+  .callout.ok{border-left-color:var(--teal);background:#f4f9f5}
+  .callout p:first-child{margin-top:0}.callout p:last-child{margin-bottom:0}
+  figure{margin:16px 0 22px;background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:10px}
+  figure svg{width:100%;height:auto;display:block}
+  figcaption{font-size:12.5px;color:var(--ink4);padding:8px 4px 2px;line-height:1.65}
+  .tag{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid transparent;font-weight:500;white-space:nowrap}
+  .t-src{color:#245c46;background:#e9f3ee;border-color:#cfe4d9}
+  .t-new{color:#7a4a22;background:#f8efe6;border-color:#ead6c2}
+  .t-fix{color:#8a3a2c;background:#fbeeeb;border-color:#f0d3cc}
+  .small{font-size:12.5px;color:var(--ink3)}
+  .figlabel{font-size:11px;letter-spacing:.18em;color:var(--ink4);text-transform:uppercase}
+  .footer{color:var(--ink4);font-size:12px;padding:22px 0 46px}
+  @media(max-width:700px){
+    h1{font-size:30px}.wrap{padding:0 16px}
+    table{display:block;overflow-x:auto;white-space:nowrap}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Layout Atlas · UX Flows</div>
+    <h1>Learn Space 布局图谱与体验全流程</h1>
+    <p class="sub">先把三种视角分清：Grid 是现在的概览，Canvas 是“我怎么走到这里”的轨迹，Wandering 是真正花时间的学习环境。下面的图全部围绕这条边界重画。</p>
+    <div class="meta">
+      <span><b>依据</b> learn space 新方案草稿 1016_11_28（PDF / DOCX）</span>
+      <span><b>内容</b> 16 张布局图 + 4 条全流程</span>
+      <span><b>标注</b> <span class="tag t-src">原文</span> <span class="tag t-new">提案</span> <span class="tag t-fix">修正上一版</span></span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#correct">术语更正</a>
+    <a href="#model">三视角</a>
+    <a href="#grid">Grid</a>
+    <a href="#canvas">Canvas</a>
+    <a href="#onboarding">Wandering Onboarding</a>
+    <a href="#detail">Wandering Detail</a>
+    <a href="#compose">Agent 构图</a>
+    <a href="#thread">线程与节奏</a>
+    <a href="#flows">全流程</a>
+    <a href="#rules">规则</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- 0 -->
+<section id="correct">
+  <h2><span class="num">00</span>先把术语摆正</h2>
+
+  <table>
+    <thead><tr><th style="width:16%">名称</th><th style="width:26%">职责</th><th>它不是什么</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Grid View</strong><br><span class="small">原 Dashboard</span></td><td>概览与入口：目标、课程、资料、重要活动；按 Learner State 调整模块优先级与占比。三种导向：Goal / Exploration / Reflection。</td><td>不是课程目录，也不是 Wandering 的首页。</td></tr>
+      <tr><td><strong>Canvas View</strong><br><span class="small">原 User Trajectory</span></td><td>学习轨迹与认知发展的可视化：轨迹、知识联系、兴趣演化、开放问题、认知变化。</td><td><strong>不是交互画布</strong>，不是 Wandering 里的对话画布，也不是自动生成的大知识图谱。</td></tr>
+      <tr><td><strong>Wandering Mode</strong><br><span class="small">原 Focus Mode</span></td><td>用户时间最长的学习环境：对话、课程、阅读、练习、开放探索、知识外化。入口是 Onboarding 泡泡地图，双击组块进入详细界面。</td><td>不是聊天窗口，也不是把所有活动压成消息流。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <p><strong>上一版的错：</strong>我把 Wandering 的画布当成了 “Canvas Mode”，还把 Canvas 当成一个可配置的交互层。修正后：Canvas 是<strong>回顾</strong>，Wandering 是<strong>进行</strong>；两者的画布不是同一个东西。</p>
+  </div>
+</section>
+
+<!-- 1 -->
+<section id="model">
+  <h2><span class="num">01</span>三视角关系</h2>
+  <p class="lede">同一套学习上下文，三种观察方式：Grid 了解现在，Canvas 理解怎么走到现在，Wandering 继续前进。</p>
+
+  <figure>
+    <svg viewBox="0 0 1080 430" role="img" aria-label="三视角关系">
+      <rect width="1080" height="430" fill="#faf8f5"/>
+      <text x="30" y="30" font-size="11" fill="#8a847b" letter-spacing="2">FIG 1 · THREE VIEWS, ONE SPACE</text>
+
+      <rect x="70" y="90" width="280" height="180" rx="12" fill="#fff" stroke="#e6e1d8"/>
+      <text x="92" y="120" font-size="10.5" fill="#8a847b" letter-spacing="1.5">GRID VIEW</text>
+      <text x="92" y="148" font-size="18" fill="#1c1b19" font-weight="600">现在</text>
+      <text x="92" y="176" font-size="11.5" fill="#55514b">目标 · 课程 · 资料 · 重要活动</text>
+      <text x="92" y="198" font-size="11.5" fill="#55514b">三种导向，模块随状态调权</text>
+      <text x="92" y="232" font-size="11" fill="#1f3a5f">入口：进入一个线程</text>
+
+      <rect x="410" y="250" width="260" height="150" rx="12" fill="#fff" stroke="#e6e1d8"/>
+      <text x="432" y="278" font-size="10.5" fill="#8a847b" letter-spacing="1.5">CANVAS VIEW</text>
+      <text x="432" y="304" font-size="18" fill="#1c1b19" font-weight="600">怎么走到这里</text>
+      <text x="432" y="330" font-size="11.5" fill="#55514b">轨迹 · 联系 · 兴趣演化</text>
+      <text x="432" y="350" font-size="11.5" fill="#55514b">开放问题 · 认知变化</text>
+      <text x="432" y="376" font-size="11" fill="#2f6f63">只呈现有意义的联系</text>
+
+      <rect x="720" y="90" width="290" height="180" rx="12" fill="#fff" stroke="#1f3a5f" stroke-width="1.5"/>
+      <text x="742" y="120" font-size="10.5" fill="#8a847b" letter-spacing="1.5">WANDERING MODE</text>
+      <text x="742" y="148" font-size="18" fill="#1c1b19" font-weight="600">继续前进</text>
+      <text x="742" y="176" font-size="11.5" fill="#55514b">对话 · 课程 · 阅读 · 练习</text>
+      <text x="742" y="198" font-size="11.5" fill="#55514b">探索 · 知识外化</text>
+      <text x="742" y="232" font-size="11" fill="#7a4a22">入口：双击 Onboarding 组块</text>
+
+      <!-- arrows -->
+      <g stroke="#b9b2a6" stroke-width="1.4" fill="none">
+        <path d="M350 180 C 520 180, 600 210, 700 210"/><path d="M690 206 l10 4 -10 4"/>
+        <path d="M700 300 C 600 330, 470 340, 350 300"/><path d="M360 296 l-10 4 10 4"/>
+        <path d="M720 180 C 640 140, 600 150, 560 250"/><path d="M555 240 l5 10 5 -10"/>
+      </g>
+      <text x="520" y="200" font-size="10.5" fill="#8a847b">进入线程</text>
+      <text x="520" y="340" font-size="10.5" fill="#8a847b">沉淀为轨迹</text>
+      <text x="640" y="150" font-size="10.5" fill="#8a847b">把历史联系带回上下文</text>
+
+      <rect x="70" y="392" width="940" height="24" rx="6" fill="#f2eee8"/>
+      <text x="86" y="409" font-size="10.5" fill="#6b655c">共享同一套学习上下文：Learner State · 线程 · 片段 · 工件 · 问题 · 信念</text>
+    </svg>
+    <figcaption>图 1 · 三者不是三个产品，而是同一个空间的三层观察。Wandering 产生轨迹，Canvas 组织轨迹，Grid 汇总现在。 <span class="tag t-src">原文</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 500" role="img" aria-label="导航地图">
+      <rect width="1080" height="500" fill="#faf8f5"/>
+      <text x="30" y="30" font-size="11" fill="#8a847b" letter-spacing="2">FIG 2 · NAVIGATION MAP</text>
+
+      <rect x="40" y="60" width="150" height="60" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="115" y="86" font-size="12" fill="#1c1b19" text-anchor="middle" font-weight="600">Learn Space</text>
+      <text x="115" y="104" font-size="10" fill="#8a847b" text-anchor="middle">入口</text>
+
+      <rect x="240" y="50" width="300" height="80" rx="8" fill="#eef3f0" stroke="#cfe4d9"/>
+      <text x="258" y="74" font-size="11" fill="#245c46" font-weight="600">Grid View</text>
+      <text x="258" y="94" font-size="10" fill="#4a5a50">Goal / Exploration / Reflection</text>
+      <text x="258" y="112" font-size="10" fill="#4a5a50">模块随 Learner State 调权</text>
+
+      <rect x="600" y="50" width="300" height="80" rx="8" fill="#fff" stroke="#1f3a5f" stroke-width="1.5"/>
+      <text x="618" y="74" font-size="11" fill="#1f3a5f" font-weight="600">Wandering Onboarding</text>
+      <text x="618" y="94" font-size="10" fill="#55514b">泡泡地图 · 线程组块 · 拖拽</text>
+      <text x="618" y="112" font-size="10" fill="#55514b">双击进入 / 新建线程</text>
+
+      <rect x="600" y="190" width="300" height="100" rx="8" fill="#fff" stroke="#1f3a5f"/>
+      <text x="618" y="214" font-size="11" fill="#1f3a5f" font-weight="600">Wandering Detail</text>
+      <text x="618" y="234" font-size="10" fill="#55514b">标签页工作区 + Global Agent</text>
+      <text x="618" y="252" font-size="10" fill="#55514b">阅读 / 练习 / 对话 / 外化</text>
+      <text x="618" y="270" font-size="10" fill="#55514b">上下文卡 · 建议 · 输入</text>
+
+      <rect x="240" y="200" width="300" height="90" rx="8" fill="#f7f4ef" stroke="#e6e1d8"/>
+      <text x="258" y="224" font-size="11" fill="#7a4a22" font-weight="600">Canvas View</text>
+      <text x="258" y="244" font-size="10" fill="#6b655c">轨迹 · 联系 · 兴趣 · 问题</text>
+      <text x="258" y="262" font-size="10" fill="#6b655c">按时间与主题筛选</text>
+      <text x="258" y="280" font-size="10" fill="#8a847b">只读回顾 + 打开主题</text>
+
+      <rect x="240" y="350" width="660" height="90" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="258" y="374" font-size="11" fill="#8a847b" letter-spacing="1.5">CROSS-CUTTING</text>
+      <text x="258" y="398" font-size="10.5" fill="#3f3a34">切换视角：Grid ↔ Canvas ↔ Wandering，保留当前位置与线程状态</text>
+      <text x="258" y="418" font-size="10.5" fill="#3f3a34">Onboarding 右侧“切换视角的地方”是常驻出口；Detail 顶栏也可回到 Grid</text>
+      <text x="258" y="438" font-size="10.5" fill="#8a847b">任何跳转先压栈，Back 恢复的是学习语境，不是浏览器历史</text>
+
+      <g stroke="#b9b2a6" stroke-width="1.4" fill="none">
+        <path d="M190 90 h40"/><path d="M225 86 l5 4 -5 4"/>
+        <path d="M540 90 h50"/><path d="M585 86 l5 4 -5 4"/>
+        <path d="M750 130 v50"/><path d="M746 175 l4 8 4 -8"/>
+        <path d="M600 240 h-50"/><path d="M555 236 l-5 4 5 4"/>
+        <path d="M390 140 v50"/><path d="M386 185 l4 8 4 -8"/>
+        <path d="M390 290 v50"/><path d="M386 335 l4 8 4 -8"/>
+        <path d="M880 290 v50"/><path d="M876 335 l4 8 4 -8"/>
+      </g>
+    </svg>
+    <figcaption>图 2 · 六条主路径。注意 Canvas 只能“看”与“打开主题”，真正的学习动作都回到 Wandering。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+</section>
+
+<!-- 2 -->
+<section id="grid">
+  <h2><span class="num">02</span>Grid：三个导向，三种空间逻辑</h2>
+  <p class="lede">同一个 Grid 系统，按 Learner State 调整模块优先级、内容与占比。三种导向不是三套页面，而是同一张 bento 网格的三种权重分布。</p>
+
+  <figure>
+    <svg viewBox="0 0 1080 560" role="img" aria-label="Goal 导向布局">
+      <rect width="1080" height="560" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 3 · GRID / GOAL</text>
+
+      <!-- rail -->
+      <rect x="26" y="44" width="46" height="480" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <g fill="#c9c2b6">
+        <circle cx="49" cy="76" r="5"/><circle cx="49" cy="108" r="5"/><circle cx="49" cy="140" r="5"/>
+        <circle cx="49" cy="172" r="5"/><circle cx="49" cy="204" r="5"/><circle cx="49" cy="236" r="5"/>
+      </g>
+
+      <text x="96" y="86" font-size="24" fill="#1c1b19" font-weight="600">Good morning, Ceaser</text>
+      <text x="96" y="108" font-size="11" fill="#8a847b">今天 25 分钟 · 距离考试 34 天</text>
+
+      <!-- goal card -->
+      <rect x="96" y="130" width="470" height="190" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <rect x="96" y="130" width="470" height="64" rx="10" fill="#a6462f"/>
+      <text x="116" y="168" font-size="19" fill="#fff" font-weight="600">两周之内让西语达到 B1</text>
+      <text x="116" y="216" font-size="11" fill="#8a847b">进度示意</text>
+      <rect x="116" y="228" width="380" height="10" rx="5" fill="#e6e1d8"/>
+      <rect x="116" y="228" width="152" height="10" rx="5" fill="#c9a227"/>
+      <text x="116" y="266" font-size="11" fill="#55514b">已掌握 4 / 12 个语法点 · 口语缺口最大</text>
+      <text x="116" y="292" font-size="11" fill="#1f3a5f">今天建议：咖啡馆点单 · 12 分钟</text>
+
+      <!-- green next -->
+      <rect x="586" y="130" width="270" height="150" rx="10" fill="#e9f3ee" stroke="#cfe4d9"/>
+      <text x="606" y="158" font-size="10.5" fill="#245c46" letter-spacing="1.5">NEXT 25 MIN</text>
+      <text x="606" y="184" font-size="14" fill="#1c1b19" font-weight="600">开口说三句</text>
+      <text x="606" y="206" font-size="11" fill="#4a5a50">先听一遍，再复述</text>
+      <rect x="606" y="228" width="120" height="30" rx="6" fill="#1f3a5f"/>
+      <text x="666" y="248" font-size="10.5" fill="#fff" text-anchor="middle">进入线程</text>
+
+      <!-- attention -->
+      <rect x="96" y="342" width="240" height="170" rx="10" fill="#f2eee8" stroke="#e6e1d8"/>
+      <text x="116" y="370" font-size="10.5" fill="#8a847b" letter-spacing="1.5">需要关注</text>
+      <text x="116" y="398" font-size="11" fill="#3f3a34">· 虚拟式过去未完成</text>
+      <text x="116" y="422" font-size="11" fill="#3f3a34">· 听力中的连读</text>
+      <text x="116" y="446" font-size="11" fill="#3f3a34">· 口语停顿过长</text>
+      <text x="116" y="482" font-size="10" fill="#8a847b">点击查看证据</text>
+
+      <!-- thread -->
+      <rect x="360" y="342" width="286" height="170" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <text x="380" y="370" font-size="10.5" fill="#8a847b" letter-spacing="1.5">最近线程</text>
+      <rect x="380" y="384" width="70" height="52" rx="6" fill="#f2b8c6"/>
+      <text x="462" y="402" font-size="12" fill="#1c1b19" font-weight="600">Café español</text>
+      <text x="462" y="422" font-size="10" fill="#6b655c">昨天 17:30 · 48 分钟</text>
+      <rect x="462" y="436" width="56" height="18" rx="9" fill="#eef3f0"/>
+      <text x="490" y="449" font-size="9" fill="#245c46" text-anchor="middle">已暂停</text>
+      <text x="380" y="490" font-size="10" fill="#8a847b">双击继续</text>
+
+      <!-- next topics -->
+      <rect x="670" y="310" width="300" height="202" rx="10" fill="#dfe8f3" stroke="#c9d6e6"/>
+      <text x="690" y="338" font-size="10.5" fill="#4f6d8c" letter-spacing="1.5">接下来</text>
+      <text x="690" y="366" font-size="12" fill="#1c1b19">· 现在完成时 vs 过去未完成</text>
+      <text x="690" y="392" font-size="12" fill="#1c1b19">· 在餐厅投诉</text>
+      <text x="690" y="418" font-size="12" fill="#1c1b19">· 描述童年记忆</text>
+      <text x="690" y="456" font-size="10" fill="#4f6d8c">按掌握度与目标距离排序</text>
+      <text x="690" y="482" font-size="10" fill="#8a847b">可拖到“今天”</text>
+
+      <!-- callouts -->
+      <g font-size="10" fill="#1f3a5f">
+        <circle cx="566" cy="140" r="9" fill="#1f3a5f"/><text x="566" y="144" fill="#fff" text-anchor="middle">1</text>
+        <circle cx="856" cy="140" r="9" fill="#1f3a5f"/><text x="856" y="144" fill="#fff" text-anchor="middle">2</text>
+        <circle cx="336" cy="352" r="9" fill="#1f3a5f"/><text x="336" y="356" fill="#fff" text-anchor="middle">3</text>
+        <circle cx="646" cy="352" r="9" fill="#1f3a5f"/><text x="646" y="356" fill="#fff" text-anchor="middle">4</text>
+        <circle cx="960" cy="320" r="9" fill="#1f3a5f"/><text x="960" y="324" fill="#fff" text-anchor="middle">5</text>
+      </g>
+    </svg>
+    <figcaption>图 3 · Goal 导向。第一眼是目标与进度，第二眼是“现在做什么”，第三眼才是缺口。 <span class="tag t-src">原文布局</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 560" role="img" aria-label="Exploration 导向布局">
+      <rect width="1080" height="560" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 4 · GRID / EXPLORATION</text>
+
+      <rect x="26" y="44" width="46" height="480" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <g fill="#c9c2b6"><circle cx="49" cy="76" r="5"/><circle cx="49" cy="108" r="5"/><circle cx="49" cy="140" r="5"/></g>
+
+      <text x="96" y="84" font-size="24" fill="#1c1b19" font-weight="600">Ceaser,</text>
+      <text x="96" y="112" font-size="15" fill="#3f3a34">你说过 LLMs 不能 Leap</text>
+
+      <!-- curiosity card -->
+      <rect x="96" y="136" width="300" height="160" rx="10" fill="#d9d2ec" stroke="#c8bee2"/>
+      <text x="116" y="164" font-size="10.5" fill="#5c527a" letter-spacing="1.5">一个还没想通的问题</text>
+      <text x="116" y="196" font-size="13" fill="#1c1b19" font-weight="600">如果模型不能跳</text>
+      <text x="116" y="218" font-size="13" fill="#1c1b19" font-weight="600">那人的直觉是什么？</text>
+      <text x="116" y="250" font-size="10" fill="#5c527a">4 个相关线程 · 2 个开放问题</text>
+      <rect x="116" y="264" width="90" height="22" rx="5" fill="#1f3a5f"/>
+      <text x="161" y="279" font-size="9.5" fill="#fff" text-anchor="middle">继续探索</text>
+
+      <!-- book -->
+      <rect x="420" y="120" width="140" height="210" rx="4" fill="#2f3a2f" stroke="#243024"/>
+      <text x="490" y="170" font-size="9" fill="#c9d8b8" text-anchor="middle">GABRIEL</text>
+      <text x="490" y="186" font-size="9" fill="#c9d8b8" text-anchor="middle">GARCÍA MÁRQUEZ</text>
+      <text x="490" y="212" font-size="17" fill="#fff" text-anchor="middle">CIEN AÑOS</text>
+      <text x="490" y="232" font-size="17" fill="#fff" text-anchor="middle">DE SOLEDAD</text>
+      <path d="M440 262 h100 M440 274 h100 M440 286 h100" stroke="#c9d8b8" stroke-width="2"/>
+      <text x="580" y="140" font-size="11" fill="#6b655c">多年以后，</text>
+      <text x="580" y="158" font-size="11" fill="#6b655c">你也看不懂</text>
+
+      <!-- yellow -->
+      <rect x="640" y="120" width="240" height="110" rx="10" fill="#f6e2bc"/>
+      <text x="660" y="148" font-size="10.5" fill="#7a5a22" letter-spacing="1.5">听到一半</text>
+      <text x="660" y="174" font-size="11" fill="#3f3a34">播客：为什么我们</text>
+      <text x="660" y="192" font-size="11" fill="#3f3a34">记不住读过的书</text>
+
+      <!-- album -->
+      <rect x="96" y="326" width="170" height="160" rx="8" fill="#f2b8c6" stroke="#e5a2b4"/>
+      <text x="181" y="410" font-size="11" fill="#7a3a4a" text-anchor="middle">专辑封面</text>
+      <text x="96" y="512" font-size="10.5" fill="#6b655c">听说这个专辑很不错</text>
+
+      <!-- green -->
+      <rect x="286" y="326" width="250" height="160" rx="10" fill="#cfe9cf"/>
+      <text x="306" y="354" font-size="10.5" fill="#2f5a2f" letter-spacing="1.5">随想</text>
+      <text x="306" y="382" font-size="11" fill="#3f3a34">“孤独”在中文里是状态，</text>
+      <text x="306" y="402" font-size="11" fill="#3f3a34">在西语里却像一种疾病。</text>
+      <text x="306" y="428" font-size="10" fill="#4a6a4a">→ 打开一个新线程</text>
+
+      <!-- photo -->
+      <rect x="800" y="286" width="180" height="140" rx="6" fill="#c9c2b6"/>
+      <text x="890" y="360" font-size="10.5" fill="#5c5340" text-anchor="middle">照片</text>
+      <text x="890" y="446" font-size="10.5" fill="#6b655c" text-anchor="middle">思乡症发作了</text>
+
+      <g font-size="10" fill="#1f3a5f">
+        <circle cx="386" cy="146" r="9" fill="#1f3a5f"/><text x="386" y="150" fill="#fff" text-anchor="middle">1</text>
+        <circle cx="560" cy="130" r="9" fill="#1f3a5f"/><text x="560" y="134" fill="#fff" text-anchor="middle">2</text>
+        <circle cx="536" cy="336" r="9" fill="#1f3a5f"/><text x="536" y="340" fill="#fff" text-anchor="middle">3</text>
+        <circle cx="980" cy="296" r="9" fill="#1f3a5f"/><text x="980" y="300" fill="#fff" text-anchor="middle">4</text>
+      </g>
+    </svg>
+    <figcaption>图 4 · Exploration 导向。不是任务列表，而是“被什么勾住了”：一个问题、一本书、一张专辑、一段随想。 <span class="tag t-src">原文布局</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 560" role="img" aria-label="Reflection 导向布局">
+      <rect width="1080" height="560" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 5 · GRID / REFLECTION</text>
+
+      <rect x="26" y="44" width="46" height="480" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <g fill="#c9c2b6"><circle cx="49" cy="76" r="5"/><circle cx="49" cy="108" r="5"/></g>
+
+      <text x="96" y="82" font-size="26" fill="#1c1b19" font-weight="600">Ceaser</text>
+      <text x="96" y="108" font-size="13" fill="#6b655c">Cogito, ergo sum</text>
+
+      <rect x="96" y="132" width="330" height="170" rx="10" fill="#dff0d8" stroke="#c9e2c2"/>
+      <text x="116" y="160" font-size="10.5" fill="#2f5a2f" letter-spacing="1.5">这个月的思维方式报告</text>
+      <text x="116" y="196" font-size="11" fill="#3f3a34">翻看过往</text>
+      <text x="116" y="232" font-size="24" fill="#7a2a2a" font-weight="600">NOVEMBER</text>
+      <text x="116" y="264" font-size="10" fill="#4a6a4a">3 个问题闭合 · 2 个新兴趣 · 1 次转向</text>
+
+      <rect x="446" y="132" width="240" height="170" rx="10" fill="#d3b6b0"/>
+      <text x="566" y="222" font-size="11" fill="#5c4a44" text-anchor="middle">本月情绪曲线</text>
+
+      <!-- painting card -->
+      <rect x="96" y="322" width="280" height="190" rx="10" fill="#7a8f6a" stroke="#6a7f5a"/>
+      <text x="116" y="356" font-size="11" fill="#fff">相比于六个月前，</text>
+      <text x="116" y="382" font-size="11" fill="#fff">你对抽象画作有什么</text>
+      <text x="116" y="408" font-size="11" fill="#fff">新看法？</text>
+      <rect x="116" y="446" width="90" height="24" rx="5" fill="#faf8f5"/>
+      <text x="161" y="462" font-size="9.5" fill="#3f3a34" text-anchor="middle">回答这一问</text>
+
+      <!-- open questions -->
+      <rect x="400" y="322" width="280" height="190" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <text x="420" y="350" font-size="10.5" fill="#8a847b" letter-spacing="1.5">仍然开放的问题</text>
+      <text x="420" y="380" font-size="11" fill="#3f3a34">· 为什么数学证明让人安心？</text>
+      <text x="420" y="404" font-size="11" fill="#3f3a34">· 语言如何塑造记忆？</text>
+      <text x="420" y="428" font-size="11" fill="#3f3a34">· 我是否在回避某类问题？</text>
+      <text x="420" y="462" font-size="10" fill="#8a847b">从 7 个线程里聚合，不是全部</text>
+
+      <!-- media card -->
+      <rect x="706" y="322" width="274" height="190" rx="10" fill="#2f3a4a" stroke="#243040"/>
+      <text x="726" y="352" font-size="9" fill="#b9c8d8" letter-spacing="1.5">VELVET THOUGHTS</text>
+      <text x="726" y="378" font-size="12" fill="#fff" font-weight="600">伊莲·古的思维模式</text>
+      <text x="726" y="402" font-size="9.5" fill="#c9d4e0">一本关于思维模式和实用指南的书</text>
+      <text x="726" y="424" font-size="9" fill="#9fb0c2">22 岁 · 自由式滑雪 · 六枚奥运奖牌</text>
+      <rect x="726" y="446" width="90" height="22" rx="5" fill="#f2eee8"/>
+      <text x="771" y="461" font-size="9" fill="#3f3a34" text-anchor="middle">加入线程</text>
+
+      <g font-size="10" fill="#1f3a5f">
+        <circle cx="410" cy="142" r="9" fill="#1f3a5f"/><text x="410" y="146" fill="#fff" text-anchor="middle">1</text>
+        <circle cx="376" cy="332" r="9" fill="#1f3a5f"/><text x="376" y="336" fill="#fff" text-anchor="middle">2</text>
+        <circle cx="680" cy="332" r="9" fill="#1f3a5f"/><text x="680" y="336" fill="#fff" text-anchor="middle">3</text>
+      </g>
+    </svg>
+    <figcaption>图 5 · Reflection 导向。不是统计面板，而是“三个月前的你与现在的你”的对照。 <span class="tag t-src">原文布局</span></figcaption>
+  </figure>
+
+  <div class="callout">
+    <p><strong>Grid 的组块规则：</strong>同一套 bento 网格，三种导向只改权重与默认模块，不改组件本身。模块按 Learner State 调优先级：目标临近 → Goal 卡占大块；探索活跃 → 问题与媒体占大块；反思周期到 → 报告与开放问题占大块。 <span class="tag t-src">原文</span></p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="canvas">
+  <h2><span class="num">03</span>Canvas：让认知发展可见</h2>
+  <p class="lede">Canvas 不是知识图谱，也不是 Wandering 里的画布。它呈现五个维度：学习轨迹、知识联系、兴趣演化、开放问题、认知变化。</p>
+
+  <figure>
+    <svg viewBox="0 0 1080 620" role="img" aria-label="Canvas 轨迹布局">
+      <rect width="1080" height="620" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 6 · CANVAS / TRAJECTORY</text>
+
+      <!-- filter bar -->
+      <rect x="26" y="44" width="1028" height="40" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="44" y="69" font-size="10.5" fill="#6b655c">时间：近 6 个月 ▾</text>
+      <text x="210" y="69" font-size="10.5" fill="#6b655c">主题：全部 ▾</text>
+      <text x="340" y="69" font-size="10.5" fill="#6b655c">只看开放问题 ☐</text>
+      <text x="500" y="69" font-size="10.5" fill="#6b655c">层级：主题 ▾</text>
+      <text x="940" y="69" font-size="10.5" fill="#8a847b">只显示有意义的联系</text>
+
+      <!-- timeline -->
+      <rect x="26" y="100" width="90" height="380" rx="8" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="42" y="124" font-size="9" fill="#8a847b">JUL</text>
+      <text x="42" y="164" font-size="9" fill="#8a847b">AUG</text>
+      <text x="42" y="204" font-size="9" fill="#8a847b">SEP</text>
+      <text x="42" y="244" font-size="9" fill="#8a847b">OCT</text>
+      <text x="42" y="284" font-size="9" fill="#8a847b">NOV</text>
+      <text x="42" y="324" font-size="9" fill="#8a847b">DEC</text>
+      <line x1="84" y1="116" x2="84" y2="460" stroke="#e6e1d8"/>
+
+      <!-- trajectory ribbon -->
+      <path d="M136 400 C 220 380, 250 300, 330 300 S 460 340, 520 280 S 630 200, 720 220 S 820 280, 900 220"
+            fill="none" stroke="#8aa9c9" stroke-width="10" opacity="0.35"/>
+      <path d="M136 400 C 220 380, 250 300, 330 300 S 460 340, 520 280 S 630 200, 720 220 S 820 280, 900 220"
+            fill="none" stroke="#4f6d8c" stroke-width="2"/>
+
+      <!-- nodes -->
+      <g>
+        <circle cx="180" cy="382" r="9" fill="#fff" stroke="#4f6d8c" stroke-width="2"/>
+        <text x="180" y="412" font-size="10" fill="#3f3a34" text-anchor="middle">线性代数</text>
+        <circle cx="330" cy="300" r="11" fill="#fff" stroke="#4f6d8c" stroke-width="2"/>
+        <text x="330" y="330" font-size="10" fill="#3f3a34" text-anchor="middle">特征向量</text>
+        <circle cx="520" cy="280" r="13" fill="#fff" stroke="#2f6f63" stroke-width="2"/>
+        <text x="520" y="310" font-size="10" fill="#3f3a34" text-anchor="middle">PCA 的几何直觉</text>
+        <circle cx="720" cy="220" r="9" fill="#fff" stroke="#4f6d8c" stroke-width="2"/>
+        <text x="720" y="250" font-size="10" fill="#3f3a34" text-anchor="middle">西班牙语</text>
+        <circle cx="900" cy="220" r="9" fill="#fff" stroke="#4f6d8c" stroke-width="2"/>
+        <text x="900" y="250" font-size="10" fill="#3f3a34" text-anchor="middle">咖啡馆点单</text>
+      </g>
+
+      <!-- connections -->
+      <g stroke="#c9b79a" stroke-width="1.2" stroke-dasharray="4 3">
+        <path d="M330 300 C 380 250, 430 240, 500 270"/>
+        <path d="M520 280 C 600 250, 660 240, 710 230"/>
+        <path d="M720 220 C 800 200, 850 210, 890 218"/>
+      </g>
+      <text x="392" y="238" font-size="9.5" fill="#8a6a2f">“同一件事的两种语言”</text>
+
+      <!-- open questions -->
+      <rect x="830" y="310" width="224" height="170" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <text x="848" y="336" font-size="10.5" fill="#8a847b" letter-spacing="1.5">开放问题</text>
+      <text x="848" y="364" font-size="10.5" fill="#3f3a34">· 为什么证明让人安心？</text>
+      <text x="848" y="388" font-size="10.5" fill="#3f3a34">· 语言如何塑造记忆？</text>
+      <text x="848" y="412" font-size="10.5" fill="#3f3a34">· 我在回避什么？</text>
+      <text x="848" y="450" font-size="9.5" fill="#8a847b">点击回到产生它的线程</text>
+
+      <!-- development -->
+      <rect x="136" y="486" width="440" height="108" rx="10" fill="#f7f4ef" stroke="#e6e1d8"/>
+      <text x="154" y="510" font-size="10.5" fill="#8a847b" letter-spacing="1.5">认知变化</text>
+      <text x="154" y="536" font-size="10.5" fill="#3f3a34">三个月前：把 PCA 当成“降维公式”</text>
+      <text x="154" y="558" font-size="10.5" fill="#3f3a34">现在：能说出“方差独立的方向”</text>
+      <text x="154" y="580" font-size="9.5" fill="#8a847b">对比来自两次解释的原文，不是系统自评</text>
+
+      <rect x="596" y="486" width="458" height="108" rx="10" fill="#eef3f0" stroke="#cfe4d9"/>
+      <text x="614" y="510" font-size="10.5" fill="#245c46" letter-spacing="1.5">兴趣演化</text>
+      <path d="M614 548 C 660 548, 680 528, 720 528 S 780 548, 820 540" fill="none" stroke="#2f6f63" stroke-width="2"/>
+      <text x="840" y="546" font-size="10" fill="#3f3a34">数学 → 语言</text>
+      <text x="614" y="576" font-size="9.5" fill="#4a5a50">两条线在“结构”处相交，不是随机推荐</text>
+
+      <g font-size="10" fill="#1f3a5f">
+        <circle cx="120" cy="392" r="9" fill="#1f3a5f"/><text x="120" y="396" fill="#fff" text-anchor="middle">1</text>
+        <circle cx="120" cy="270" r="9" fill="#1f3a5f"/><text x="120" y="274" fill="#fff" text-anchor="middle">2</text>
+        <circle cx="120" cy="470" r="9" fill="#1f3a5f"/><text x="120" y="474" fill="#fff" text-anchor="middle">3</text>
+        <circle cx="120" cy="540" r="9" fill="#1f3a5f"/><text x="120" y="544" fill="#fff" text-anchor="middle">4</text>
+        <circle cx="1044" cy="400" r="9" fill="#1f3a5f"/><text x="1044" y="404" fill="#fff" text-anchor="middle">5</text>
+      </g>
+    </svg>
+    <figcaption>图 6 · Canvas 主视图。时间轴在左，轨迹在中，开放问题在右，认知变化与兴趣演化在下。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 420" role="img" aria-label="Canvas 缩放层级">
+      <rect width="1080" height="420" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 7 · CANVAS ZOOM</text>
+
+      <g>
+        <rect x="40" y="60" width="220" height="230" rx="8" fill="#fff" stroke="#e6e1d8"/>
+        <text x="56" y="86" font-size="10.5" fill="#8a847b">L0 · 全貌</text>
+        <path d="M60 180 C 90 150, 110 200, 140 170 S 180 140, 220 190" fill="none" stroke="#4f6d8c" stroke-width="3"/>
+        <text x="56" y="236" font-size="10" fill="#6b655c">6 个月 · 12 个主题</text>
+        <text x="56" y="258" font-size="10" fill="#6b655c">只显示 5–7 条主线</text>
+        <text x="56" y="280" font-size="9.5" fill="#8a847b">避免“毛线球”</text>
+      </g>
+
+      <g>
+        <rect x="286" y="60" width="220" height="230" rx="8" fill="#fff" stroke="#e6e1d8"/>
+        <text x="302" y="86" font-size="10.5" fill="#8a847b">L1 · 阶段</text>
+        <rect x="302" y="110" width="80" height="40" rx="5" fill="#eef3f0"/>
+        <rect x="394" y="130" width="80" height="40" rx="5" fill="#f2eee8"/>
+        <rect x="330" y="190" width="120" height="40" rx="5" fill="#f7f4ef"/>
+        <text x="302" y="258" font-size="10" fill="#6b655c">一个阶段的主题与问题</text>
+        <text x="302" y="280" font-size="9.5" fill="#8a847b">可切换阶段</text>
+      </g>
+
+      <g>
+        <rect x="532" y="60" width="220" height="230" rx="8" fill="#fff" stroke="#e6e1d8"/>
+        <text x="548" y="86" font-size="10.5" fill="#8a847b">L2 · 主题</text>
+        <circle cx="642" cy="160" r="28" fill="#eef3f0" stroke="#2f6f63"/>
+        <text x="642" y="164" font-size="9" fill="#245c46" text-anchor="middle">主题</text>
+        <rect x="580" y="210" width="60" height="24" rx="4" fill="#f2eee8"/>
+        <rect x="650" y="210" width="60" height="24" rx="4" fill="#f2eee8"/>
+        <text x="548" y="258" font-size="10" fill="#6b655c">主题内的证据与工件</text>
+        <text x="548" y="280" font-size="9.5" fill="#8a847b">可打开到 Wandering</text>
+      </g>
+
+      <g>
+        <rect x="778" y="60" width="262" height="230" rx="8" fill="#fff" stroke="#e6e1d8"/>
+        <text x="794" y="86" font-size="10.5" fill="#8a847b">L3 · 证据</text>
+        <rect x="794" y="106" width="230" height="52" rx="6" fill="#f7f4ef"/>
+        <text x="808" y="128" font-size="9.5" fill="#3f3a34">“特征向量给出方差独立的方向”</text>
+        <text x="808" y="146" font-size="9" fill="#8a847b">2026-10-12 · 线程 #31 · 解释</text>
+        <rect x="794" y="170" width="230" height="52" rx="6" fill="#f7f4ef"/>
+        <text x="808" y="192" font-size="9.5" fill="#3f3a34">“在咖啡馆第一次点单成功”</text>
+        <text x="808" y="210" font-size="9" fill="#8a847b">2026-11-03 · 线程 #44 · 实践</text>
+        <text x="794" y="258" font-size="9.5" fill="#8a847b">只读：原文 + 当时的问题</text>
+      </g>
+
+      <g stroke="#b9b2a6" stroke-width="1.4" fill="none">
+        <path d="M260 175 h18"/><path d="M273 171 l5 4 -5 4"/>
+        <path d="M506 175 h18"/><path d="M519 171 l5 4 -5 4"/>
+        <path d="M752 175 h18"/><path d="M765 171 l5 4 -5 4"/>
+      </g>
+
+      <text x="40" y="330" font-size="10.5" fill="#6b655c">缩放规则：每层只回答一个问题；不把 L3 的证据直接画进 L0。</text>
+      <text x="40" y="352" font-size="10.5" fill="#6b655c">筛选与层级是同一件事：时间、主题、问题、是否包含“已闭合”。</text>
+    </svg>
+    <figcaption>图 7 · 四级缩放：全貌 → 阶段 → 主题 → 证据。层级不是装饰，是防止信息过载的硬约束。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+
+  <div class="callout warn">
+    <p><strong>反模式：</strong>把所有学习记录自动画成一张巨大知识图谱。Canvas 的价值在“看见变化”，不在“看见全部”。每条连线都要能回答“它改变了什么理解”。 <span class="tag t-src">原文</span></p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="onboarding">
+  <h2><span class="num">04</span>Wandering Onboarding：泡泡地图</h2>
+  <p class="lede">进入 Wandering 先看到一张可拖拽的组块地图：文件、聊天、线程、封面。双击组块进入详细界面；右侧常驻“切换视角的地方”。</p>
+
+  <figure>
+    <svg viewBox="0 0 1080 600" role="img" aria-label="Onboarding 色块方案">
+      <rect width="1080" height="600" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 8 · WANDERING ONBOARDING / COLOR BLOCKS</text>
+
+      <!-- rail -->
+      <rect x="26" y="48" width="46" height="480" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <g fill="#c9c2b6">
+        <circle cx="49" cy="80" r="5"/><circle cx="49" cy="112" r="5"/><circle cx="49" cy="144" r="5"/>
+        <circle cx="49" cy="176" r="5"/><circle cx="49" cy="208" r="5"/>
+      </g>
+      <circle cx="49" cy="500" r="9" fill="#e8c94a"/>
+      <text x="49" y="503" font-size="7" fill="#5c4a00" text-anchor="middle">CE</text>
+
+      <!-- blue -->
+      <rect x="96" y="64" width="420" height="110" rx="12" fill="#a9bde8"/>
+      <text x="116" y="96" font-size="10.5" fill="#2c3f66" letter-spacing="1.5">THREAD · 进行中</text>
+      <text x="116" y="124" font-size="15" fill="#1c1b19" font-weight="600">线性代数 · 特征向量</text>
+      <text x="116" y="146" font-size="10" fill="#3f4a66">3 个文档 · 1 个练习 · 昨天</text>
+
+      <!-- orange thread -->
+      <rect x="96" y="194" width="420" height="300" rx="12" fill="#e8a06a"/>
+      <text x="118" y="232" font-size="16" fill="#1c1b19" font-weight="600">Café español</text>
+      <text x="118" y="264" font-size="12" fill="#3f2a1a">17:30 – 18:20</text>
+      <text x="118" y="300" font-size="10.5" fill="#5c3a1e">西班牙语 · 场景线程</text>
+      <rect x="118" y="322" width="74" height="22" rx="11" fill="#faf8f5" opacity=".65"/>
+      <text x="155" y="337" font-size="9" fill="#5c3a1e" text-anchor="middle">8 分钟前</text>
+      <text x="118" y="372" font-size="10" fill="#5c3a1e">双击进入 →</text>
+
+      <!-- pink top -->
+      <rect x="536" y="64" width="264" height="110" rx="12" fill="#f2b8c6"/>
+      <text x="556" y="96" font-size="10.5" fill="#7a3a4a" letter-spacing="1.5">DOC</text>
+      <text x="556" y="122" font-size="12" fill="#1c1b19" font-weight="600">《百年孤独》笔记</text>
+      <text x="556" y="144" font-size="9.5" fill="#7a3a4a">12 条摘录</text>
+
+      <!-- green large -->
+      <rect x="536" y="194" width="264" height="230" rx="12" fill="#cfe9cf"/>
+      <text x="556" y="224" font-size="10.5" fill="#2f5a2f" letter-spacing="1.5">CHAT</text>
+      <text x="556" y="252" font-size="13" fill="#1c1b19" font-weight="600">“为什么证明</text>
+      <text x="556" y="274" font-size="13" fill="#1c1b19" font-weight="600">让人安心？”</text>
+      <text x="556" y="304" font-size="10" fill="#4a6a4a">6 轮 · 未闭合</text>
+      <rect x="556" y="322" width="80" height="22" rx="5" fill="#faf8f5" opacity=".7"/>
+      <text x="596" y="337" font-size="9" fill="#3f5a3f" text-anchor="middle">继续对话</text>
+
+      <!-- cyan -->
+      <rect x="536" y="444" width="264" height="90" rx="12" fill="#bde3e8"/>
+      <text x="556" y="474" font-size="10.5" fill="#2c5a60" letter-spacing="1.5">VOICE</text>
+      <text x="556" y="498" font-size="11" fill="#1c1b19">按住说话 · 18 秒</text>
+      <text x="556" y="518" font-size="9.5" fill="#3f6066">Fish Audio · MVP</text>
+
+      <!-- switch view -->
+      <text x="828" y="112" font-size="10" fill="#6b655c" text-anchor="middle">切换视角的地方</text>
+      <rect x="818" y="122" width="196" height="120" rx="12" fill="#d9d6d0"/>
+      <text x="916" y="160" font-size="11" fill="#3f3a34" text-anchor="middle">Grid</text>
+      <text x="916" y="184" font-size="11" fill="#3f3a34" text-anchor="middle">Canvas</text>
+      <text x="916" y="208" font-size="11" fill="#3f3a34" text-anchor="middle">Wandering</text>
+
+      <!-- tall pink -->
+      <rect x="818" y="258" width="196" height="276" rx="12" fill="#f2cee2"/>
+      <text x="838" y="288" font-size="10.5" fill="#7a3a5a" letter-spacing="1.5">未归类</text>
+      <text x="838" y="316" font-size="11" fill="#1c1b19">看到一半的纪录片</text>
+      <text x="838" y="340" font-size="11" fill="#1c1b19">希腊语字母表</text>
+      <text x="838" y="364" font-size="11" fill="#1c1b19">朋友推荐的书</text>
+      <text x="838" y="396" font-size="9.5" fill="#7a3a5a">拖进一个线程即可归档</text>
+
+      <!-- vertical input -->
+      <rect x="796" y="380" width="26" height="150" rx="13" fill="#3f3a34"/>
+      <text x="809" y="455" font-size="9" fill="#faf8f5" text-anchor="middle" transform="rotate(90 809 455)">在想些什么？</text>
+
+      <text x="96" y="566" font-size="10.5" fill="#6b655c">组块可随意拖拽，松手有果冻般的碰撞感；位置不落库，排序规则可学习。</text>
+
+      <g font-size="10" fill="#1f3a5f">
+        <circle cx="506" cy="74" r="9" fill="#1f3a5f"/><text x="506" y="78" fill="#fff" text-anchor="middle">1</text>
+        <circle cx="506" cy="204" r="9" fill="#1f3a5f"/><text x="506" y="208" fill="#fff" text-anchor="middle">2</text>
+        <circle cx="1014" cy="132" r="9" fill="#1f3a5f"/><text x="1014" y="136" fill="#fff" text-anchor="middle">3</text>
+        <circle cx="780" cy="390" r="9" fill="#1f3a5f"/><text x="780" y="394" fill="#fff" text-anchor="middle">4</text>
+      </g>
+    </svg>
+    <figcaption>图 8 · 色块方案。一个组块 = 一个线程 / 文件 / 聊天；大块是“最近在做的”，小块是“还没归类”。 <span class="tag t-src">原文布局</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 600" role="img" aria-label="Onboarding 插画方案">
+      <rect width="1080" height="600" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 9 · WANDERING ONBOARDING / ILLUSTRATION</text>
+
+      <rect x="96" y="64" width="420" height="110" rx="12" fill="#a9bde8"/>
+      <text x="116" y="96" font-size="10.5" fill="#2c3f66" letter-spacing="1.5">THREAD</text>
+      <text x="116" y="124" font-size="15" fill="#1c1b19" font-weight="600">线性代数 · 特征向量</text>
+
+      <rect x="96" y="194" width="420" height="300" rx="12" fill="#e8a06a"/>
+      <text x="118" y="232" font-size="16" fill="#1c1b19" font-weight="600">Café español</text>
+      <text x="118" y="264" font-size="12" fill="#3f2a1a">17:30 – 18:20</text>
+
+      <rect x="536" y="64" width="264" height="110" rx="12" fill="#f2b8c6"/>
+      <text x="556" y="96" font-size="10.5" fill="#7a3a4a" letter-spacing="1.5">DOC</text>
+      <text x="556" y="122" font-size="12" fill="#1c1b19" font-weight="600">《百年孤独》笔记</text>
+
+      <rect x="536" y="194" width="264" height="230" rx="12" fill="#f7f4ef" stroke="#dcd6cb"/>
+      <!-- illustrated cover -->
+      <rect x="548" y="206" width="240" height="150" rx="8" fill="#e8d5c2"/>
+      <path d="M548 320 C 590 280, 620 330, 660 300 S 730 330, 788 300 L788 356 L548 356 Z" fill="#b98b62"/>
+      <circle cx="742" cy="236" r="14" fill="#e8c9a8"/>
+      <rect x="560" y="330" width="120" height="26" rx="4" fill="#5a3a2a"/>
+      <text x="620" y="347" font-size="8" fill="#f2e6da" text-anchor="middle">CAFÉ · MADRID</text>
+      <text x="556" y="392" font-size="10" fill="#6b655c">封面插画 · Wax Pastel &amp; Gouache</text>
+      <text x="556" y="412" font-size="9.5" fill="#8a847b">不是知识插图，是场景气氛</text>
+
+      <rect x="818" y="122" width="196" height="120" rx="12" fill="#d9d6d0"/>
+      <text x="916" y="160" font-size="11" fill="#3f3a34" text-anchor="middle">Grid</text>
+      <text x="916" y="184" font-size="11" fill="#3f3a34" text-anchor="middle">Canvas</text>
+      <text x="916" y="208" font-size="11" fill="#3f3a34" text-anchor="middle">Wandering</text>
+
+      <rect x="818" y="258" width="196" height="276" rx="12" fill="#f2cee2"/>
+      <text x="838" y="288" font-size="10.5" fill="#7a3a5a">未归类</text>
+
+      <rect x="96" y="512" width="918" height="56" rx="8" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="114" y="536" font-size="10" fill="#6b655c">插画管线：一个话题 → 一张封面；风格固定为 Wax Pastel &amp; Gouache；</text>
+      <text x="114" y="556" font-size="10" fill="#6b655c">封面不承载知识内容，只建立“进入这个场景”的情绪。</text>
+    </svg>
+    <figcaption>图 9 · 插画方案。布局不变，只把“组块”换成有场景感的封面；需要独立生成管线。 <span class="tag t-src">原文</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 360" role="img" aria-label="线程组块解剖">
+      <rect width="1080" height="360" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 10 · THREAD BLOCK ANATOMY</text>
+
+      <rect x="60" y="64" width="420" height="260" rx="14" fill="#e8a06a"/>
+      <rect x="60" y="64" width="420" height="86" rx="14" fill="#d98a52"/>
+      <text x="82" y="106" font-size="18" fill="#1c1b19" font-weight="600">Café español</text>
+      <text x="82" y="132" font-size="11" fill="#3f2a1a">17:30 – 18:20 · 昨天</text>
+
+      <rect x="82" y="170" width="376" height="64" rx="8" fill="#faf8f5" opacity=".72"/>
+      <text x="98" y="194" font-size="10.5" fill="#5c3a1e">今天的目标</text>
+      <text x="98" y="216" font-size="11" fill="#1c1b19">点单、改单、结账三个回合</text>
+
+      <rect x="82" y="250" width="70" height="22" rx="11" fill="#faf8f5" opacity=".7"/>
+      <text x="117" y="265" font-size="9" fill="#5c3a1e" text-anchor="middle">进行中</text>
+      <rect x="160" y="250" width="70" height="22" rx="11" fill="#faf8f5" opacity=".7"/>
+      <text x="195" y="265" font-size="9" fill="#5c3a1e" text-anchor="middle">8 分钟</text>
+      <rect x="238" y="250" width="70" height="22" rx="11" fill="#faf8f5" opacity=".7"/>
+      <text x="273" y="265" font-size="9" fill="#5c3a1e" text-anchor="middle">3 个工件</text>
+
+      <!-- callouts -->
+      <g stroke="#1f3a5f" stroke-width="1" fill="none">
+        <path d="M480 84 h10"/><path d="M480 130 h10"/><path d="M480 200 h10"/><path d="M480 262 h10"/>
+      </g>
+      <g font-size="10.5" fill="#3f3a34">
+        <text x="524" y="88">1 标题 + 时间：这是哪一个线程</text>
+        <text x="524" y="134">2 当前目标：进去之后先做什么</text>
+        <text x="524" y="204">3 状态：进行中 / 暂停 / 待回访</text>
+        <text x="524" y="266">4 上下文摘要：3 个工件、多少分钟</text>
+        <text x="524" y="330">5 封面：色块或插画；只表达气氛，不表达知识点</text>
+      </g>
+      <g fill="#1f3a5f">
+        <circle cx="500" cy="84" r="9"/><text x="500" y="88" font-size="9" fill="#fff" text-anchor="middle">1</text>
+        <circle cx="500" cy="130" r="9"/><text x="500" y="134" font-size="9" fill="#fff" text-anchor="middle">2</text>
+        <circle cx="500" cy="200" r="9"/><text x="500" y="204" font-size="9" fill="#fff" text-anchor="middle">3</text>
+        <circle cx="500" cy="262" r="9"/><text x="500" y="266" font-size="9" fill="#fff" text-anchor="middle">4</text>
+        <circle cx="500" cy="330" r="9"/><text x="500" y="334" font-size="9" fill="#fff" text-anchor="middle">5</text>
+      </g>
+
+      <rect x="60" y="336" width="960" height="1" fill="#e6e1d8"/>
+    </svg>
+    <figcaption>图 10 · 一个线程组块必须回答五个问题。缺任何一个，双击进去都会迷路。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+</section>
+
+<!-- 5 -->
+<section id="detail">
+  <h2><span class="num">05</span>Wandering Detail：连续工作区</h2>
+  <p class="lede">双击组块进入的详细界面，是标签页工作区 + 右侧 Global Agent。阅读、练习、对话、外化都在同一个上下文里切换，而不是切换应用。</p>
+
+  <figure>
+    <svg viewBox="0 0 1080 620" role="img" aria-label="Wandering 详细界面">
+      <rect width="1080" height="620" fill="#faf8f5"/>
+      <text x="26" y="24" font-size="11" fill="#8a847b" letter-spacing="2">FIG 11 · WANDERING DETAIL / READING</text>
+
+      <!-- tabs -->
+      <rect x="66" y="38" width="974" height="36" rx="6" fill="#fff" stroke="#e6e1d8"/>
+      <text x="84" y="61" font-size="9.5" fill="#55514b">2026-11-23</text>
+      <text x="172" y="61" font-size="9.5" fill="#55514b">2026-11-21</text>
+      <text x="260" y="61" font-size="9.5" fill="#55514b">Ream 论文</text>
+      <text x="348" y="61" font-size="9.5" fill="#55514b">开发计划</text>
+      <text x="430" y="61" font-size="9.5" fill="#55514b">上线 BP</text>
+      <text x="500" y="61" font-size="9.5" fill="#8a847b">＋</text>
+
+      <!-- rail -->
+      <rect x="20" y="38" width="38" height="540" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <g fill="#c9c2b6">
+        <circle cx="39" cy="70" r="4"/><circle cx="39" cy="98" r="4"/><circle cx="39" cy="126" r="4"/>
+        <circle cx="39" cy="154" r="4"/><circle cx="39" cy="182" r="4"/><circle cx="39" cy="210" r="4"/>
+        <circle cx="39" cy="238" r="4"/>
+      </g>
+
+      <!-- main reader -->
+      <rect x="66" y="90" width="690" height="488" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="92" y="122" font-size="17" fill="#1c1b19" font-weight="600">Ream: Unfolding Mutual Awareness</text>
+      <text x="92" y="144" font-size="9.5" fill="#6b655c">in Human-Agent Workspaces · arXiv 2610.09497</text>
+      <line x1="92" y1="156" x2="730" y2="156" stroke="#e6e1d8"/>
+
+      <!-- page mock -->
+      <rect x="92" y="174" width="300" height="300" rx="4" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="106" y="198" font-size="9" fill="#3f3a34">ABSTRACT</text>
+      <g fill="#dcd6cb">
+        <rect x="106" y="208" width="270" height="3"/><rect x="106" y="218" width="270" height="3"/>
+        <rect x="106" y="228" width="250" height="3"/><rect x="106" y="238" width="270" height="3"/>
+        <rect x="106" y="248" width="220" height="3"/><rect x="106" y="266" width="270" height="3"/>
+        <rect x="106" y="276" width="260" height="3"/><rect x="106" y="286" width="230" height="3"/>
+        <rect x="106" y="304" width="270" height="3"/><rect x="106" y="314" width="250" height="3"/>
+      </g>
+      <rect x="106" y="334" width="270" height="110" rx="3" fill="#f2eee8"/>
+      <text x="241" y="392" font-size="9" fill="#8a847b" text-anchor="middle">Figure 1 · workspace screenshot</text>
+
+      <rect x="404" y="174" width="326" height="300" rx="4" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <g fill="#dcd6cb">
+        <rect x="418" y="190" width="298" height="3"/><rect x="418" y="200" width="298" height="3"/>
+        <rect x="418" y="210" width="270" height="3"/><rect x="418" y="228" width="298" height="3"/>
+        <rect x="418" y="238" width="290" height="3"/><rect x="418" y="248" width="240" height="3"/>
+        <rect x="418" y="268" width="298" height="3"/><rect x="418" y="278" width="280" height="3"/>
+        <rect x="418" y="288" width="250" height="3"/><rect x="418" y="308" width="298" height="3"/>
+        <rect x="418" y="318" width="260" height="3"/>
+      </g>
+
+      <!-- contextual card -->
+      <rect x="92" y="508" width="250" height="56" rx="8" fill="#fff" stroke="#b4653f"/>
+      <text x="106" y="530" font-size="9.5" fill="#b4653f" letter-spacing="1.5">CONTEXTUAL CARD</text>
+      <text x="106" y="550" font-size="10" fill="#3f3a34">围绕这项工作安排五篇论文</text>
+
+      <!-- agent panel -->
+      <rect x="774" y="38" width="276" height="540" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <text x="792" y="66" font-size="11" fill="#1c1b19" font-weight="600">Global Agent</text>
+      <text x="1030" y="66" font-size="11" fill="#8a847b" text-anchor="end">⋯</text>
+      <text x="792" y="94" font-size="12" fill="#1c1b19">我们接下来从哪里开始？</text>
+
+      <g>
+        <rect x="790" y="110" width="118" height="74" rx="7" fill="#fcfbf9" stroke="#e6e1d8"/>
+        <rect x="930" y="110" width="118" height="74" rx="7" fill="#fcfbf9" stroke="#e6e1d8"/>
+        <rect x="790" y="194" width="118" height="74" rx="7" fill="#fcfbf9" stroke="#e6e1d8"/>
+        <rect x="930" y="194" width="118" height="74" rx="7" fill="#fcfbf9" stroke="#e6e1d8"/>
+        <text x="802" y="136" font-size="9" fill="#3f3a34">安排五篇论文</text>
+        <text x="802" y="152" font-size="9" fill="#3f3a34">的阅读路线</text>
+        <text x="942" y="136" font-size="9" fill="#3f3a34">作者之后</text>
+        <text x="942" y="152" font-size="9" fill="#3f3a34">研究什么</text>
+        <text x="802" y="220" font-size="9" fill="#3f3a34">用图表对比</text>
+        <text x="802" y="236" font-size="9" fill="#3f3a34">结果与基线</text>
+        <text x="942" y="220" font-size="9" fill="#3f3a34">哪些研究</text>
+        <text x="942" y="236" font-size="9" fill="#3f3a34">验证或质疑</text>
+      </g>
+
+      <text x="792" y="300" font-size="9" fill="#8a847b" letter-spacing="1.5">继续最近的对话</text>
+      <rect x="790" y="310" width="248" height="40" rx="7" fill="#f7f4ef"/>
+      <text x="802" y="328" font-size="9.5" fill="#3f3a34">论文 500 字概述</text>
+      <text x="802" y="342" font-size="8.5" fill="#8a847b">1 天前</text>
+
+      <rect x="790" y="420" width="248" height="84" rx="8" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="802" y="442" font-size="9" fill="#8a847b">询问关于这篇论文的问题，</text>
+      <text x="802" y="458" font-size="9" fill="#8a847b">或选中文字引用…</text>
+      <text x="802" y="480" font-size="9" fill="#1f3a5f">输入“@”加入其他论文</text>
+
+      <rect x="790" y="514" width="248" height="34" rx="17" fill="#1f3a5f"/>
+      <text x="806" y="536" font-size="9.5" fill="#fff">附件</text>
+      <text x="866" y="536" font-size="9.5" fill="#fff">Rym ▾</text>
+      <circle cx="1008" cy="531" r="11" fill="#a6462f"/>
+      <text x="1008" y="535" font-size="8" fill="#fff" text-anchor="middle">●</text>
+
+      <g font-size="10" fill="#1f3a5f">
+        <circle cx="756" cy="54" r="9" fill="#1f3a5f"/><text x="756" y="58" fill="#fff" text-anchor="middle">1</text>
+        <circle cx="756" cy="120" r="9" fill="#1f3a5f"/><text x="756" y="124" fill="#fff" text-anchor="middle">2</text>
+        <circle cx="756" cy="520" r="9" fill="#1f3a5f"/><text x="756" y="524" fill="#fff" text-anchor="middle">3</text>
+        <circle cx="764" cy="430" r="9" fill="#1f3a5f"/><text x="764" y="434" fill="#fff" text-anchor="middle">4</text>
+      </g>
+    </svg>
+    <figcaption>图 11 · Detail 阅读态：顶部标签页、左侧工具轨、中间阅读区、底部上下文卡、右侧 Global Agent。 <span class="tag t-src">原文草图</span> <span class="tag t-new">重绘</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 560" role="img" aria-label="练习态布局">
+      <rect width="1080" height="560" fill="#faf8f5"/>
+      <text x="26" y="24" font-size="11" fill="#8a847b" letter-spacing="2">FIG 12 · WANDERING DETAIL / PRACTICE</text>
+
+      <!-- main problem -->
+      <rect x="60" y="50" width="700" height="480" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <text x="84" y="82" font-size="10" fill="#8a847b" letter-spacing="1.5">PRACTICE · 独立验收</text>
+      <text x="84" y="112" font-size="16" fill="#1c1b19" font-weight="600">温度降得多快？</text>
+      <text x="84" y="138" font-size="11" fill="#55514b">一杯 90°C 的水放在 20°C 房间里，第 10 分钟降到 55°C。</text>
+      <text x="84" y="160" font-size="11" fill="#55514b">求冷却常数 k 的近似值。</text>
+
+      <rect x="84" y="186" width="380" height="44" rx="6" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="98" y="214" font-size="11" fill="#3f3a34">A. k ≈ 0.05</text>
+      <rect x="84" y="240" width="380" height="44" rx="6" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="98" y="268" font-size="11" fill="#3f3a34">B. k ≈ 0.12</text>
+      <rect x="84" y="294" width="380" height="44" rx="6" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="98" y="322" font-size="11" fill="#3f3a34">C. k ≈ 0.35</text>
+
+      <rect x="84" y="366" width="560" height="80" rx="8" fill="#f7f4ef"/>
+      <text x="98" y="392" font-size="10" fill="#8a847b">你的推理（先写，再看反馈）</text>
+      <text x="98" y="416" font-size="10" fill="#3f3a34">先取对数，把指数式变成直线……</text>
+
+      <rect x="84" y="470" width="110" height="34" rx="6" fill="#1f3a5f"/>
+      <text x="139" y="492" font-size="10.5" fill="#fff" text-anchor="middle">提交</text>
+      <text x="214" y="492" font-size="10" fill="#8a847b">提交后揭示解答与下一步</text>
+
+      <!-- right agent -->
+      <rect x="784" y="50" width="266" height="480" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <text x="802" y="78" font-size="11" fill="#1c1b19" font-weight="600">Global Agent</text>
+      <rect x="802" y="96" width="230" height="70" rx="8" fill="#eef3f0" stroke="#cfe4d9"/>
+      <text x="816" y="120" font-size="10" fill="#245c46">我在等你想</text>
+      <text x="816" y="140" font-size="9.5" fill="#4a5a50">当前不会提示；需要时说“给我一个提示”</text>
+
+      <text x="802" y="196" font-size="9.5" fill="#8a847b">提示阶梯</text>
+      <rect x="802" y="206" width="230" height="26" rx="5" fill="#f7f4ef"/>
+      <text x="816" y="224" font-size="9.5" fill="#3f3a34">1 只指方向（不用公式）</text>
+      <rect x="802" y="238" width="230" height="26" rx="5" fill="#f7f4ef"/>
+      <text x="816" y="256" font-size="9.5" fill="#3f3a34">2 给第一步</text>
+      <rect x="802" y="270" width="230" height="26" rx="5" fill="#f7f4ef"/>
+      <text x="816" y="288" font-size="9.5" fill="#3f3a34">3 分步示例（不代做）</text>
+
+      <text x="802" y="330" font-size="9.5" fill="#8a847b">本题约束</text>
+      <text x="802" y="352" font-size="9.5" fill="#3f3a34">· 不直接说答案</text>
+      <text x="802" y="372" font-size="9.5" fill="#3f3a34">· 提交前不给解答</text>
+      <text x="802" y="392" font-size="9.5" fill="#3f3a34">· 可随时“让我想”</text>
+
+      <rect x="802" y="424" width="230" height="80" rx="8" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="816" y="446" font-size="9" fill="#8a847b">节奏</text>
+      <rect x="816" y="460" width="200" height="6" rx="3" fill="#e6e1d8"/>
+      <circle cx="900" cy="463" r="6" fill="#2f6f63"/>
+      <text x="816" y="492" font-size="8.5" fill="#6b655c">已等待 32 秒 · 预算 45 秒</text>
+
+      <g font-size="10" fill="#1f3a5f">
+        <circle cx="740" cy="64" r="9" fill="#1f3a5f"/><text x="740" y="68" fill="#fff" text-anchor="middle">1</text>
+        <circle cx="740" cy="110" r="9" fill="#1f3a5f"/><text x="740" y="114" fill="#fff" text-anchor="middle">2</text>
+        <circle cx="740" cy="220" r="9" fill="#1f3a5f"/><text x="740" y="224" fill="#fff" text-anchor="middle">3</text>
+      </g>
+    </svg>
+    <figcaption>图 12 · 练习态。主区是题，右侧是“等待中的 Agent”；提示阶梯显式，答案闸门不可绕过。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 540" role="img" aria-label="外化态布局">
+      <rect width="1080" height="540" fill="#faf8f5"/>
+      <text x="26" y="24" font-size="11" fill="#8a847b" letter-spacing="2">FIG 13 · WANDERING DETAIL / EXTERNALIZATION</text>
+
+      <!-- canvas -->
+      <rect x="60" y="50" width="720" height="460" rx="10" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="82" y="80" font-size="10" fill="#8a847b" letter-spacing="1.5">CONTEXTUAL CANVAS</text>
+
+      <rect x="90" y="100" width="210" height="120" rx="8" fill="#fff" stroke="#2f6f63"/>
+      <text x="106" y="126" font-size="10" fill="#245c46">概念</text>
+      <text x="106" y="150" font-size="11" fill="#1c1b19">冷却是一个</text>
+      <text x="106" y="168" font-size="11" fill="#1c1b19">指数衰减过程</text>
+
+      <rect x="330" y="100" width="200" height="120" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="346" y="126" font-size="10" fill="#8a847b">公式</text>
+      <text x="346" y="154" font-size="12" fill="#2f6f63">T(t)=T_env+</text>
+      <text x="346" y="174" font-size="12" fill="#2f6f63">(T0−T_env)e^(−kt)</text>
+
+      <rect x="560" y="100" width="190" height="120" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="576" y="126" font-size="10" fill="#8a847b">曲线</text>
+      <path d="M580 190 C 610 150, 640 200, 670 168 S 720 150, 736 176" fill="none" stroke="#2f6f63" stroke-width="2"/>
+
+      <rect x="90" y="250" width="300" height="120" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="106" y="276" font-size="10" fill="#8a847b">我的话</text>
+      <text x="106" y="300" font-size="11" fill="#1c1b19">“温度差越大，</text>
+      <text x="106" y="318" font-size="11" fill="#1c1b19">掉得越快”</text>
+      <text x="106" y="344" font-size="9" fill="#8a847b">来自线程 #31 · 10-12</text>
+
+      <rect x="420" y="250" width="330" height="120" rx="8" fill="#fff" stroke="#e6e1d8" stroke-dasharray="5 4"/>
+      <text x="436" y="276" font-size="10" fill="#b4653f">Agent 提议</text>
+      <text x="436" y="300" font-size="11" fill="#1c1b19">把“概念”和“公式”</text>
+      <text x="436" y="318" font-size="11" fill="#1c1b19">放到一起，形成一个推导</text>
+      <rect x="436" y="332" width="60" height="24" rx="5" fill="#1f3a5f"/>
+      <text x="466" y="349" font-size="9" fill="#fff" text-anchor="middle">接受</text>
+      <rect x="504" y="332" width="60" height="24" rx="5" fill="#e6e1d8"/>
+      <text x="534" y="349" font-size="9" fill="#3f3a34" text-anchor="middle">拒绝</text>
+
+      <!-- arrows -->
+      <g stroke="#c9b79a" stroke-width="1.4" fill="none">
+        <path d="M300 160 h24"/><path d="M319 156 l5 4 -5 4"/>
+        <path d="M530 160 h24"/><path d="M549 156 l5 4 -5 4"/>
+        <path d="M240 220 v24"/><path d="M236 239 l4 5 4 -5"/>
+        <path d="M420 200 v44"/><path d="M416 239 l4 5 4 -5"/>
+      </g>
+
+      <!-- artifact bar -->
+      <rect x="90" y="404" width="660" height="80" rx="8" fill="#f7f4ef"/>
+      <text x="106" y="430" font-size="10" fill="#6b655c">保存为工件</text>
+      <text x="106" y="452" font-size="10" fill="#3f3a34">标题：冷却模型的三层表征</text>
+      <rect x="590" y="432" width="70" height="26" rx="5" fill="#1f3a5f"/>
+      <text x="625" y="449" font-size="9" fill="#fff" text-anchor="middle">保存</text>
+      <rect x="668" y="432" width="70" height="26" rx="5" fill="#e6e1d8"/>
+      <text x="703" y="449" font-size="9" fill="#3f3a34" text-anchor="middle">丢弃</text>
+
+      <!-- right panel -->
+      <rect x="800" y="50" width="250" height="460" rx="10" fill="#fff" stroke="#e6e1d8"/>
+      <text x="818" y="78" font-size="11" fill="#1c1b19" font-weight="600">Global Agent</text>
+      <text x="818" y="104" font-size="9.5" fill="#6b655c">外化不是重写，是把你的话</text>
+      <text x="818" y="120" font-size="9.5" fill="#6b655c">整理成可引用的结构。</text>
+      <rect x="818" y="138" width="214" height="60" rx="7" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="832" y="160" font-size="9" fill="#3f3a34">我只会移动、连接、标注；</text>
+      <text x="832" y="176" font-size="9" fill="#3f3a34">不会改你的原句。</text>
+      <text x="818" y="228" font-size="9" fill="#8a847b">已保存的工件</text>
+      <rect x="818" y="238" width="214" height="30" rx="5" fill="#f7f4ef"/>
+      <text x="832" y="257" font-size="9" fill="#3f3a34">冷却模型 · 3 个区域</text>
+      <rect x="818" y="276" width="214" height="30" rx="5" fill="#f7f4ef"/>
+      <text x="832" y="295" font-size="9" fill="#3f3a34">PCA 几何直觉 · 5 个区域</text>
+
+      <g font-size="10" fill="#1f3a5f">
+        <circle cx="770" cy="64" r="9" fill="#1f3a5f"/><text x="770" y="68" fill="#fff" text-anchor="middle">1</text>
+        <circle cx="770" cy="300" r="9" fill="#1f3a5f"/><text x="770" y="304" fill="#fff" text-anchor="middle">2</text>
+      </g>
+    </svg>
+    <figcaption>图 13 · 外化态。Wandering 里的“画布”是可选的局部工作区，不是 Canvas View。 <span class="tag t-fix">修正</span> <span class="tag t-new">提案</span></figcaption>
+  </figure>
+</section>
+
+<!-- 6 -->
+<section id="compose">
+  <h2><span class="num">06</span>Agent 构图：它能摆出哪几种布局</h2>
+  <p class="lede">Agent 不自由排版，只能在有限构图里选槽位。这样几何由系统保证，Agent 专注“什么关系”。</p>
+
+  <figure>
+    <svg viewBox="0 0 1080 480" role="img" aria-label="五种 Agent 构图">
+      <rect width="1080" height="480" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 14 · AGENT COMPOSITIONS</text>
+
+      <!-- 1 column -->
+      <rect x="40" y="56" width="190" height="220" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="56" y="82" font-size="9.5" fill="#8a847b">01 · COLUMN</text>
+      <rect x="56" y="94" width="158" height="50" rx="4" fill="#f2eee8"/>
+      <rect x="56" y="152" width="158" height="50" rx="4" fill="#f2eee8"/>
+      <rect x="56" y="210" width="158" height="50" rx="4" fill="#f2eee8"/>
+      <text x="40" y="306" font-size="11" fill="#1c1b19" font-weight="600">Linear</text>
+      <text x="40" y="326" font-size="9.5" fill="#6b655c">推导 / 步骤 / 对话</text>
+      <text x="40" y="346" font-size="9" fill="#8a847b">一次一件事</text>
+
+      <!-- 2 split -->
+      <rect x="256" y="56" width="190" height="220" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="272" y="82" font-size="9.5" fill="#8a847b">02 · SPLIT</text>
+      <rect x="272" y="94" width="72" height="166" rx="4" fill="#f2eee8"/>
+      <rect x="352" y="94" width="72" height="166" rx="4" fill="#f2eee8"/>
+      <line x1="348" y1="94" x2="348" y2="260" stroke="#dcd6cb" stroke-dasharray="3 3"/>
+      <text x="256" y="306" font-size="11" fill="#1c1b19" font-weight="600">Comparative</text>
+      <text x="256" y="326" font-size="9.5" fill="#6b655c">对比两种解法 / 两篇论文</text>
+      <text x="256" y="346" font-size="9" fill="#8a847b">并置产生辨别</text>
+
+      <!-- 3 focus+margin -->
+      <rect x="472" y="56" width="190" height="220" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="488" y="82" font-size="9.5" fill="#8a847b">03 · FOCUS + MARGIN</text>
+      <rect x="488" y="94" width="108" height="166" rx="4" fill="#eef3f0" stroke="#cfe4d9"/>
+      <rect x="604" y="94" width="46" height="78" rx="4" fill="#f2eee8"/>
+      <rect x="604" y="180" width="46" height="80" rx="4" fill="#f2eee8"/>
+      <text x="472" y="306" font-size="11" fill="#1c1b19" font-weight="600">Focus + margin</text>
+      <text x="472" y="326" font-size="9.5" fill="#6b655c">主解释 + 侧注 / 术语</text>
+      <text x="472" y="346" font-size="9" fill="#8a847b">默认阅读态</text>
+
+      <!-- 4 board -->
+      <rect x="688" y="56" width="190" height="220" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="704" y="82" font-size="9.5" fill="#8a847b">04 · BOARD</text>
+      <rect x="704" y="94" width="70" height="70" rx="4" fill="#f2eee8"/>
+      <rect x="782" y="94" width="70" height="70" rx="4" fill="#eef3f0"/>
+      <rect x="704" y="172" width="70" height="88" rx="4" fill="#f7f4ef"/>
+      <rect x="782" y="172" width="70" height="38" rx="4" fill="#f2eee8"/>
+      <rect x="782" y="218" width="70" height="42" rx="4" fill="#f2eee8"/>
+      <text x="688" y="306" font-size="11" fill="#1c1b19" font-weight="600">Board</text>
+      <text x="688" y="326" font-size="9.5" fill="#6b655c">概念图 / 多工件并列</text>
+      <text x="688" y="346" font-size="9" fill="#8a847b">外化态</text>
+
+      <!-- 5 overlay -->
+      <rect x="904" y="56" width="160" height="220" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="920" y="82" font-size="9.5" fill="#8a847b">05 · OVERLAY</text>
+      <rect x="920" y="94" width="128" height="166" rx="4" fill="#f2eee8"/>
+      <rect x="936" y="160" width="96" height="70" rx="6" fill="#fff" stroke="#b4653f"/>
+      <text x="946" y="180" font-size="8" fill="#b4653f">提议卡</text>
+      <text x="904" y="306" font-size="11" fill="#1c1b19" font-weight="600">Overlay</text>
+      <text x="904" y="326" font-size="9.5" fill="#6b655c">不打断当前任务的轻量层</text>
+      <text x="904" y="346" font-size="9" fill="#8a847b">介入 / 澄清</text>
+
+      <text x="40" y="404" font-size="10.5" fill="#6b655c">选择规则：内容关系 → 构图；不是 Agent 随意决定。同一知识点可以换构图，但必须落在槽位系统内。</text>
+      <text x="40" y="426" font-size="10.5" fill="#6b655c">上一版的“五种构图”仍然有效，但只属于 Wandering 的呈现层，不是 Canvas View。</text>
+    </svg>
+    <figcaption>图 14 · 五种构图。Agent 只选类型与槽位，几何、断点、溢出由渲染层负责。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+</section>
+
+<!-- 7 -->
+<section id="thread">
+  <h2><span class="num">07</span>线程、编排与节奏</h2>
+  <p class="lede">一个线程是一段有边界的长期学习活动。它在初始化、启动、运行三个阶段各自唤醒不同的组件；“节奏同步”决定组件什么时候出现，而不是动画多快。</p>
+
+  <table>
+    <thead><tr><th style="width:18%">对象</th><th>定义</th><th style="width:26%">出现在</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Thread</strong></td><td>一段有目标、材料、组件与沉淀的长期学习活动；可暂停、可回访。</td><td>Onboarding 组块 / Detail 标签页 / Canvas 轨迹</td></tr>
+      <tr><td><strong>Episode</strong></td><td>线程内的一次连续会话；产生事件、证据与临时状态。</td><td>Detail 的一次进入</td></tr>
+      <tr><td><strong>Artifact</strong></td><td>被保存下来的解释、笔记、图或练习结果；可被引用。</td><td>Detail 工件栏 / Canvas 证据</td></tr>
+      <tr><td><strong>Open question</strong></td><td>尚未闭合、但值得保留的问题；不是待办。</td><td>Grid / Canvas / 线程上下文</td></tr>
+      <tr><td><strong>Learner state</strong></td><td>关于掌握、兴趣、偏好的推断；带不确定性与来源。</td><td>Grid 调权 / Wandering 策略 / Canvas 变化</td></tr>
+    </tbody>
+  </table>
+
+  <figure>
+    <svg viewBox="0 0 1080 400" role="img" aria-label="线程生命周期">
+      <rect width="1080" height="400" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 15 · THREAD LIFECYCLE</text>
+
+      <g>
+        <rect x="40" y="80" width="130" height="64" rx="8" fill="#fff" stroke="#e6e1d8"/>
+        <text x="105" y="108" font-size="11" fill="#1c1b19" text-anchor="middle" font-weight="600">Created</text>
+        <text x="105" y="128" font-size="9" fill="#8a847b" text-anchor="middle">从 Grid / 提问新建</text>
+
+        <rect x="206" y="80" width="130" height="64" rx="8" fill="#fff" stroke="#e6e1d8"/>
+        <text x="271" y="108" font-size="11" fill="#1c1b19" text-anchor="middle" font-weight="600">Initializing</text>
+        <text x="271" y="128" font-size="9" fill="#8a847b" text-anchor="middle">装配上下文与材料</text>
+
+        <rect x="372" y="80" width="130" height="64" rx="8" fill="#eef3f0" stroke="#cfe4d9"/>
+        <text x="437" y="108" font-size="11" fill="#245c46" text-anchor="middle" font-weight="600">Running</text>
+        <text x="437" y="128" font-size="9" fill="#4a5a50" text-anchor="middle">阅读 / 练习 / 对话</text>
+
+        <rect x="538" y="80" width="130" height="64" rx="8" fill="#fff" stroke="#e6e1d8"/>
+        <text x="603" y="108" font-size="11" fill="#1c1b19" text-anchor="middle" font-weight="600">Paused</text>
+        <text x="603" y="128" font-size="9" fill="#8a847b" text-anchor="middle">离开 / 去别的线程</text>
+
+        <rect x="704" y="80" width="130" height="64" rx="8" fill="#fff" stroke="#e6e1d8"/>
+        <text x="769" y="108" font-size="11" fill="#1c1b19" text-anchor="middle" font-weight="600">Settling</text>
+        <text x="769" y="128" font-size="9" fill="#8a847b" text-anchor="middle">沉淀工件与轨迹</text>
+
+        <rect x="870" y="80" width="130" height="64" rx="8" fill="#f7f4ef" stroke="#e6e1d8"/>
+        <text x="935" y="108" font-size="11" fill="#1c1b19" text-anchor="middle" font-weight="600">Dormant</text>
+        <text x="935" y="128" font-size="9" fill="#8a847b" text-anchor="middle">等待回访</text>
+      </g>
+
+      <g stroke="#b9b2a6" stroke-width="1.4" fill="none">
+        <path d="M170 112 h24"/><path d="M189 108 l5 4 -5 4"/>
+        <path d="M336 112 h24"/><path d="M355 108 l5 4 -5 4"/>
+        <path d="M502 112 h24"/><path d="M521 108 l5 4 -5 4"/>
+        <path d="M668 112 h24"/><path d="M687 108 l5 4 -5 4"/>
+        <path d="M834 112 h24"/><path d="M853 108 l5 4 -5 4"/>
+        <path d="M935 144 v26 H271 v-26"/><path d="M271 174 v-6"/>
+      </g>
+      <text x="600" y="188" font-size="9.5" fill="#8a847b" text-anchor="middle">重新进入 → Initializing 的增量版（不重建）</text>
+
+      <rect x="40" y="222" width="960" height="150" rx="8" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="58" y="248" font-size="10.5" fill="#8a847b" letter-spacing="1.5">ORCHESTRATOR</text>
+      <g font-size="9.5" fill="#3f3a34">
+        <rect x="58" y="258" width="120" height="26" rx="5" fill="#eef3f0"/><text x="70" y="276">Reader</text>
+        <rect x="190" y="258" width="120" height="26" rx="5" fill="#eef3f0"/><text x="202" y="276">Tutor</text>
+        <rect x="322" y="258" width="120" height="26" rx="5" fill="#eef3f0"/><text x="334" y="276">Practice</text>
+        <rect x="454" y="258" width="120" height="26" rx="5" fill="#eef3f0"/><text x="466" y="276">Externalize</text>
+        <rect x="586" y="258" width="120" height="26" rx="5" fill="#eef3f0"/><text x="598" y="276">Voice</text>
+        <rect x="718" y="258" width="120" height="26" rx="5" fill="#eef3f0"/><text x="730" y="276">Recall</text>
+      </g>
+      <text x="58" y="312" font-size="9.5" fill="#6b655c">阶段决定组合：Running 可同时有 Reader + Tutor + Voice；Practice 关闭 Tutor 的答案通道；Settling 只开 Externalize + Recall。</text>
+      <text x="58" y="334" font-size="9.5" fill="#6b655c">线程不拥有组件；它声明“此刻哪些组件有资格运行”。</text>
+      <text x="58" y="356" font-size="9.5" fill="#8a847b">失败与恢复：组件失败不终止线程，只降级并在边缘提示；重新进入从最近快照继续。</text>
+      <text x="58" y="378" font-size="9.5" fill="#6b655c">另一半是短期呈现决策：下一步给什么，由编排 + 学习者状态共同决定，线程不硬编码内容。</text>
+    </svg>
+    <figcaption>图 15 · 线程生命周期与编排组合。一个线程不是一条聊天记录，而是一段可暂停、可沉淀、可回访的学习活动。 <span class="tag t-src">原文概念</span> <span class="tag t-new">细化</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 320" role="img" aria-label="节奏时间线">
+      <rect width="1080" height="320" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 16 · RHYTHM SYNC</text>
+
+      <text x="40" y="70" font-size="11" fill="#3f3a34">数学 / 阅读：允许等待</text>
+      <line x1="40" y1="100" x2="1020" y2="100" stroke="#dcd6cb"/>
+      <g font-size="9" fill="#8a847b">
+        <text x="90" y="92">0s</text><text x="270" y="92">45s</text><text x="460" y="92">90s</text>
+        <text x="650" y="92">150s</text><text x="840" y="92">180s</text>
+      </g>
+
+      <rect x="40" y="108" width="200" height="34" rx="6" fill="#eef3f0"/>
+      <text x="140" y="130" font-size="9.5" fill="#245c46" text-anchor="middle">用户读题 / 思考</text>
+      <rect x="260" y="108" width="170" height="34" rx="6" fill="#f8efe6"/>
+      <text x="345" y="130" font-size="9.5" fill="#7a4a22" text-anchor="middle">轻提示（边缘注记）</text>
+      <rect x="450" y="108" width="180" height="34" rx="6" fill="#f8efe6"/>
+      <text x="540" y="130" font-size="9.5" fill="#7a4a22" text-anchor="middle">换表征建议</text>
+      <rect x="650" y="108" width="180" height="34" rx="6" fill="#fbeeeb"/>
+      <text x="740" y="130" font-size="9.5" fill="#8a3a2c" text-anchor="middle">分步示例（最高级）</text>
+
+      <text x="40" y="190" font-size="11" fill="#3f3a34">语言 / 对话：回合结束才评估</text>
+      <line x1="40" y1="220" x2="1020" y2="220" stroke="#dcd6cb"/>
+      <rect x="40" y="228" width="300" height="34" rx="6" fill="#eef3f0"/>
+      <text x="190" y="250" font-size="9.5" fill="#245c46" text-anchor="middle">用户说话中 · 绝不打断</text>
+      <rect x="360" y="228" width="160" height="34" rx="6" fill="#f8efe6"/>
+      <text x="440" y="250" font-size="9.5" fill="#7a4a22" text-anchor="middle">回合结束 · 轻反馈</text>
+      <rect x="540" y="228" width="200" height="34" rx="6" fill="#f8efe6"/>
+      <text x="640" y="250" font-size="9.5" fill="#7a4a22" text-anchor="middle">只说一个可改进点</text>
+
+      <text x="40" y="300" font-size="10" fill="#6b655c">打断预算：≤1 次 / 3 分钟，≤3 次 / 10 分钟；“别打扰”开启后只留边缘注记。</text>
+    </svg>
+    <figcaption>图 16 · 节奏同步。数学可以等，语言必须等回合；统一用“秒数滑杆”会同时破坏两者。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+</section>
+
+<!-- 8 -->
+<section id="flows">
+  <h2><span class="num">08</span>四条全流程</h2>
+  <p class="lede">每个流程跨三个视角，但只有一个主动作：在 Wandering 里学习，在 Grid 里决定，在 Canvas 里回看。</p>
+
+  <figure>
+    <svg viewBox="0 0 1080 480" role="img" aria-label="目标型全流程">
+      <rect width="1080" height="480" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 17 · FLOW / GOAL (6 WEEKS)</text>
+
+      <text x="36" y="66" font-size="10" fill="#8a847b">GRID</text>
+      <text x="36" y="186" font-size="10" fill="#8a847b">WANDERING</text>
+      <text x="36" y="336" font-size="10" fill="#8a847b">CANVAS</text>
+      <line x1="90" y1="90" x2="1020" y2="90" stroke="#e6e1d8"/>
+      <line x1="90" y1="210" x2="1020" y2="210" stroke="#e6e1d8"/>
+      <line x1="90" y1="360" x2="1020" y2="360" stroke="#e6e1d8"/>
+
+      <!-- week labels -->
+      <g font-size="9" fill="#8a847b">
+        <text x="150" y="467">DAY 0</text><text x="380" y="467">DAY 1</text><text x="610" y="467">WEEK 2</text><text x="850" y="467">WEEK 6</text>
+      </g>
+
+      <!-- grid -->
+      <rect x="110" y="70" width="150" height="44" rx="6" fill="#fff" stroke="#e6e1d8"/>
+      <text x="185" y="90" font-size="9" fill="#3f3a34" text-anchor="middle">设定目标</text>
+      <text x="185" y="104" font-size="8" fill="#8a847b" text-anchor="middle">B1 · 6 周</text>
+
+      <rect x="670" y="70" width="150" height="44" rx="6" fill="#fff" stroke="#e6e1d8"/>
+      <text x="745" y="90" font-size="9" fill="#3f3a34" text-anchor="middle">今日建议</text>
+      <text x="745" y="104" font-size="8" fill="#8a847b" text-anchor="middle">12 分钟 · 口语</text>
+
+      <rect x="880" y="70" width="140" height="44" rx="6" fill="#fbeeeb" stroke="#f0d3cc"/>
+      <text x="950" y="90" font-size="9" fill="#8a3a2c" text-anchor="middle">进度 78%</text>
+      <text x="950" y="104" font-size="8" fill="#8a3a2c" text-anchor="middle">缺口：连读</text>
+
+      <!-- wandering -->
+      <rect x="330" y="188" width="170" height="44" rx="6" fill="#e8a06a"/>
+      <text x="415" y="208" font-size="9" fill="#1c1b19" text-anchor="middle">进入线程</text>
+      <text x="415" y="222" font-size="8" fill="#3f2a1a" text-anchor="middle">Café español</text>
+
+      <rect x="540" y="188" width="170" height="44" rx="6" fill="#eef3f0" stroke="#cfe4d9"/>
+      <text x="625" y="208" font-size="9" fill="#245c46" text-anchor="middle">阅读 + 对话 + 练习</text>
+      <text x="625" y="222" font-size="8" fill="#4a5a50" text-anchor="middle">同一上下文切换</text>
+
+      <rect x="740" y="188" width="170" height="44" rx="6" fill="#eef3f0" stroke="#cfe4d9"/>
+      <text x="825" y="208" font-size="9" fill="#245c46" text-anchor="middle">独立验收</text>
+      <text x="825" y="222" font-size="8" fill="#4a5a50" text-anchor="middle">无提示 · 延迟复测</text>
+
+      <!-- canvas -->
+      <rect x="330" y="338" width="170" height="44" rx="6" fill="#f7f4ef" stroke="#e6e1d8"/>
+      <text x="415" y="358" font-size="9" fill="#3f3a34" text-anchor="middle">沉淀“点单”主题</text>
+      <text x="415" y="372" font-size="8" fill="#8a847b" text-anchor="middle">首次成功</text>
+
+      <rect x="740" y="338" width="170" height="44" rx="6" fill="#f7f4ef" stroke="#e6e1d8"/>
+      <text x="825" y="358" font-size="9" fill="#3f3a34" text-anchor="middle">看见 6 周变化</text>
+      <text x="825" y="372" font-size="8" fill="#8a847b" text-anchor="middle">从句 → 能对话</text>
+
+      <!-- arrows -->
+      <g stroke="#b9b2a6" stroke-width="1.4" fill="none">
+        <path d="M260 92 h40"/><path d="M295 88 l5 4 -5 4"/>
+        <path d="M300 92 C 330 92, 360 150, 400 180"/><path d="M404 172 l6 10 -11 1"/>
+        <path d="M500 210 h24"/><path d="M519 206 l5 4 -5 4"/>
+        <path d="M710 210 h24"/><path d="M729 206 l5 4 -5 4"/>
+        <path d="M825 232 v90"/><path d="M821 317 l4 8 4 -8"/>
+        <path d="M740 360 h-210"/><path d="M535 356 l-5 4 5 4"/>
+        <path d="M880 92 h-260"/><path d="M625 88 l-5 4 5 4"/>
+      </g>
+
+      <text x="430" y="160" font-size="9" fill="#8a847b">双击组块</text>
+      <text x="560" y="300" font-size="9" fill="#8a847b">成果沉淀，不回写掌握度</text>
+      <text x="880" y="160" font-size="9" fill="#8a847b">回到 Grid 看下一步</text>
+    </svg>
+    <figcaption>图 17 · 目标型流程。Grid 负责“决定学什么”，Wandering 负责“真的学”，Canvas 负责“看见变化”。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 460" role="img" aria-label="探索型全流程">
+      <rect width="1080" height="460" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 18 · FLOW / EXPLORATION</text>
+
+      <text x="36" y="66" font-size="10" fill="#8a847b">GRID</text>
+      <text x="36" y="196" font-size="10" fill="#8a847b">WANDERING</text>
+      <text x="36" y="346" font-size="10" fill="#8a847b">CANVAS</text>
+      <line x1="90" y1="90" x2="1020" y2="90" stroke="#e6e1d8"/>
+      <line x1="90" y1="220" x2="1020" y2="220" stroke="#e6e1d8"/>
+      <line x1="90" y1="370" x2="1020" y2="370" stroke="#e6e1d8"/>
+
+      <rect x="100" y="70" width="170" height="44" rx="6" fill="#d9d2ec" stroke="#c8bee2"/>
+      <text x="185" y="90" font-size="9" fill="#3f3a34" text-anchor="middle">好奇：“为什么证明</text>
+      <text x="185" y="104" font-size="9" fill="#3f3a34" text-anchor="middle">让人安心？”</text>
+
+      <rect x="360" y="198" width="170" height="44" rx="6" fill="#eef3f0" stroke="#cfe4d9"/>
+      <text x="445" y="218" font-size="9" fill="#245c46" text-anchor="middle">开线程 · 读 / 聊 / 看</text>
+      <text x="445" y="232" font-size="8" fill="#4a5a50" text-anchor="middle">允许跑题</text>
+
+      <rect x="570" y="198" width="170" height="44" rx="6" fill="#f8efe6" stroke="#ead6c2"/>
+      <text x="655" y="218" font-size="9" fill="#7a4a22" text-anchor="middle">发现连接</text>
+      <text x="655" y="232" font-size="8" fill="#7a4a22" text-anchor="middle">数学证明 ↔ 语言确定性</text>
+
+      <rect x="780" y="198" width="170" height="44" rx="6" fill="#eef3f0" stroke="#cfe4d9"/>
+      <text x="865" y="218" font-size="9" fill="#245c46" text-anchor="middle">保存为开放问题</text>
+      <text x="865" y="232" font-size="8" fill="#4a5a50" text-anchor="middle">不急着闭合</text>
+
+      <rect x="570" y="348" width="170" height="44" rx="6" fill="#f7f4ef" stroke="#e6e1d8"/>
+      <text x="655" y="368" font-size="9" fill="#3f3a34" text-anchor="middle">兴趣带变宽</text>
+      <text x="655" y="382" font-size="8" fill="#8a847b" text-anchor="middle">数学 → 语言</text>
+
+      <rect x="100" y="70" width="0" height="0" fill="none"/>
+      <rect x="880" y="70" width="140" height="44" rx="6" fill="#fff" stroke="#e6e1d8"/>
+      <text x="950" y="90" font-size="9" fill="#3f3a34" text-anchor="middle">新的探索入口</text>
+      <text x="950" y="104" font-size="8" fill="#8a847b" text-anchor="middle">由问题生成</text>
+
+      <g stroke="#b9b2a6" stroke-width="1.4" fill="none">
+        <path d="M270 92 C 320 92, 340 160, 400 190"/><path d="M405 182 l8 10 -12 1"/>
+        <path d="M530 220 h24"/><path d="M549 216 l5 4 -5 4"/>
+        <path d="M740 220 h24"/><path d="M759 216 l5 4 -5 4"/>
+        <path d="M865 244 v90"/><path d="M861 329 l4 8 4 -8"/>
+        <path d="M740 370 h-70"/><path d="M675 366 l-5 4 5 4"/>
+        <path d="M865 198 C 900 170, 920 140, 940 118"/><path d="M942 126 l4 -10 -11 2"/>
+      </g>
+      <text x="300" y="150" font-size="9" fill="#8a847b">不是先定课，是先追问题</text>
+      <text x="700" y="300" font-size="9" fill="#8a847b">保存 ≠ 完成</text>
+    </svg>
+    <figcaption>图 18 · 探索型流程。探索的产物不是“学完”，而是一个更清楚的问题与更宽的兴趣带。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 440" role="img" aria-label="反思型全流程">
+      <rect width="1080" height="440" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 19 · FLOW / REFLECTION</text>
+
+      <text x="36" y="64" font-size="10" fill="#8a847b">GRID</text>
+      <text x="36" y="194" font-size="10" fill="#8a847b">CANVAS</text>
+      <text x="36" y="324" font-size="10" fill="#8a847b">WANDERING</text>
+      <line x1="90" y1="88" x2="1020" y2="88" stroke="#e6e1d8"/>
+      <line x1="90" y1="218" x2="1020" y2="218" stroke="#e6e1d8"/>
+      <line x1="90" y1="348" x2="1020" y2="348" stroke="#e6e1d8"/>
+
+      <rect x="100" y="68" width="180" height="44" rx="6" fill="#dff0d8" stroke="#c9e2c2"/>
+      <text x="190" y="88" font-size="9" fill="#2f5a2f" text-anchor="middle">月度报告</text>
+      <text x="190" y="102" font-size="8" fill="#4a6a4a" text-anchor="middle">3 个问题闭合</text>
+
+      <rect x="360" y="198" width="190" height="44" rx="6" fill="#f7f4ef" stroke="#e6e1d8"/>
+      <text x="455" y="218" font-size="9" fill="#3f3a34" text-anchor="middle">看 6 个月轨迹</text>
+      <text x="455" y="232" font-size="8" fill="#8a847b" text-anchor="middle">哪里变了，哪里没变</text>
+
+      <rect x="600" y="198" width="190" height="44" rx="6" fill="#fff" stroke="#e6e1d8"/>
+      <text x="695" y="218" font-size="9" fill="#3f3a34" text-anchor="middle">发现一个旧问题</text>
+      <text x="695" y="232" font-size="8" fill="#8a847b" text-anchor="middle">“我对抽象画有新看法吗？”</text>
+
+      <rect x="600" y="328" width="190" height="44" rx="6" fill="#e8a06a"/>
+      <text x="695" y="348" font-size="9" fill="#1c1b19" text-anchor="middle">回到对应线程</text>
+      <text x="695" y="362" font-size="8" fill="#3f2a1a" text-anchor="middle">不是新开一课</text>
+
+      <rect x="840" y="328" width="160" height="44" rx="6" fill="#eef3f0" stroke="#cfe4d9"/>
+      <text x="920" y="348" font-size="9" fill="#245c46" text-anchor="middle">补一段解释</text>
+      <text x="920" y="362" font-size="8" fill="#4a5a50" text-anchor="middle">或写进日志</text>
+
+      <g stroke="#b9b2a6" stroke-width="1.4" fill="none">
+        <path d="M280 90 C 330 90, 340 160, 400 190"/><path d="M405 182 l8 10 -12 1"/>
+        <path d="M550 220 h24"/><path d="M569 216 l5 4 -5 4"/>
+        <path d="M695 244 v70"/><path d="M691 309 l4 8 4 -8"/>
+        <path d="M790 348 h34"/><path d="M819 344 l5 4 -5 4"/>
+      </g>
+      <text x="320" y="150" font-size="9" fill="#8a847b">报告不是终点，是入口</text>
+    </svg>
+    <figcaption>图 19 · 反思型流程。反思不是写总结，而是回到一个旧问题，看看现在的自己怎么回答。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 1080 380" role="img" aria-label="七天后回访">
+      <rect width="1080" height="380" fill="#faf8f5"/>
+      <text x="26" y="28" font-size="11" fill="#8a847b" letter-spacing="2">FIG 20 · FLOW / RETURN AFTER 7 DAYS</text>
+
+      <line x1="80" y1="120" x2="1000" y2="120" stroke="#dcd6cb"/>
+      <circle cx="140" cy="120" r="6" fill="#1f3a5f"/>
+      <circle cx="940" cy="120" r="6" fill="#1f3a5f"/>
+      <text x="140" y="102" font-size="9" fill="#8a847b" text-anchor="middle">上次离开</text>
+      <text x="940" y="102" font-size="9" fill="#8a847b" text-anchor="middle">7 天后</text>
+      <text x="540" y="108" font-size="10" fill="#8a847b" text-anchor="middle">期间：0 次打开</text>
+
+      <rect x="200" y="160" width="220" height="90" rx="8" fill="#fff" stroke="#e6e1d8"/>
+      <text x="220" y="186" font-size="9.5" fill="#8a847b">你留下了什么</text>
+      <text x="220" y="210" font-size="10" fill="#3f3a34">· 3 个工件</text>
+      <text x="220" y="230" font-size="10" fill="#3f3a34">· 1 个未闭合问题</text>
+
+      <rect x="460" y="160" width="220" height="90" rx="8" fill="#eef3f0" stroke="#cfe4d9"/>
+      <text x="480" y="186" font-size="9.5" fill="#245c46">这一周发生了什么</text>
+      <text x="480" y="210" font-size="10" fill="#3f3a34">· 空间结构变了 2 次</text>
+      <text x="480" y="230" font-size="10" fill="#3f3a34">· 新增 1 条连接</text>
+
+      <rect x="720" y="160" width="240" height="90" rx="8" fill="#f7f4ef" stroke="#e6e1d8"/>
+      <text x="740" y="186" font-size="9.5" fill="#8a847b">建议从哪里继续</text>
+      <text x="740" y="210" font-size="10" fill="#3f3a34">回到「咖啡馆」线程</text>
+      <text x="740" y="230" font-size="10" fill="#3f3a34">或先看一眼轨迹</text>
+
+      <g stroke="#b9b2a6" stroke-width="1.4" fill="none">
+        <path d="M140 120 v20 H300 v14"/><path d="M296 150 l4 8 4 -8"/>
+        <path d="M420 205 h30"/><path d="M445 201 l5 4 -5 4"/>
+        <path d="M680 205 h30"/><path d="M705 201 l5 4 -5 4"/>
+      </g>
+
+      <rect x="80" y="290" width="920" height="56" rx="8" fill="#fcfbf9" stroke="#e6e1d8"/>
+      <text x="98" y="314" font-size="10" fill="#6b655c">连续性不是“记得每句话”，而是：位置可恢复、状态可解释、变化可看见。</text>
+      <text x="98" y="334" font-size="10" fill="#6b655c">因此回访先给“差异摘要”，再让人选择回到哪里；不直接把人丢进上次的滚动位置。</text>
+    </svg>
+    <figcaption>图 20 · 回访流程。七天后最重要的不是恢复滚动位置，而是解释“这周空间发生了什么”。 <span class="tag t-new">提案</span></figcaption>
+  </figure>
+</section>
+
+<!-- 9 -->
+<section id="rules">
+  <h2><span class="num">09</span>跨图规则</h2>
+
+  <table>
+    <thead><tr><th style="width:24%">规则</th><th>内容</th><th style="width:30%">失败模式</th></tr></thead>
+    <tbody>
+      <tr><td>三视角不互相复制</td><td>Grid 不做学习，Canvas 不做交互，Wandering 不做总览。</td><td>每个页面都长成 Dashboard + 聊天。</td></tr>
+      <tr><td>一个主动作</td><td>每个流程只有一个主动作：在 Wandering 里学，在 Grid 里决定，在 Canvas 里回看。</td><td>同一屏有 5 个同等权重的入口。</td></tr>
+      <tr><td>线程是状态单位</td><td>不是会话、不是课程、不是文档；线程拥有目标、上下文、组件与沉淀。</td><td>所有聊天都在一个无限列表里。</td></tr>
+      <tr><td>构图受限</td><td>Agent 只选构图与槽位；几何由系统保证。</td><td>自由布局导致溢出与不可归因。</td></tr>
+      <tr><td>节奏分学科</td><td>数学可等，语言必须等回合；统一秒数会破坏其一。</td><td>“等待滑杆”把语言对话切成碎片。</td></tr>
+      <tr><td>回访先差异</td><td>先给“这周发生了什么”，再让人选择回到哪里。</td><td>直接恢复滚动位置，用户不知道为什么在这。</td></tr>
+      <tr><td>Canvas 只收有意义的连接</td><td>每条连线都能回答“它改变了什么理解”。</td><td>自动生成巨大知识图谱。</td></tr>
+      <tr><td>插画只做气氛</td><td>封面不承载知识内容；风格固定为 Wax Pastel &amp; Gouache。</td><td>封面变成教学图，误导理解。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn" style="margin-top:16px">
+    <p><strong>待决问题：</strong>① 线程之间如何合并/拆分？② Canvas 的“阶段”由什么切分（时间 / 目标 / 主题）？③ Onboarding 的组块位置是否要持久化？④ 语音与文本在同一线程里如何记账？⑤ Grid 三种导向是手动切换还是按状态自动落位？</p>
+  </div>
+</section>
+
+<div class="footer">
+  <p>Layout Atlas v1 · 2026-12-07 · 依据《learn space 新方案草稿 1016_11_28》PDF/DOCX 与其布局草图重绘。图中 Grid 三导向与 Onboarding 结构为原文；Canvas 层级、Detail 状态与四条流程为提案，需在 Figma 阶段验证。</p>
+</div>
+
+</main>
+</body>
+</html>

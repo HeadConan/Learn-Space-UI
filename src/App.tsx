@@ -1054,129 +1054,6 @@ export default function App() {
     );
   }, []);
 
-  const handleUpdateCanvasNodePos = useCallback(
-    (nodeId: string, x: number, y: number) => {
-      setCanvasNodes((prev) =>
-        prev.map((n) => (n.id === nodeId ? { ...n, x, y } : n))
-      );
-    },
-    []
-  );
-
-  const handleCreateCustomCanvasNode = useCallback(
-    (input: {
-      title: string;
-      summary: string;
-      domain: CanvasDomain;
-      x: number;
-      y: number;
-    }) => {
-      setCanvasNodes((prev) => [
-        ...prev,
-        {
-          id: `cn-custom-${Date.now()}`,
-          title: input.title,
-          summary: input.summary,
-          domain: input.domain,
-          origin: 'seed',
-          timelineStage: 3,
-          timeLabel: '刚刚',
-          x: input.x,
-          y: input.y,
-        },
-      ]);
-    },
-    []
-  );
-
-  const handleAddManualCanvasEdge = useCallback(
-    (sourceId: string, targetId: string) => {
-      const id = `ce-manual-${Date.now()}`;
-      setCanvasEdges((prev) => [
-        ...prev,
-        {
-          id,
-          sourceId,
-          targetId,
-          status: 'confirmed',
-          bridgeKind: 'cross-domain',
-          label: '手动关联',
-          rationale: '在认知画布中手动拉线建立的思考关联，可点击上方输入框重命名关系词。',
-        },
-      ]);
-      return id;
-    },
-    []
-  );
-
-  const handleConfirmCanvasEdge = useCallback((edgeId: string) => {
-    setCanvasEdges((prev) =>
-      prev.map((e) => (e.id === edgeId ? { ...e, status: 'confirmed' } : e))
-    );
-    setTrajectory((prev) =>
-      prev.map((rec, idx) =>
-        idx === 1 || idx === 2
-          ? { ...rec, source: 'both', canvasCount: rec.canvasCount + 1 }
-          : rec
-      )
-    );
-  }, []);
-
-  const handleDismissCanvasEdge = useCallback((edgeId: string) => {
-    setCanvasEdges((prev) => prev.filter((e) => e.id !== edgeId));
-  }, []);
-
-  const handleDeleteCanvasEdge = useCallback((edgeId: string) => {
-    setCanvasEdges((prev) => prev.filter((e) => e.id !== edgeId));
-  }, []);
-
-  const handleRenameCanvasEdge = useCallback((edgeId: string, label: string) => {
-    setCanvasEdges((prev) =>
-      prev.map((e) => (e.id === edgeId ? { ...e, label } : e))
-    );
-  }, []);
-
-  const handleAddSuggestedCanvasEdges = useCallback(
-    (
-      bridges: {
-        sourceId: string;
-        targetId: string;
-        bridgeKind: 'cross-domain' | 'evolution' | 'tension';
-        label: string;
-        rationale: string;
-        followUpQuestion: string;
-      }[]
-    ) => {
-      const existing = new Set<string>();
-      for (const e of canvasEdges) {
-        existing.add(`${e.sourceId}::${e.targetId}`);
-        existing.add(`${e.targetId}::${e.sourceId}`);
-      }
-      const toAdd: CanvasEdge[] = [];
-      for (const b of bridges) {
-        const key = `${b.sourceId}::${b.targetId}`;
-        if (existing.has(key)) continue;
-        existing.add(key);
-        existing.add(`${b.targetId}::${b.sourceId}`);
-        toAdd.push({
-          id: `ce-ai-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          sourceId: b.sourceId,
-          targetId: b.targetId,
-          status: 'suggested',
-          bridgeKind: b.bridgeKind,
-          label: b.label,
-          rationale: b.rationale,
-          followUpQuestion: b.followUpQuestion,
-        });
-      }
-      if (toAdd.length > 0) {
-        setCanvasEdges((prev) => [...prev, ...toAdd]);
-      }
-      return toAdd.length;
-    },
-    [canvasEdges]
-  );
-
   const handleJumpToWanderingFromCanvas = useCallback(
     (node: CanvasNode) => {
       const targetId = node.targetWanderingId;
@@ -1187,46 +1064,6 @@ export default function App() {
       setActiveView('wandering');
     },
     [items, handleNavigateToWandering]
-  );
-
-  const handleLaunchWanderingFromBridge = useCallback(
-    (title: string, question: string, domain: CanvasDomain) => {
-      const palette = SPARK_PALETTE[items.length % SPARK_PALETTE.length];
-      const sparkId = `bridge-spark-${Date.now()}`;
-      const newCard: OnboardingItem = {
-        id: sparkId,
-        kind: 'open-exploration',
-        materialLayer: 'topic-surface',
-        title: `跨界探索：${title}`,
-        subtitle: question,
-        metaLine: `Canvas 跨界牵引 · ${domain}`,
-        homeX: 480,
-        homeY: 220,
-        w: 290,
-        h: 176,
-        mass: 1.05,
-        blockBg: palette.bg,
-        blockText: palette.text,
-        blockMuted: palette.muted,
-        companionPrompt: question,
-        activities: ['展开跨界对比阅读', '语音口头探讨该联系', '回到 Canvas 更新连线'],
-      };
-      setItems((prev) => [...prev, newCard]);
-      setTrajectory((prev) => [
-        {
-          id: `traj-${sparkId}`,
-          concept: `跨界探索：${title}`,
-          source: 'both',
-          wanderingCount: 1,
-          canvasCount: 1,
-          recentAction: `从 Canvas 跨界连线「${title}」开启新一轮 Wandering 探索`,
-          targetWanderingId: sparkId,
-        },
-        ...prev,
-      ]);
-      handleNavigateToWandering(sparkId);
-    },
-    [items.length, handleNavigateToWandering]
   );
 
   const handleVoiceTurnComplete = useCallback(
@@ -2053,12 +1890,6 @@ export default function App() {
         onToggleFilter={setFilterMode}
         onFocusQuickThought={handleOpenThoughtCapture}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-        onOpenArtifactWorkspace={() => {
-          setActiveView('wandering');
-          setWorkspaceEntry(null);
-          setArtifactWorkspaceEntry({ initialArtifactId: 'art-paper-pdf' });
-        }}
-        artifactWorkspaceOpen={Boolean(artifactWorkspaceEntry)}
         agentTone={agentTone}
         onChangeAgentTone={setAgentTone}
         scheme={scheme}
@@ -2360,8 +2191,26 @@ export default function App() {
                   onNavigateToWandering={handleNavigateToWandering}
                   onAddUploadedFiles={handleAddUploadedSpaceFiles}
                   onOpenFileInWandering={handleOpenFileInWandering}
-                  onNavigateToCanvas={() => handleViewChange('canvas')}
+                  onNavigateToCanvas={(focusNodeId) => {
+                    if (focusNodeId) {
+                      setSelectedCanvasNodeId(focusNodeId);
+                    }
+                    handleViewChange('canvas');
+                  }}
                   onOpenFileInNotes={handleOpenFileInNotes}
+                  onOpenNotes={() => {
+                    setNoteReturnView('grid');
+                    handleViewChange('notes');
+                  }}
+                  onOpenArtifactWorkspace={() => {
+                    setActiveView('wandering');
+                    setWorkspaceEntry(null);
+                    setArtifactWorkspaceEntry({ initialArtifactId: 'art-paper-pdf' });
+                  }}
+                  onOpenLiquidGlassMaterials={() => {
+                    setFilterMode('glass-only');
+                    handleViewChange('wandering');
+                  }}
                   focusFileId={focusGridFileId}
                   onActiveFileChange={setActiveGridFile}
                 />
@@ -2411,16 +2260,7 @@ export default function App() {
                   nodes={canvasNodes}
                   edges={canvasEdges}
                   agentTone={agentTone}
-                  onUpdateNodePos={handleUpdateCanvasNodePos}
-                  onCreateCustomNode={handleCreateCustomCanvasNode}
-                  onAddManualEdge={handleAddManualCanvasEdge}
-                  onConfirmEdge={handleConfirmCanvasEdge}
-                  onDismissEdge={handleDismissCanvasEdge}
-                  onDeleteEdge={handleDeleteCanvasEdge}
-                  onRenameEdge={handleRenameCanvasEdge}
-                  onAddSuggestedEdges={handleAddSuggestedCanvasEdges}
                   onJumpToWandering={handleJumpToWanderingFromCanvas}
-                  onLaunchWanderingFromBridge={handleLaunchWanderingFromBridge}
                   onOpenNoteFromCanvas={handleOpenNoteFromCanvas}
                   selectedNodeId={selectedCanvasNodeId}
                   onSelectNode={setSelectedCanvasNodeId}

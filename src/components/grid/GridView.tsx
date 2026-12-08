@@ -14,6 +14,9 @@ import {
   Target,
   Eye,
   FolderOpen,
+  BookText,
+  Layers,
+  Library,
 } from 'lucide-react';
 import {
   GOAL_ATTENTION_AREAS,
@@ -43,8 +46,11 @@ interface GridViewProps {
   onNavigateToWandering: (targetItemId?: string) => void;
   onAddUploadedFiles: (items: SpaceFileItem[]) => void;
   onOpenFileInWandering: (file: SpaceFileItem) => void;
-  onNavigateToCanvas: () => void;
+  onNavigateToCanvas: (focusNodeId?: string) => void;
   onOpenFileInNotes?: (file: SpaceFileItem) => void;
+  onOpenNotes?: () => void;
+  onOpenArtifactWorkspace?: () => void;
+  onOpenLiquidGlassMaterials?: () => void;
   focusFileId?: string | null;
   onActiveFileChange?: (file: SpaceFileItem | null) => void;
 }
@@ -75,6 +81,9 @@ export const GridView: React.FC<GridViewProps> = ({
   onOpenFileInWandering,
   onNavigateToCanvas,
   onOpenFileInNotes,
+  onOpenNotes,
+  onOpenArtifactWorkspace,
+  onOpenLiquidGlassMaterials,
   focusFileId,
   onActiveFileChange,
 }) => {
@@ -92,8 +101,8 @@ export const GridView: React.FC<GridViewProps> = ({
   return (
     <div className="w-full h-full overflow-y-auto px-6 md:px-10 py-6">
       <div className="max-w-6xl mx-auto pb-12">
-        {/* Top Orientation Control Row — positioned safely clear of top-right floating dot */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pr-14 mb-6">
+        {/* Top Orientation Control Row */}
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div
             role="tablist"
             aria-label="Grid 空间导向切换"
@@ -132,17 +141,39 @@ export const GridView: React.FC<GridViewProps> = ({
             })}
           </div>
 
-          <div className="hidden sm:flex items-center gap-3">
-            <span className="text-xs font-mono-tabular text-stone-500">
-              {ORIENTATIONS.find((o) => o.id === orientation)?.logic}
-            </span>
-            {orientation !== 'files' && (
+          {/* Secondary Tools Downgraded into Compact Grid Options */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {onOpenNotes && (
               <button
                 type="button"
-                onClick={() => onChangeOrientation('files')}
-                className="text-xs font-semibold text-stone-900 hover:underline whitespace-nowrap shrink-0"
+                onClick={onOpenNotes}
+                title="Notes（Obsidian 双向笔记）"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:text-stone-950 hover:bg-stone-900/6 transition-colors whitespace-nowrap shrink-0"
               >
-                浏览全部 {spaceFiles.length} 份文件 →
+                <BookText className="w-3.5 h-3.5 text-stone-500" />
+                <span>Notes 笔记</span>
+              </button>
+            )}
+            {onOpenArtifactWorkspace && (
+              <button
+                type="button"
+                onClick={onOpenArtifactWorkspace}
+                title="Artifact Workspace (Research Space)"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:text-stone-950 hover:bg-stone-900/6 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Layers className="w-3.5 h-3.5 text-stone-500" />
+                <span>Artifact 空间</span>
+              </button>
+            )}
+            {onOpenLiquidGlassMaterials && (
+              <button
+                type="button"
+                onClick={onOpenLiquidGlassMaterials}
+                title="在 Wandering 桌面仅高亮 Liquid Glass 资料与文件夹"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:text-stone-950 hover:bg-stone-900/6 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Library className="w-3.5 h-3.5 text-stone-500" />
+                <span>Liquid Glass 资料</span>
               </button>
             )}
           </div>
@@ -628,15 +659,25 @@ export const GridView: React.FC<GridViewProps> = ({
                     </p>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-stone-950/10 flex items-end justify-between gap-4">
+                  <div className="mt-4 pt-3 border-t border-stone-950/10 flex flex-wrap items-end justify-between gap-4">
                     <ul className="space-y-1 text-xs text-emerald-950/85">
                       {activeReport.highlights.slice(0, 2).map((h) => (
                         <li key={h}>· {h}</li>
                       ))}
                     </ul>
-                    <span className="font-mono-tabular text-sm font-bold tracking-wider text-[#B4261E] shrink-0">
-                      {activeReport.month}
-                    </span>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onNavigateToCanvas('cn-abstract-now')}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-950 hover:underline whitespace-nowrap"
+                      >
+                        <span>在 Canvas 查看 6 个月轨迹</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="font-mono-tabular text-sm font-bold tracking-wider text-[#B4261E] shrink-0">
+                        {activeReport.month}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -705,14 +746,24 @@ export const GridView: React.FC<GridViewProps> = ({
                       )}
                     </AnimatePresence>
 
-                    <button
-                      type="button"
-                      onClick={() => onNavigateToWandering('item-note-abstract')}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-white/90 hover:text-white hover:underline"
-                    >
-                      去 Wandering 整理对比草图
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="mt-3 flex flex-wrap items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => onNavigateToWandering('item-note-abstract')}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-white/90 hover:text-white hover:underline whitespace-nowrap"
+                      >
+                        去 Wandering 整理对比草图
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onNavigateToCanvas('cn-abstract-now')}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-amber-200 hover:text-amber-100 hover:underline whitespace-nowrap"
+                      >
+                        在 Canvas 查看 6 个月轨迹
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -769,7 +820,7 @@ export const GridView: React.FC<GridViewProps> = ({
                 canvasEdges={canvasEdges}
                 onAddUploadedFiles={onAddUploadedFiles}
                 onOpenInWandering={onOpenFileInWandering}
-                onOpenInCanvas={onNavigateToCanvas}
+                onOpenInCanvas={() => onNavigateToCanvas()}
                 onOpenInNotes={onOpenFileInNotes}
                 focusFileId={focusFileId}
                 onActiveFileChange={onActiveFileChange}

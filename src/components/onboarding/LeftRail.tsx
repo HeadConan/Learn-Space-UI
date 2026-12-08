@@ -7,13 +7,10 @@ import {
   Pin,
   LayoutGrid,
   Compass,
-  Library,
   Waypoints,
   Settings2,
   Palette,
   Sparkles,
-  BookText,
-  Layers,
 } from 'lucide-react';
 
 import type { LearnSpaceView } from './ViewSwitchCapsule';
@@ -29,8 +26,6 @@ interface LeftRailProps {
   onToggleFilter: (mode: RailFilterMode) => void;
   onFocusQuickThought: () => void;
   onOpenCommandPalette: () => void;
-  onOpenArtifactWorkspace: () => void;
-  artifactWorkspaceOpen?: boolean;
   agentTone: AgentTone;
   onChangeAgentTone: (tone: AgentTone) => void;
   scheme: VisualScheme;
@@ -44,8 +39,6 @@ export const LeftRail: React.FC<LeftRailProps> = ({
   onToggleFilter,
   onFocusQuickThought,
   onOpenCommandPalette,
-  onOpenArtifactWorkspace,
-  artifactWorkspaceOpen = false,
   agentTone,
   onChangeAgentTone,
   scheme,
@@ -178,48 +171,6 @@ export const LeftRail: React.FC<LeftRailProps> = ({
           }`}
         >
           <Compass className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          title="Notes（Obsidian 双向笔记）"
-          onClick={() => onChangeView('notes')}
-          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-            activeView === 'notes'
-              ? 'bg-stone-900 text-white shadow-sm'
-              : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/6'
-          }`}
-        >
-          <BookText className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          title="Artifact Workspace (Research Space)"
-          onClick={onOpenArtifactWorkspace}
-          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-            activeView === 'wandering' && artifactWorkspaceOpen
-              ? 'bg-stone-900 text-white shadow-sm'
-              : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/6'
-          }`}
-        >
-          <Layers className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          title="仅高亮 Liquid Glass 资料与文件夹"
-          onClick={() => {
-            if (activeView !== 'wandering') onChangeView('wandering');
-            onToggleFilter(filterMode === 'glass-only' ? 'all' : 'glass-only');
-          }}
-          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-            filterMode === 'glass-only' && activeView === 'wandering'
-              ? 'bg-sky-500/15 text-sky-900 ring-1 ring-sky-500/30'
-              : 'text-stone-600 hover:text-stone-900 hover:bg-stone-900/6'
-          }`}
-        >
-          <Library className="w-4 h-4" />
         </button>
       </div>
 

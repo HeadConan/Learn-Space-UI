@@ -119,7 +119,7 @@ export const INITIAL_NOTE_VAULT: NoteDocument[] = [
     updatedAt: '昨天 21:45',
     syncToCanvas: true,
     linkedWanderingId: 'item-explore-macondo',
-    linkedCanvasNodeId: 'cn-macondo-loop',
+    linkedCanvasNodeId: 'cn-macondo-time',
     linkedCanvasDomain: '语言与文学',
     tags: ['拉美文学', '叙事结构', '西语B1'],
     content: `# 《百年孤独》与循环时间
@@ -145,7 +145,7 @@ export const INITIAL_NOTE_VAULT: NoteDocument[] = [
     updatedAt: '今天 09:40',
     syncToCanvas: true,
     linkedWanderingId: 'item-practice-subjunctive',
-    linkedCanvasNodeId: 'cn-spanish-subj',
+    linkedCanvasNodeId: 'cn-cafe-subjunctive',
     linkedCanvasDomain: '语言与文学',
     tags: ['西语B1', '语法直觉'],
     content: `# 01. 虚拟式高频触发词手记
@@ -246,7 +246,7 @@ Learn Space 由四个相互连通的空间视图组成：
     updatedAt: '昨晚 23:10',
     syncToCanvas: true,
     linkedWanderingId: 'item-spark-theorem',
-    linkedCanvasNodeId: 'cn-retrieval-paradox',
+    linkedCanvasNodeId: 'cn-retrieval-gap',
     linkedCanvasDomain: '元认知反思',
     tags: ['认知科学', '主动提取'],
     content: `# 主动提取悖论
