@@ -323,14 +323,14 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
   return (
     <section
       onMouseDown={() => onFocusPane(pane.id)}
-      className={`flex-1 min-w-0 min-h-0 flex flex-col bg-[#FAF9F6] relative transition-colors ${
+      className={`flex-1 min-w-0 min-h-0 flex flex-col bg-[#FAF9F6] dark:bg-[#070709] relative transition-colors ${
         isSplitOpen && isFocused
-          ? 'ring-1 ring-inset ring-amber-700/20'
+          ? 'ring-1 ring-inset ring-amber-700/20 dark:ring-[#E28564]/35'
           : ''
       }`}
     >
       {/* Pane Tab Strip + Mode & Split Controls */}
-      <div className="h-11 px-3 border-b border-stone-900/8 bg-[#F4F2EC]/85 flex items-center justify-between gap-2 shrink-0">
+      <div className="h-11 px-3 border-b border-stone-900/8 dark:border-white/[0.08] bg-[#F4F2EC]/85 dark:bg-[#0B0B0E] flex items-center justify-between gap-2 shrink-0 transition-colors">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 flex-1">
           {pane.tabIds.map((tabId) => {
             const tabNote = vaultIndex.byId.get(tabId);
@@ -341,8 +341,8 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
                 key={tabId}
                 className={`group inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors max-w-[175px] shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-white text-stone-950 font-medium shadow-[0_1px_2px_rgba(28,25,23,0.08)]'
-                    : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/5'
+                    ? 'bg-white dark:bg-[#17171D] text-stone-950 dark:text-[#F3F2EE] font-medium shadow-[0_1px_2px_rgba(28,25,23,0.08)] dark:shadow-none dark:border dark:border-white/[0.1]'
+                    : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200 hover:bg-stone-900/5 dark:hover:bg-white/[0.05]'
                 }`}
                 onClick={() => onSwitchTab(pane.id, tabId)}
               >
@@ -355,7 +355,7 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
                       e.stopPropagation();
                       onCloseTab(pane.id, tabId);
                     }}
-                    className="opacity-50 group-hover:opacity-100 hover:text-stone-950 p-0.5 rounded"
+                    className="opacity-50 group-hover:opacity-100 hover:text-stone-950 dark:hover:text-white p-0.5 rounded"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -367,7 +367,7 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
           <button
             type="button"
             onClick={() => onNewNoteInPane(pane.id)}
-            className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6 shrink-0"
+            className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.06] shrink-0"
             title="新建空白笔记"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -378,7 +378,7 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Live Preview / Source / Reading Switcher */}
           <div
-            className="flex items-center bg-stone-900/[0.055] p-0.5 rounded-lg"
+            className="flex items-center bg-stone-900/[0.055] dark:bg-white/[0.04] dark:border dark:border-white/[0.07] p-0.5 rounded-lg"
             title="切换编辑模式 (⌘E)"
           >
             <button
@@ -386,8 +386,8 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
               onClick={() => onChangeViewMode(pane.id, 'live')}
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
                 pane.viewMode === 'live'
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-500 hover:text-stone-900'
+                  ? 'bg-white dark:bg-[#1A1A21] text-stone-900 dark:text-[#F3F2EE] shadow-sm dark:shadow-none'
+                  : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
               }`}
             >
               <Eye className="w-3 h-3" />
@@ -398,8 +398,8 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
               onClick={() => onChangeViewMode(pane.id, 'source')}
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
                 pane.viewMode === 'source'
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-500 hover:text-stone-900'
+                  ? 'bg-white dark:bg-[#1A1A21] text-stone-900 dark:text-[#F3F2EE] shadow-sm dark:shadow-none'
+                  : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
               }`}
             >
               <Code2 className="w-3 h-3" />
@@ -410,8 +410,8 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
               onClick={() => onChangeViewMode(pane.id, 'reading')}
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
                 pane.viewMode === 'reading'
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-500 hover:text-stone-900'
+                  ? 'bg-white dark:bg-[#1A1A21] text-stone-900 dark:text-[#F3F2EE] shadow-sm dark:shadow-none'
+                  : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
               }`}
             >
               <BookOpen className="w-3 h-3" />
@@ -425,8 +425,8 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
               onClick={() => onToggleCanvasSync(activeNote.id)}
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                 activeNote.syncToCanvas
-                  ? 'bg-amber-700/12 text-amber-900 hover:bg-amber-700/18'
-                  : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/6'
+                  ? 'bg-amber-700/12 dark:bg-[#E28564]/15 text-amber-900 dark:text-[#E89373] hover:bg-amber-700/18 dark:hover:bg-[#E28564]/25'
+                  : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200 hover:bg-stone-900/6 dark:hover:bg-white/[0.06]'
               }`}
               title={
                 activeNote.syncToCanvas
@@ -445,7 +445,7 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
             <button
               type="button"
               onClick={onSplitRight}
-              className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6"
+              className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.06]"
               title="左右分栏对照 (Split Pane)"
             >
               <Columns2 className="w-3.5 h-3.5" />
@@ -454,7 +454,7 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
             <button
               type="button"
               onClick={onCloseSplitPane}
-              className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6"
+              className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.06]"
               title="关闭右侧分栏"
             >
               <X className="w-3.5 h-3.5" />
@@ -467,8 +467,8 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
               onClick={onToggleInspector}
               className={`p-1.5 rounded-lg transition-colors ${
                 inspectorOpen
-                  ? 'bg-stone-900 text-white'
-                  : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/6'
+                  ? 'bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E]'
+                  : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.06]'
               }`}
               title="展开或收起局部图谱与反链"
             >
@@ -480,16 +480,16 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
 
       {/* Main Writing / Reading Canvas */}
       {!activeNote ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-stone-500">
-          <FilePlus2 className="w-8 h-8 text-stone-300 mb-3" />
-          <p className="text-sm font-medium text-stone-700">当前分栏为空</p>
-          <p className="text-xs text-stone-400 mt-1">
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-stone-500 dark:text-zinc-400">
+          <FilePlus2 className="w-8 h-8 text-stone-300 dark:text-zinc-700 mb-3" />
+          <p className="text-sm font-medium text-stone-700 dark:text-zinc-300">当前分栏为空</p>
+          <p className="text-xs text-stone-400 dark:text-zinc-500 mt-1">
             从左侧目录选择一篇笔记，或按 ⌘O 快速切换
           </p>
           <button
             type="button"
             onClick={() => onNewNoteInPane(pane.id)}
-            className="mt-4 px-3.5 py-1.5 rounded-xl bg-stone-900 text-white text-xs font-medium hover:bg-stone-800 transition-colors"
+            className="mt-4 px-3.5 py-1.5 rounded-xl bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] text-xs font-medium hover:bg-stone-800 dark:hover:bg-white transition-colors"
           >
             新建笔记
           </button>
@@ -498,7 +498,7 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
         <div className="flex-1 min-h-0 overflow-y-auto px-6 sm:px-10 py-6">
           <div className="max-w-[72ch] mx-auto">
             {/* Inline Editable Note Title + Unboxed Metadata Strip */}
-            <div className="pb-4 mb-5 border-b border-stone-900/8">
+            <div className="pb-4 mb-5 border-b border-stone-900/8 dark:border-white/[0.08]">
               <input
                 type="text"
                 value={draftTitle}
@@ -518,10 +518,10 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
                   }
                 }}
                 placeholder="无标题笔记"
-                className="w-full bg-transparent font-display text-[26px] sm:text-[30px] font-semibold tracking-tight text-stone-950 placeholder:text-stone-300 focus:outline-none text-balance"
+                className="w-full bg-transparent font-display text-[26px] sm:text-[30px] font-semibold tracking-tight text-stone-950 dark:text-[#F3F2EE] placeholder:text-stone-300 dark:placeholder:text-zinc-700 focus:outline-none text-balance"
               />
 
-              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500">
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500 dark:text-zinc-400">
                 <span>{activeNote.folder}</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono-tabular">{activeNote.updatedAt}</span>
@@ -540,7 +540,7 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
                           key={t}
                           type="button"
                           onClick={() => onClickTag(t)}
-                          className="text-sky-800 hover:underline font-medium"
+                          className="text-sky-800 dark:text-sky-400 hover:underline font-medium"
                         >
                           #{t}
                         </button>
@@ -616,14 +616,14 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
                     : { top: rect.bottom + 8 }),
                   zIndex: 90,
                 }}
-                className="rounded-2xl bg-[#FCFAF7]/96 backdrop-blur-2xl border border-stone-900/12 shadow-[0_20px_44px_-14px_rgba(28,25,23,0.28)] p-3.5 text-stone-900"
+                className="rounded-2xl bg-[#FCFAF7]/96 dark:bg-[#131318]/96 backdrop-blur-2xl border border-stone-900/12 dark:border-white/[0.14] shadow-[0_20px_44px_-14px_rgba(28,25,23,0.28)] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)] p-3.5 text-stone-900 dark:text-[#F3F2EE]"
               >
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-semibold text-stone-950 truncate">
+                  <span className="font-semibold text-stone-950 dark:text-[#F3F2EE] truncate">
                     {targetTitle}
                     {heading ? ` › ${heading}` : ''}
                   </span>
-                  <span className="text-stone-500 whitespace-nowrap shrink-0">
+                  <span className="text-stone-500 dark:text-zinc-400 whitespace-nowrap shrink-0">
                     {previewTargetNote
                       ? previewTargetNote.folder
                       : '尚未创建'}
@@ -631,16 +631,16 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
                 </div>
 
                 {excerpt ? (
-                  <p className="mt-2 text-[12px] leading-relaxed text-stone-600 line-clamp-4">
+                  <p className="mt-2 text-[12px] leading-relaxed text-stone-600 dark:text-zinc-300 line-clamp-4">
                     {excerpt}
                   </p>
                 ) : (
-                  <p className="mt-2 text-[12px] text-stone-500">
+                  <p className="mt-2 text-[12px] text-stone-500 dark:text-zinc-400">
                     该双链尚未对应已有笔记，点击即可直接新建并开始撰写。
                   </p>
                 )}
 
-                <div className="mt-3 pt-2 border-t border-stone-900/8 flex items-center justify-between gap-2">
+                <div className="mt-3 pt-2 border-t border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -649,7 +649,7 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
                         split: true,
                       });
                     }}
-                    className="text-[11px] font-medium text-stone-600 hover:text-stone-950 transition-colors cursor-pointer"
+                    className="text-[11px] font-medium text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white transition-colors cursor-pointer"
                   >
                     右侧分栏对照
                   </button>
@@ -661,10 +661,10 @@ export const ObsidianEditorPane: React.FC<ObsidianEditorPaneProps> = ({
                         split: false,
                       });
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-medium transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-900 dark:bg-[#F3F2EE] hover:bg-stone-800 dark:hover:bg-white text-white dark:text-[#0B0B0E] text-[11px] font-medium transition-colors cursor-pointer"
                   >
                     <span>{previewTargetNote ? '打开笔记' : '新建并打开'}</span>
-                    <ArrowUpRight className="w-3 h-3 text-amber-300" />
+                    <ArrowUpRight className="w-3 h-3 text-amber-300 dark:text-[#B45309]" />
                   </button>
                 </div>
               </div>

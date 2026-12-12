@@ -392,33 +392,33 @@ export const ArtifactWorkspace: React.FC<ArtifactWorkspaceProps> = ({
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.985 }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      className="absolute inset-0 z-30 bg-[#FAF9F6] flex flex-col overflow-hidden"
+      className="absolute inset-0 z-30 bg-[#FAF9F6] dark:bg-[#070709] flex flex-col overflow-hidden"
     >
       {/* Top Quiet Computationalism Bar */}
-      <div className="h-11 px-4 border-b border-stone-900/8 bg-white flex items-center justify-between gap-4 shrink-0">
+      <div className="h-11 px-4 border-b border-stone-900/8 dark:border-white/[0.08] bg-white dark:bg-[#0B0B0E] flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-stone-100 text-xs font-medium text-stone-700 hover:text-stone-950 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-stone-100 dark:hover:bg-white/[0.07] text-xs font-medium text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Wandering Desktop</span>
           </button>
 
-          <span aria-hidden="true" className="text-stone-300">
+          <span aria-hidden="true" className="text-stone-300 dark:text-zinc-700">
             /
           </span>
 
-          <span className="text-xs font-semibold text-stone-950 whitespace-nowrap shrink-0">
+          <span className="text-xs font-semibold text-stone-950 dark:text-[#F3F2EE] whitespace-nowrap shrink-0">
             Artifact Workspace
           </span>
 
-          <span aria-hidden="true" className="hidden sm:inline text-stone-300">
+          <span aria-hidden="true" className="hidden sm:inline text-stone-300 dark:text-zinc-700">
             ·
           </span>
 
-          <span className="hidden sm:inline text-xs text-stone-500 truncate">
+          <span className="hidden sm:inline text-xs text-stone-500 dark:text-zinc-400 truncate">
             {activeSpace?.name || 'All Spaces'}
           </span>
         </div>
@@ -428,23 +428,23 @@ export const ArtifactWorkspace: React.FC<ArtifactWorkspaceProps> = ({
             <button
               type="button"
               onClick={onOpenCommandPalette}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-stone-900/10 bg-[#FAF9F6] hover:bg-white text-xs text-stone-700 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-stone-900/10 dark:border-white/[0.1] bg-[#FAF9F6] dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] text-xs text-stone-700 dark:text-zinc-200 transition-colors whitespace-nowrap cursor-pointer"
             >
               <Command className="w-3 h-3" />
               <span>Jump</span>
-              <span className="font-mono-tabular text-[10.5px] text-stone-400">
+              <kbd className="font-mono-tabular text-[10px] text-stone-400 dark:text-zinc-400 dark:bg-white/[0.06] dark:px-1 dark:rounded">
                 ⌘K
-              </span>
+              </kbd>
             </button>
           )}
 
           <button
             type="button"
             onClick={() => setExplorerOpen((v) => !v)}
-            className={`p-1.5 rounded-md border transition-colors ${
+            className={`p-1.5 rounded-md border transition-colors cursor-pointer ${
               explorerOpen
-                ? 'bg-stone-100 border-stone-900/15 text-stone-950'
-                : 'bg-white border-stone-900/10 text-stone-500 hover:text-stone-900'
+                ? 'bg-stone-100 dark:bg-white/[0.12] border-stone-900/15 dark:border-white/[0.16] text-stone-950 dark:text-[#F3F2EE]'
+                : 'bg-white dark:bg-[#111115] border-stone-900/10 dark:border-white/[0.08] text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white'
             }`}
             title="Toggle Artifact Explorer"
             aria-label="Toggle Artifact Explorer"
@@ -455,10 +455,10 @@ export const ArtifactWorkspace: React.FC<ArtifactWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => setIntelligenceOpen((v) => !v)}
-            className={`p-1.5 rounded-md border transition-colors ${
+            className={`p-1.5 rounded-md border transition-colors cursor-pointer ${
               intelligenceOpen
-                ? 'bg-stone-100 border-stone-900/15 text-stone-950'
-                : 'bg-white border-stone-900/10 text-stone-500 hover:text-stone-900'
+                ? 'bg-stone-100 dark:bg-white/[0.12] border-stone-900/15 dark:border-white/[0.16] text-stone-950 dark:text-[#F3F2EE]'
+                : 'bg-white dark:bg-[#111115] border-stone-900/10 dark:border-white/[0.08] text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white'
             }`}
             title="Toggle Global Agent Panel"
             aria-label="Toggle Global Agent Panel"

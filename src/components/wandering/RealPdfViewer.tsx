@@ -406,7 +406,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
       onMouseMove={handlePageMouseMove}
       onMouseUp={handlePageMouseUp}
       style={{ width: dimensions.w, height: dimensions.h }}
-      className={`pdf-page-wrapper relative mx-auto bg-white shadow-[0_2px_12px_rgba(28,25,23,0.1)] border border-stone-900/10 select-text overflow-visible shrink-0 ${
+      className={`pdf-page-wrapper relative mx-auto bg-white shadow-[0_8px_28px_rgba(28,25,23,0.12)] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)] border border-stone-900/10 dark:border-white/15 select-text overflow-visible shrink-0 ${
         toolMode === 'highlight'
           ? 'cursor-crosshair'
           : toolMode === 'note'
@@ -934,7 +934,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
 
   return (
     <div
-      className="relative flex flex-col h-full bg-[#F4F3EF] border-r border-stone-900/10 min-w-0"
+      className="relative flex flex-col h-full bg-[#F4F3EF] dark:bg-[#070709] border-r border-stone-900/10 dark:border-white/[0.08] min-w-0"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragOver(true);
@@ -948,10 +948,10 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
       }}
     >
       {/* Compact Real PDF Toolbar */}
-      <div className="h-11 px-3.5 bg-white/85 backdrop-blur-sm border-b border-stone-900/8 flex items-center justify-between gap-2 shrink-0">
+      <div className="h-11 px-3.5 bg-white/85 dark:bg-[#0B0B0E]/92 backdrop-blur-sm border-b border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
         {/* Document Picker + Upload */}
         <div className="flex items-center gap-2 min-w-0">
-          <FileText className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+          <FileText className="w-3.5 h-3.5 text-stone-500 dark:text-zinc-400 shrink-0" />
           <select
             aria-label="切换 PDF 文献"
             value={uploadedFile ? '__uploaded__' : activeDoc.id}
@@ -960,7 +960,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                 onSelectCatalogDoc(e.target.value);
               }
             }}
-            className="text-xs font-medium text-stone-800 bg-stone-100/80 hover:bg-stone-100 border border-stone-900/8 rounded-lg px-2 py-1 max-w-[200px] truncate focus:outline-none"
+            className="text-xs font-medium text-stone-800 dark:text-zinc-200 bg-stone-100/80 dark:bg-[#16161B] hover:bg-stone-100 dark:hover:bg-[#1E1E25] border border-stone-900/8 dark:border-white/[0.1] rounded-lg px-2 py-1 max-w-[200px] truncate focus:outline-none"
           >
             {uploadedFile && (
               <option value="__uploaded__">已上传：{uploadedFile.name}</option>
@@ -985,7 +985,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-900/6 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07] transition-colors whitespace-nowrap shrink-0"
             title="上传本地 PDF 进行实时预览与对话"
           >
             <Upload className="w-3 h-3" />
@@ -995,12 +995,12 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
 
         {/* Page & Zoom Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="flex items-center gap-0.5 text-[11px] font-mono-tabular text-stone-600">
+          <div className="flex items-center gap-0.5 text-[11px] font-mono-tabular text-stone-600 dark:text-zinc-400">
             <button
               type="button"
               onClick={() => jumpToPage(currentPage - 1)}
               disabled={currentPage <= 1}
-              className="p-1 rounded hover:bg-stone-900/6 disabled:opacity-35"
+              className="p-1 rounded hover:bg-stone-900/6 dark:hover:bg-white/[0.08] disabled:opacity-35"
               title="上一页"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -1012,22 +1012,22 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
               type="button"
               onClick={() => jumpToPage(currentPage + 1)}
               disabled={currentPage >= numPages}
-              className="p-1 rounded hover:bg-stone-900/6 disabled:opacity-35"
+              className="p-1 rounded hover:bg-stone-900/6 dark:hover:bg-white/[0.08] disabled:opacity-35"
               title="下一页"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <span aria-hidden="true" className="text-stone-300 text-xs">
+          <span aria-hidden="true" className="text-stone-300 dark:text-zinc-700 text-xs">
             |
           </span>
 
-          <div className="flex items-center gap-0.5 text-[11px] font-mono-tabular text-stone-600">
+          <div className="flex items-center gap-0.5 text-[11px] font-mono-tabular text-stone-600 dark:text-zinc-400">
             <button
               type="button"
               onClick={() => setZoomMultiplier((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
-              className="p-1 rounded hover:bg-stone-900/6"
+              className="p-1 rounded hover:bg-stone-900/6 dark:hover:bg-white/[0.08]"
               title="缩小"
             >
               <ZoomOut className="w-3.5 h-3.5" />
@@ -1035,7 +1035,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
             <button
               type="button"
               onClick={() => setZoomMultiplier(1)}
-              className="px-1.5 py-0.5 rounded hover:bg-stone-900/6 whitespace-nowrap"
+              className="px-1.5 py-0.5 rounded hover:bg-stone-900/6 dark:hover:bg-white/[0.08] whitespace-nowrap"
               title="重置为自适应宽度"
             >
               {Math.round(zoomMultiplier * 100)}%
@@ -1043,7 +1043,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
             <button
               type="button"
               onClick={() => setZoomMultiplier((z) => Math.min(1.8, Number((z + 0.15).toFixed(2))))}
-              className="p-1 rounded hover:bg-stone-900/6"
+              className="p-1 rounded hover:bg-stone-900/6 dark:hover:bg-white/[0.08]"
               title="放大"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -1066,8 +1066,8 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
             }}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium transition-colors whitespace-nowrap shrink-0 ${
               toolMode === 'select'
-                ? 'bg-stone-900 text-white'
-                : 'text-stone-700 hover:bg-stone-900/8'
+                ? 'bg-stone-900 text-white dark:bg-[#F3F2EE] dark:text-[#0B0B0E]'
+                : 'text-stone-700 dark:text-zinc-300 hover:bg-stone-900/8 dark:hover:bg-white/[0.08]'
             }`}
             title="文本选择模式：划词后可快速高亮、贴便签或提问"
           >
@@ -1084,8 +1084,8 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
             }}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium transition-colors whitespace-nowrap shrink-0 ${
               toolMode === 'highlight'
-                ? 'bg-stone-900 text-white'
-                : 'text-stone-700 hover:bg-stone-900/8'
+                ? 'bg-stone-900 text-white dark:bg-[#F3F2EE] dark:text-[#0B0B0E]'
+                : 'text-stone-700 dark:text-zinc-300 hover:bg-stone-900/8 dark:hover:bg-white/[0.08]'
             }`}
             title="拖拽高亮模式：直接拖拽文本或图表区域即高亮并同步到桌面"
           >
@@ -1101,8 +1101,8 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
             }}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium transition-colors whitespace-nowrap shrink-0 ${
               toolMode === 'note'
-                ? 'bg-stone-900 text-white'
-                : 'text-stone-700 hover:bg-stone-900/8'
+                ? 'bg-stone-900 text-white dark:bg-[#F3F2EE] dark:text-[#0B0B0E]'
+                : 'text-stone-700 dark:text-zinc-300 hover:bg-stone-900/8 dark:hover:bg-white/[0.08]'
             }`}
             title="便签模式：点击页面任意位置贴上便签并同步到桌面"
           >
@@ -1110,7 +1110,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
             贴便签
           </button>
 
-          <span aria-hidden="true" className="h-3.5 w-px bg-stone-900/12 mx-1 shrink-0" />
+          <span aria-hidden="true" className="h-3.5 w-px bg-stone-900/12 dark:bg-white/[0.12] mx-1 shrink-0" />
 
           {/* Color Swatches */}
           <div className="flex items-center gap-1 px-0.5 shrink-0" role="group" aria-label="标注颜色">
@@ -1127,15 +1127,15 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                   style={{ backgroundColor: sw.bg }}
                   className={`w-4 h-4 rounded-full border transition-transform ${
                     active
-                      ? 'scale-115 border-stone-900 ring-1 ring-stone-900/25'
-                      : 'border-stone-900/15 hover:scale-105'
+                      ? 'scale-115 border-stone-900 dark:border-white ring-1 ring-stone-900/25 dark:ring-white/40'
+                      : 'border-stone-900/15 dark:border-white/20 hover:scale-105'
                   }`}
                 />
               );
             })}
           </div>
 
-          <span aria-hidden="true" className="h-3.5 w-px bg-stone-900/12 mx-1 shrink-0" />
+          <span aria-hidden="true" className="h-3.5 w-px bg-stone-900/12 dark:bg-white/[0.12] mx-1 shrink-0" />
 
           {/* Synced Annotations Counter Drawer Trigger */}
           <button
@@ -1143,8 +1143,8 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
             onClick={() => setShowSyncedList((v) => !v)}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium transition-colors whitespace-nowrap shrink-0 ${
               showSyncedList
-                ? 'bg-stone-900/12 text-stone-950'
-                : 'text-stone-700 hover:bg-stone-900/8'
+                ? 'bg-stone-900/12 dark:bg-white/15 text-stone-950 dark:text-white'
+                : 'text-stone-700 dark:text-zinc-300 hover:bg-stone-900/8 dark:hover:bg-white/[0.08]'
             }`}
             title="查看已同步到 Wandering 桌面的标注碎片"
           >
@@ -1156,7 +1156,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
 
         {/* Mode subtle cue when Highlight or Sticky Note tool is active */}
         {toolMode !== 'select' && (
-          <div className="px-2.5 py-0.5 rounded-full bg-stone-900/80 text-white text-[10px] shadow-sm">
+          <div className="px-2.5 py-0.5 rounded-full bg-stone-900/85 dark:bg-[#16161B]/95 border border-transparent dark:border-white/[0.12] text-white text-[10px] shadow-sm">
             {toolMode === 'highlight'
               ? '拖拽划选正文或框选图表即可高亮，并自动生成桌面碎片卡片'
               : '点击 PDF 页面任意处即可添加便签，并自动同步到桌面'}
@@ -1171,23 +1171,23 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
               initial={{ opacity: 0, y: -4, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.97 }}
-              className="pointer-events-auto w-80 max-h-64 overflow-y-auto rounded-2xl bg-white/95 backdrop-blur-md border border-stone-900/12 shadow-2xl p-3 space-y-2 text-xs"
+              className="pointer-events-auto w-80 max-h-64 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#111115]/96 backdrop-blur-md border border-stone-900/12 dark:border-white/[0.12] shadow-2xl p-3 space-y-2 text-xs"
             >
-              <div className="flex items-center justify-between pb-1.5 border-b border-stone-900/8">
-                <span className="font-semibold text-stone-900">
+              <div className="flex items-center justify-between pb-1.5 border-b border-stone-900/8 dark:border-white/[0.08]">
+                <span className="font-semibold text-stone-900 dark:text-zinc-100">
                   已同步至桌面 ({docAnnotations.length})
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowSyncedList(false)}
-                  className="p-0.5 rounded text-stone-400 hover:text-stone-800"
+                  className="p-0.5 rounded text-stone-400 hover:text-stone-800 dark:hover:text-white"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               {docAnnotations.length === 0 ? (
-                <p className="text-[11px] text-stone-500 py-3 text-center">
+                <p className="text-[11px] text-stone-500 dark:text-zinc-400 py-3 text-center">
                   用「拖拽高亮」或「贴便签」标注原文后，碎片卡片会自动同步到 Wandering 桌面。
                 </p>
               ) : (
@@ -1195,7 +1195,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                   {docAnnotations.map((ann) => (
                     <div
                       key={ann.id}
-                      className="rounded-xl p-2 bg-stone-50 hover:bg-stone-100/90 border border-stone-900/6 flex items-start justify-between gap-2"
+                      className="rounded-xl p-2 bg-stone-50 dark:bg-[#16161B] hover:bg-stone-100/90 dark:hover:bg-[#1E1E25] border border-stone-900/6 dark:border-white/[0.08] flex items-start justify-between gap-2"
                     >
                       <button
                         type="button"
@@ -1208,7 +1208,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                         }}
                         className="text-left min-w-0 flex-1"
                       >
-                        <div className="flex items-center gap-1.5 text-[10px] text-stone-500">
+                        <div className="flex items-center gap-1.5 text-[10px] text-stone-500 dark:text-zinc-400">
                           <span
                             className="w-2 h-2 rounded-full shrink-0"
                             style={{ backgroundColor: ANNOTATION_PALETTE[ann.color].ring }}
@@ -1217,14 +1217,14 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
                             {ann.kind === 'sticky-note' ? '便签' : '高亮'} · p.{ann.pageNumber}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[11px] font-medium text-stone-800 line-clamp-2">
+                        <div className="mt-0.5 text-[11px] font-medium text-stone-800 dark:text-zinc-200 line-clamp-2">
                           {ann.noteText || ann.excerpt}
                         </div>
                       </button>
                       <button
                         type="button"
                         onClick={() => onDeleteAnnotation(ann.id)}
-                        className="p-1 text-stone-400 hover:text-red-600 shrink-0"
+                        className="p-1 text-stone-400 hover:text-red-500 shrink-0"
                         title="删除标注并移除对应桌面卡片"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -1254,7 +1254,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
               exit={{ opacity: 0, y: 4, scale: 0.96 }}
               transition={{ duration: 0.14 }}
               style={{ left: selectionPopup.x, top: selectionPopup.y }}
-              className="absolute z-30 bg-stone-900 text-white rounded-full px-2 py-1 shadow-xl flex items-center gap-0.5 text-[11px] border border-white/15"
+              className="absolute z-30 bg-stone-900 dark:bg-[#141419] text-white rounded-full px-2 py-1 shadow-2xl flex items-center gap-0.5 text-[11px] border border-white/15"
             >
               <button
                 type="button"
@@ -1340,14 +1340,14 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
         </AnimatePresence>
 
         {loading && (
-          <div className="h-64 flex flex-col items-center justify-center gap-2 text-xs text-stone-500">
-            <Loader2 className="w-5 h-5 animate-spin text-stone-700" />
+          <div className="h-64 flex flex-col items-center justify-center gap-2 text-xs text-stone-500 dark:text-zinc-400">
+            <Loader2 className="w-5 h-5 animate-spin text-stone-700 dark:text-zinc-300" />
             <span>正在渲染真实 PDF 页面与可选中文本层...</span>
           </div>
         )}
 
         {error && (
-          <div className="rounded-xl bg-red-50 border border-red-900/12 p-4 flex items-center gap-2 text-xs text-red-900">
+          <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-900/12 dark:border-red-500/25 p-4 flex items-center gap-2 text-xs text-red-900 dark:text-red-200">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -1384,29 +1384,29 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
 
       {/* Drag & Drop PDF overlay */}
       {isDragOver && (
-        <div className="absolute inset-0 z-40 bg-stone-900/20 backdrop-blur-xs flex items-center justify-center p-6 pointer-events-none">
-          <div className="rounded-2xl bg-white px-6 py-4 shadow-xl border border-stone-900/12 text-sm font-medium text-stone-900">
+        <div className="absolute inset-0 z-40 bg-stone-900/20 dark:bg-black/60 backdrop-blur-xs flex items-center justify-center p-6 pointer-events-none">
+          <div className="rounded-2xl bg-white dark:bg-[#16161B] px-6 py-4 shadow-xl border border-stone-900/12 dark:border-white/15 text-sm font-medium text-stone-900 dark:text-zinc-100">
             松开即可载入本地 PDF 文档
           </div>
         </div>
       )}
 
-      {/* Floating Bottom-Left Insight Chip matching Page 11 Prototype Screenshot */}
-      <div className="absolute bottom-4 left-4 z-20 max-w-[230px]">
+      {/* Floating Bottom-Left Insight Chip */}
+      <div className="absolute bottom-4 left-4 z-20 max-w-[238px]">
         <button
           type="button"
           onClick={() => onTriggerFloatingInsight(activeDoc.floatingInsight)}
-          className="text-left rounded-xl bg-[#FAF4EA]/95 hover:bg-[#FAF4EA] backdrop-blur-md border border-amber-900/15 shadow-md px-3 py-2.5 transition-all hover:shadow-lg group"
+          className="text-left rounded-xl bg-[#FAF4EA]/95 dark:bg-[#141419]/92 hover:bg-[#FAF4EA] dark:hover:bg-[#1A1A22] backdrop-blur-md border border-amber-900/15 dark:border-white/[0.12] shadow-md dark:shadow-2xl px-3 py-2.5 transition-all hover:shadow-lg group"
         >
           <div className="inline-flex items-center gap-1.5 mb-1">
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-amber-600/15 text-[10px] font-bold text-amber-900">
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-amber-600/15 dark:bg-[#D97757]/20 text-[10px] font-bold text-amber-900 dark:text-[#F2A98E]">
               In
             </span>
-            <span className="text-[10px] font-medium text-amber-900/70 group-hover:text-amber-900">
+            <span className="text-[10px] font-medium text-amber-900/70 dark:text-zinc-400 group-hover:text-amber-900 dark:group-hover:text-zinc-200">
               点击发起漫游路径
             </span>
           </div>
-          <div className="text-[11px] font-medium leading-snug text-stone-800">
+          <div className="text-[11px] font-medium leading-snug text-stone-800 dark:text-zinc-200">
             {activeDoc.floatingInsight}
           </div>
         </button>

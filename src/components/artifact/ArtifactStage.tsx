@@ -145,20 +145,20 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
   return (
     <section
       aria-label="Artifact Workspace Center Stage"
-      className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#FAF9F6] relative overflow-hidden"
+      className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#FAF9F6] dark:bg-[#070709] relative overflow-hidden transition-colors"
     >
       {/* Top Quiet Computationalism Artifact Header */}
-      <div className="px-6 py-3.5 border-b border-stone-900/8 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="px-6 py-3.5 border-b border-stone-900/8 dark:border-white/[0.08] bg-white dark:bg-[#0B0B0E] flex flex-wrap items-center justify-between gap-3 shrink-0 transition-colors">
         <div className="min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <ArtifactTypeIcon type={artifact.type} className="w-4 h-4 text-stone-700 shrink-0" />
-            <h1 className="font-display text-[17px] font-semibold tracking-tight text-stone-950 truncate">
+            <ArtifactTypeIcon type={artifact.type} className="w-4 h-4 text-stone-700 dark:text-[#E28564] shrink-0" />
+            <h1 className="font-display text-[17px] font-semibold tracking-tight text-stone-950 dark:text-[#F3F2EE] truncate">
               {artifact.displayTitle}
             </h1>
           </div>
           {/* Zero-pill unboxed metadata separated by typographic dots */}
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-stone-500">
-            <span className="font-mono-tabular text-stone-700">{artifact.name}</span>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-zinc-500">
+            <span className="font-mono-tabular text-stone-700 dark:text-zinc-300">{artifact.name}</span>
             <span aria-hidden="true">·</span>
             <span>{ARTIFACT_TYPE_LABELS[artifact.type]}</span>
             <span aria-hidden="true">·</span>
@@ -166,20 +166,20 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
             <span aria-hidden="true">·</span>
             <span>{artifact.metaAuthor}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono-tabular text-stone-700">v{latestVersion}</span>
+            <span className="font-mono-tabular text-stone-700 dark:text-zinc-300">v{latestVersion}</span>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           {artifact.type === 'markdown' && (
-            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-stone-100 border border-stone-900/8 mr-1">
+            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-stone-100 dark:bg-white/[0.04] border border-stone-900/8 dark:border-white/[0.08] mr-1">
               <button
                 type="button"
                 onClick={() => setMdViewMode('rendered')}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                   mdViewMode === 'rendered'
-                    ? 'bg-white text-stone-950 shadow-sm'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-white dark:bg-[#18181E] text-stone-950 dark:text-[#F3F2EE] shadow-sm dark:shadow-none dark:border dark:border-white/[0.1]'
+                    : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -190,8 +190,8 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                 onClick={() => setMdViewMode('raw')}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                   mdViewMode === 'raw'
-                    ? 'bg-white text-stone-950 shadow-sm'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-white dark:bg-[#18181E] text-stone-950 dark:text-[#F3F2EE] shadow-sm dark:shadow-none dark:border dark:border-white/[0.1]'
+                    : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
                 }`}
               >
                 <Code2 className="w-3.5 h-3.5" />
@@ -206,8 +206,8 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
             aria-expanded={graphOpen}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
               graphOpen
-                ? 'bg-stone-900 text-white border-stone-900'
-                : 'bg-white text-stone-700 border-stone-900/12 hover:border-stone-900/25 hover:text-stone-950'
+                ? 'bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] border-stone-900 dark:border-[#F3F2EE]'
+                : 'bg-white dark:bg-[#141419] text-stone-700 dark:text-zinc-300 border-stone-900/12 dark:border-white/[0.1] hover:border-stone-900/25 dark:hover:border-white/[0.2] hover:text-stone-950 dark:hover:text-[#F3F2EE]'
             }`}
           >
             <Network className="w-3.5 h-3.5" />
@@ -220,8 +220,8 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
             aria-expanded={historyOpen}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
               historyOpen
-                ? 'bg-stone-900 text-white border-stone-900'
-                : 'bg-white text-stone-700 border-stone-900/12 hover:border-stone-900/25 hover:text-stone-950'
+                ? 'bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] border-stone-900 dark:border-[#F3F2EE]'
+                : 'bg-white dark:bg-[#141419] text-stone-700 dark:text-zinc-300 border-stone-900/12 dark:border-white/[0.1] hover:border-stone-900/25 dark:hover:border-white/[0.2] hover:text-stone-950 dark:hover:text-[#F3F2EE]'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -233,8 +233,8 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
 
       {/* Section / Content Navigation Strip */}
       {artifact.outline.length > 0 && (
-        <div className="px-6 py-2 border-b border-stone-900/6 bg-[#FAF9F6] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-          <span className="text-[11px] font-medium text-stone-400 mr-1 whitespace-nowrap shrink-0">
+        <div className="px-6 py-2 border-b border-stone-900/6 dark:border-white/[0.06] bg-[#FAF9F6] dark:bg-[#09090C] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 transition-colors">
+          <span className="text-[11px] font-medium text-stone-400 dark:text-zinc-500 mr-1 whitespace-nowrap shrink-0">
             Sections:
           </span>
           {artifact.outline.map((ol) => {
@@ -246,8 +246,8 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                 onClick={() => onNavigateArtifact(artifact.id, ol.targetUnitId)}
                 className={`px-2.5 py-1 rounded-md text-[11.5px] transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-stone-900 text-white font-medium'
-                    : 'text-stone-600 hover:text-stone-950 hover:bg-stone-900/6'
+                    ? 'bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] font-medium'
+                    : 'text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-zinc-100 hover:bg-stone-900/6 dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {ol.label}
@@ -259,27 +259,27 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
 
       {/* Collapsible Lightweight Relationship Visualizer */}
       {graphOpen && (
-        <div className="border-b border-stone-900/8 bg-white px-6 py-4 shrink-0">
+        <div className="border-b border-stone-900/8 dark:border-white/[0.08] bg-white dark:bg-[#0D0D11] px-6 py-4 shrink-0 transition-colors">
           <div className="flex items-center justify-between mb-2">
             <div>
-              <h2 className="text-xs font-semibold text-stone-900">
+              <h2 className="text-xs font-semibold text-stone-900 dark:text-[#F3F2EE]">
                 Artifact Relationship Graph
               </h2>
-              <p className="text-[11px] text-stone-500">
+              <p className="text-[11px] text-stone-500 dark:text-zinc-400">
                 Click any node or edge to navigate directly to linked artifacts and passages.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setGraphOpen(false)}
-              className="p-1 rounded-md text-stone-400 hover:text-stone-800 hover:bg-stone-100"
+              className="p-1 rounded-md text-stone-400 hover:text-stone-800 dark:hover:text-zinc-200 hover:bg-stone-100 dark:hover:bg-white/[0.06]"
               aria-label="Close relationship map"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="rounded-xl border border-stone-900/8 bg-[#FAF9F6] overflow-x-auto">
+          <div className="rounded-xl border border-stone-900/8 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#09090C] overflow-x-auto">
             <svg
               viewBox={`0 0 ${relationshipLayout.width} ${relationshipLayout.height}`}
               className="w-full max-w-[660px] h-[196px] mx-auto block"
@@ -305,7 +305,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                       y1={from.y}
                       x2={to.x}
                       y2={to.y}
-                      stroke={isIncident ? '#1C1917' : '#D6D3D1'}
+                      className={
+                        isIncident
+                          ? 'stroke-[#1C1917] dark:stroke-[#E28564]'
+                          : 'stroke-[#D6D3D1] dark:stroke-white/20'
+                      }
                       strokeWidth={isIncident ? 1.5 : 1}
                       strokeDasharray={isIncident ? undefined : '4 3'}
                     />
@@ -315,8 +319,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                       width={68}
                       height={18}
                       rx={4}
-                      fill="#FAF9F6"
-                      stroke={isIncident ? 'rgba(28,25,23,0.18)' : 'rgba(28,25,23,0.08)'}
+                      className={`fill-[#FAF9F6] dark:fill-[#0F0F14] ${
+                        isIncident
+                          ? 'stroke-[#1C1917]/20 dark:stroke-[#E28564]/45'
+                          : 'stroke-[#1C1917]/10 dark:stroke-white/10'
+                      }`}
                     />
                     <text
                       x={mx}
@@ -324,7 +331,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                       textAnchor="middle"
                       fontSize="9.5"
                       fontFamily="var(--font-mono)"
-                      fill={isIncident ? '#1C1917' : '#78716C'}
+                      className={
+                        isIncident
+                          ? 'fill-[#1C1917] dark:fill-[#F3F2EE]'
+                          : 'fill-[#78716C] dark:fill-zinc-400'
+                      }
                     >
                       {rel.verb}
                     </text>
@@ -347,8 +358,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                       width={128}
                       height={36}
                       rx={8}
-                      fill={isCurrent ? '#1C1917' : '#FFFFFF'}
-                      stroke={isCurrent ? '#1C1917' : 'rgba(28,25,23,0.16)'}
+                      className={
+                        isCurrent
+                          ? 'fill-[#1C1917] dark:fill-[#F3F2EE] stroke-[#1C1917] dark:stroke-[#F3F2EE]'
+                          : 'fill-white dark:fill-[#16161C] stroke-[#1C1917]/15 dark:stroke-white/15'
+                      }
                       strokeWidth={1.2}
                     />
                     <text
@@ -357,7 +371,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                       textAnchor="middle"
                       fontSize="11"
                       fontWeight={isCurrent ? '600' : '500'}
-                      fill={isCurrent ? '#FFFFFF' : '#1C1917'}
+                      className={
+                        isCurrent
+                          ? 'fill-white dark:fill-[#0B0B0E]'
+                          : 'fill-[#1C1917] dark:fill-[#F3F2EE]'
+                      }
                     >
                       {node.name.length > 18 ? `${node.name.slice(0, 17)}…` : node.name}
                     </text>
@@ -367,7 +385,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                       textAnchor="middle"
                       fontSize="9"
                       fontFamily="var(--font-mono)"
-                      fill={isCurrent ? '#D6D3D1' : '#78716C'}
+                      className={
+                        isCurrent
+                          ? 'fill-[#D6D3D1] dark:fill-zinc-600'
+                          : 'fill-[#78716C] dark:fill-zinc-400'
+                      }
                     >
                       {node.extension}
                     </text>
@@ -381,18 +403,18 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
 
       {/* Collapsible Version History Panel */}
       {historyOpen && (
-        <div className="border-b border-stone-900/8 bg-white px-6 py-4 shrink-0">
+        <div className="border-b border-stone-900/8 dark:border-white/[0.08] bg-white dark:bg-[#0D0D11] px-6 py-4 shrink-0 transition-colors">
           <div className="flex items-center justify-between mb-2.5">
             <div className="flex items-center gap-2">
-              <GitBranch className="w-3.5 h-3.5 text-stone-700" />
-              <h2 className="text-xs font-semibold text-stone-900">
+              <GitBranch className="w-3.5 h-3.5 text-stone-700 dark:text-[#E28564]" />
+              <h2 className="text-xs font-semibold text-stone-900 dark:text-[#F3F2EE]">
                 Version History · {artifact.name}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setHistoryOpen(false)}
-              className="p-1 rounded-md text-stone-400 hover:text-stone-800 hover:bg-stone-100"
+              className="p-1 rounded-md text-stone-400 hover:text-stone-800 dark:hover:text-zinc-200 hover:bg-stone-100 dark:hover:bg-white/[0.06]"
               aria-label="Close version history"
             >
               <X className="w-3.5 h-3.5" />
@@ -405,27 +427,27 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
               return (
                 <div
                   key={ver.version}
-                  className="flex items-start justify-between gap-4 px-3 py-2.5 rounded-lg border border-stone-900/8 bg-[#FAF9F6]"
+                  className="flex items-start justify-between gap-4 px-3 py-2.5 rounded-lg border border-stone-900/8 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#141419]"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="font-mono-tabular font-semibold text-stone-950">
+                      <span className="font-mono-tabular font-semibold text-stone-950 dark:text-[#F3F2EE]">
                         v{ver.version}
                       </span>
-                      <span aria-hidden="true" className="text-stone-300">·</span>
-                      <span className="text-stone-700 font-medium">{ver.author}</span>
-                      <span aria-hidden="true" className="text-stone-300">·</span>
-                      <span className="font-mono-tabular text-stone-500">{ver.timestamp}</span>
+                      <span aria-hidden="true" className="text-stone-300 dark:text-zinc-700">·</span>
+                      <span className="text-stone-700 dark:text-zinc-300 font-medium">{ver.author}</span>
+                      <span aria-hidden="true" className="text-stone-300 dark:text-zinc-700">·</span>
+                      <span className="font-mono-tabular text-stone-500 dark:text-zinc-500">{ver.timestamp}</span>
                       {isCurrent && (
                         <>
-                          <span aria-hidden="true" className="text-stone-300">·</span>
-                          <span className="text-emerald-800 font-medium">Current</span>
+                          <span aria-hidden="true" className="text-stone-300 dark:text-zinc-700">·</span>
+                          <span className="text-emerald-800 dark:text-emerald-400 font-medium">Current</span>
                         </>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-stone-600">{ver.summary}</p>
+                    <p className="mt-1 text-xs text-stone-600 dark:text-zinc-400">{ver.summary}</p>
                     {ver.provenance && ver.provenance.length > 0 && (
-                      <div className="mt-1 text-[11px] text-stone-500">
+                      <div className="mt-1 text-[11px] text-stone-500 dark:text-zinc-500">
                         Provenance: {ver.provenance.join(' · ')}
                       </div>
                     )}
@@ -435,7 +457,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                     <button
                       type="button"
                       onClick={() => onRestoreVersion(artifact.id, ver.version)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-stone-900/12 bg-white text-[11px] font-medium text-stone-700 hover:text-stone-950 hover:border-stone-900/30 shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-stone-900/12 dark:border-white/[0.12] bg-white dark:bg-[#1B1B22] text-[11px] font-medium text-stone-700 dark:text-zinc-200 hover:text-stone-950 dark:hover:text-white hover:border-stone-900/30 dark:hover:border-white/[0.25] shrink-0"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Restore v{ver.version}</span>
@@ -453,13 +475,13 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
         <div className="max-w-[740px] mx-auto pb-10">
           {/* Pending Transform Banner if this artifact has an unreviewed proposal */}
           {pendingProposalForArtifact && (
-            <div className="mb-6 rounded-xl border border-amber-700/25 bg-amber-50/70 p-4">
+            <div className="mb-6 rounded-xl border border-amber-700/25 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/25 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-semibold text-stone-950">
+                  <div className="text-xs font-semibold text-stone-950 dark:text-[#F3F2EE]">
                     Proposed Change Awaiting Review · {pendingProposalForArtifact.targetArtifactName}
                   </div>
-                  <p className="mt-1 text-xs text-stone-700 leading-relaxed">
+                  <p className="mt-1 text-xs text-stone-700 dark:text-zinc-300 leading-relaxed">
                     {pendingProposalForArtifact.rationale}
                   </p>
                 </div>
@@ -467,14 +489,14 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                   <button
                     type="button"
                     onClick={() => onRejectProposal(pendingProposalForArtifact.id)}
-                    className="px-3 py-1.5 rounded-lg border border-stone-900/15 bg-white text-xs font-medium text-stone-700 hover:text-stone-950 transition-colors"
+                    className="px-3 py-1.5 rounded-lg border border-stone-900/15 dark:border-white/[0.12] bg-white dark:bg-[#16161B] text-xs font-medium text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white transition-colors"
                   >
                     Reject
                   </button>
                   <button
                     type="button"
                     onClick={() => onAcceptProposal(pendingProposalForArtifact.id)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-stone-900 text-white text-xs font-medium hover:bg-stone-800 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] text-xs font-medium hover:bg-stone-800 dark:hover:bg-white transition-colors"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>Accept & Apply (v{latestVersion + 1})</span>
@@ -483,11 +505,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
               </div>
 
               {/* Compact Before/After Diff Preview */}
-              <div className="mt-3 rounded-lg border border-stone-900/10 bg-white p-3 font-mono-tabular text-[11.5px] leading-relaxed overflow-x-auto">
-                <div className="text-stone-500 whitespace-pre-wrap">
+              <div className="mt-3 rounded-lg border border-stone-900/10 dark:border-white/[0.08] bg-white dark:bg-[#0D0D11] p-3 font-mono-tabular text-[11.5px] leading-relaxed overflow-x-auto">
+                <div className="text-stone-500 dark:text-zinc-400 whitespace-pre-wrap">
                   {pendingProposalForArtifact.beforeExcerpt}
                 </div>
-                <div className="mt-2 pt-2 border-t border-stone-900/8 text-emerald-900 bg-emerald-50/80 rounded px-2 py-1.5 whitespace-pre-wrap">
+                <div className="mt-2 pt-2 border-t border-stone-900/8 dark:border-white/[0.08] text-emerald-900 dark:text-emerald-200 bg-emerald-50/80 dark:bg-emerald-950/35 rounded px-2 py-1.5 whitespace-pre-wrap">
                   + ## {pendingProposalForArtifact.newBlock.heading}
                   {'\n'}
                   {pendingProposalForArtifact.newBlock.body
@@ -501,15 +523,15 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
 
           {/* 1. PDF RESEARCH PAPER PREVIEW */}
           {artifact.type === 'pdf' && artifact.pdfSections && (
-            <div className="bg-white rounded-xl border border-stone-900/10 shadow-[0_1px_3px_rgba(28,25,23,0.04)] px-8 py-9 space-y-8">
-              <div className="pb-5 border-b border-stone-900/8">
-                <div className="text-[11px] font-mono-tabular text-stone-500">
+            <div className="bg-white dark:bg-[#111115] rounded-xl border border-stone-900/10 dark:border-white/[0.1] shadow-[0_1px_3px_rgba(28,25,23,0.04)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.05)] px-8 py-9 space-y-8 transition-colors">
+              <div className="pb-5 border-b border-stone-900/8 dark:border-white/[0.08]">
+                <div className="text-[11px] font-mono-tabular text-stone-500 dark:text-zinc-400">
                   {artifact.metaAuthor} · {artifact.name}
                 </div>
-                <h2 className="mt-2 font-display text-2xl font-semibold text-stone-950 tracking-tight leading-snug text-balance">
+                <h2 className="mt-2 font-display text-2xl font-semibold text-stone-950 dark:text-[#F3F2EE] tracking-tight leading-snug text-balance">
                   {artifact.displayTitle}
                 </h2>
-                <p className="mt-2 text-xs text-stone-600 leading-relaxed">
+                <p className="mt-2 text-xs text-stone-600 dark:text-zinc-400 leading-relaxed">
                   {artifact.summary}
                 </p>
               </div>
@@ -517,13 +539,13 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
               {artifact.pdfSections.map((sec) => (
                 <div key={sec.id} className="space-y-3">
                   <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="text-sm font-semibold text-stone-950">
-                      <span className="font-mono-tabular text-stone-500 mr-2">
+                    <h3 className="text-sm font-semibold text-stone-950 dark:text-[#F3F2EE]">
+                      <span className="font-mono-tabular text-stone-500 dark:text-[#E28564] mr-2">
                         {sec.sectionNumber}
                       </span>
                       {sec.heading}
                     </h3>
-                    <span className="font-mono-tabular text-[11px] text-stone-400 shrink-0">
+                    <span className="font-mono-tabular text-[11px] text-stone-400 dark:text-zinc-500 shrink-0">
                       p. {sec.pageNumber}
                     </span>
                   </div>
@@ -562,11 +584,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                           }}
                           className={`group rounded-lg px-3.5 py-2.5 -mx-3.5 transition-colors cursor-pointer ${
                             active
-                              ? 'bg-stone-100 ring-1 ring-stone-900/25'
-                              : 'hover:bg-stone-50'
+                              ? 'bg-stone-100 dark:bg-white/[0.08] ring-1 ring-stone-900/25 dark:ring-[#E28564]/50'
+                              : 'hover:bg-stone-50 dark:hover:bg-white/[0.03]'
                           }`}
                         >
-                          <p className="text-[14.5px] leading-[1.72] text-stone-800">
+                          <p className="text-[14.5px] leading-[1.72] text-stone-800 dark:text-zinc-200">
                             {p.text}
                           </p>
                           <div className="mt-1.5 flex items-center justify-between gap-3">
@@ -580,7 +602,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                                     p.citationTarget!.unitId
                                   );
                                 }}
-                                className="inline-flex items-center gap-1 text-[11.5px] font-medium text-sky-800 hover:underline"
+                                className="inline-flex items-center gap-1 text-[11.5px] font-medium text-sky-800 dark:text-sky-400 hover:underline"
                               >
                                 <ArrowUpRight className="w-3 h-3" />
                                 <span>{p.citationTarget.label}</span>
@@ -591,8 +613,8 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                             <span
                               className={`text-[11px] transition-opacity ${
                                 active
-                                  ? 'text-stone-700 opacity-100 font-medium'
-                                  : 'text-stone-400 opacity-0 group-hover:opacity-100'
+                                  ? 'text-stone-700 dark:text-[#E28564] opacity-100 font-medium'
+                                  : 'text-stone-400 dark:text-zinc-500 opacity-0 group-hover:opacity-100'
                               }`}
                             >
                               {active ? 'Selected for Agent' : 'Click to select'}
@@ -609,18 +631,18 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
 
           {/* 2. MARKDOWN NOTE PREVIEW */}
           {artifact.type === 'markdown' && artifact.markdownBlocks && (
-            <div className="bg-white rounded-xl border border-stone-900/10 shadow-[0_1px_3px_rgba(28,25,23,0.04)] px-8 py-9">
-              <div className="pb-5 mb-6 border-b border-stone-900/8">
-                <h2 className="font-display text-2xl font-semibold text-stone-950 tracking-tight">
+            <div className="bg-white dark:bg-[#111115] rounded-xl border border-stone-900/10 dark:border-white/[0.1] shadow-[0_1px_3px_rgba(28,25,23,0.04)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.05)] px-8 py-9 transition-colors">
+              <div className="pb-5 mb-6 border-b border-stone-900/8 dark:border-white/[0.08]">
+                <h2 className="font-display text-2xl font-semibold text-stone-950 dark:text-[#F3F2EE] tracking-tight">
                   {artifact.displayTitle}
                 </h2>
-                <div className="mt-1.5 text-xs text-stone-500">
+                <div className="mt-1.5 text-xs text-stone-500 dark:text-zinc-400">
                   {artifact.metaAuthor} · Updated {artifact.updatedAt} · Version {latestVersion}
                 </div>
               </div>
 
               {mdViewMode === 'raw' ? (
-                <pre className="font-mono-tabular text-[12.5px] leading-relaxed text-stone-800 whitespace-pre-wrap bg-[#FAF9F6] p-5 rounded-lg border border-stone-900/8">
+                <pre className="font-mono-tabular text-[12.5px] leading-relaxed text-stone-800 dark:text-zinc-200 whitespace-pre-wrap bg-[#FAF9F6] dark:bg-[#0A0A0D] p-5 rounded-lg border border-stone-900/8 dark:border-white/[0.08]">
                   {rawMarkdownText}
                 </pre>
               ) : (
@@ -656,23 +678,23 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                         }}
                         className={`rounded-lg px-4 py-3 -mx-4 transition-colors cursor-pointer ${
                           active
-                            ? 'bg-stone-100 ring-1 ring-stone-900/25'
+                            ? 'bg-stone-100 dark:bg-white/[0.08] ring-1 ring-stone-900/25 dark:ring-[#E28564]/50'
                             : block.isNew
-                              ? 'bg-emerald-50/55 border border-emerald-900/15'
-                              : 'hover:bg-stone-50'
+                              ? 'bg-emerald-50/55 dark:bg-emerald-950/30 border border-emerald-900/15 dark:border-emerald-500/25'
+                              : 'hover:bg-stone-50 dark:hover:bg-white/[0.03]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-3">
-                          <h3 className="text-[15px] font-semibold text-stone-950">
+                          <h3 className="text-[15px] font-semibold text-stone-950 dark:text-[#F3F2EE]">
                             {block.heading}
                           </h3>
                           {block.isNew && (
-                            <span className="font-mono-tabular text-[11px] font-medium text-emerald-800">
+                            <span className="font-mono-tabular text-[11px] font-medium text-emerald-800 dark:text-emerald-400">
                               Added in v{latestVersion}
                             </span>
                           )}
                         </div>
-                        <div className="mt-2 text-[14.5px] leading-[1.72] text-stone-800 whitespace-pre-line">
+                        <div className="mt-2 text-[14.5px] leading-[1.72] text-stone-800 dark:text-zinc-200 whitespace-pre-line">
                           {block.body}
                         </div>
                         {block.citationTarget && (
@@ -685,7 +707,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                                 block.citationTarget!.unitId
                               );
                             }}
-                            className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-medium text-sky-800 hover:underline"
+                            className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-medium text-sky-800 dark:text-sky-400 hover:underline"
                           >
                             <ArrowUpRight className="w-3 h-3" />
                             <span>Source: {block.citationTarget.label}</span>
@@ -701,12 +723,12 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
 
           {/* 3. WORD DOCUMENT PREVIEW */}
           {artifact.type === 'docx' && artifact.docxBlocks && (
-            <div className="bg-white rounded-xl border border-stone-900/10 shadow-[0_1px_3px_rgba(28,25,23,0.04)] px-9 py-10 space-y-6">
-              <div className="pb-5 border-b border-stone-900/8">
-                <div className="text-[11px] font-mono-tabular text-stone-500">
+            <div className="bg-white dark:bg-[#111115] rounded-xl border border-stone-900/10 dark:border-white/[0.1] shadow-[0_1px_3px_rgba(28,25,23,0.04)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.05)] px-9 py-10 space-y-6 transition-colors">
+              <div className="pb-5 border-b border-stone-900/8 dark:border-white/[0.08]">
+                <div className="text-[11px] font-mono-tabular text-stone-500 dark:text-zinc-400">
                   Word Document · {artifact.name}
                 </div>
-                <h2 className="mt-1.5 font-display text-2xl font-semibold text-stone-950">
+                <h2 className="mt-1.5 font-display text-2xl font-semibold text-stone-950 dark:text-[#F3F2EE]">
                   {artifact.displayTitle}
                 </h2>
               </div>
@@ -727,18 +749,20 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                       })
                     }
                     className={`rounded-lg px-4 py-3 -mx-4 cursor-pointer transition-colors ${
-                      active ? 'bg-stone-100 ring-1 ring-stone-900/25' : 'hover:bg-stone-50'
+                      active
+                        ? 'bg-stone-100 dark:bg-white/[0.08] ring-1 ring-stone-900/25 dark:ring-[#E28564]/50'
+                        : 'hover:bg-stone-50 dark:hover:bg-white/[0.03]'
                     }`}
                   >
-                    <h3 className="text-sm font-semibold text-stone-950">
+                    <h3 className="text-sm font-semibold text-stone-950 dark:text-[#F3F2EE]">
                       {blk.sectionTitle}
                     </h3>
-                    <p className="mt-1.5 text-[14.5px] leading-[1.7] text-stone-800">
+                    <p className="mt-1.5 text-[14.5px] leading-[1.7] text-stone-800 dark:text-zinc-200">
                       {blk.body}
                     </p>
                     {blk.reviewComment && (
-                      <div className="mt-2.5 rounded-lg border border-stone-900/10 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-600">
-                        <span className="font-semibold text-stone-900">
+                      <div className="mt-2.5 rounded-lg border border-stone-900/10 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#0B0B0E] px-3 py-2 text-xs text-stone-600 dark:text-zinc-400">
+                        <span className="font-semibold text-stone-900 dark:text-zinc-200">
                           Review remark ({blk.reviewComment.author}):
                         </span>{' '}
                         {blk.reviewComment.note}
@@ -752,17 +776,17 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
 
           {/* 4. IMAGE / INTERACTIVE DIAGRAM PREVIEW */}
           {artifact.type === 'image' && artifact.diagramRegions && (
-            <div className="bg-white rounded-xl border border-stone-900/10 shadow-[0_1px_3px_rgba(28,25,23,0.04)] p-6 space-y-5">
+            <div className="bg-white dark:bg-[#111115] rounded-xl border border-stone-900/10 dark:border-white/[0.1] shadow-[0_1px_3px_rgba(28,25,23,0.04)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.05)] p-6 space-y-5 transition-colors">
               <div>
-                <h2 className="font-display text-xl font-semibold text-stone-950">
+                <h2 className="font-display text-xl font-semibold text-stone-950 dark:text-[#F3F2EE]">
                   {artifact.displayTitle}
                 </h2>
-                <p className="mt-1 text-xs text-stone-500">
+                <p className="mt-1 text-xs text-stone-500 dark:text-zinc-400">
                   Click any region inside Diagram.png to inspect its role and jump to cited passages.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-stone-900/10 bg-[#FAF9F6] p-4 overflow-x-auto">
+              <div className="rounded-xl border border-stone-900/10 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#09090C] p-4 overflow-x-auto">
                 <svg viewBox="0 0 660 440" className="w-full h-auto block">
                   <defs>
                     <pattern
@@ -774,7 +798,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                       <path
                         d="M 20 0 L 0 0 0 20"
                         fill="none"
-                        stroke="rgba(28,25,23,0.045)"
+                        className="stroke-[#1C1917]/[0.05] dark:stroke-white/[0.05]"
                         strokeWidth="1"
                       />
                     </pattern>
@@ -787,7 +811,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                       markerHeight="6"
                       orient="auto-start-reverse"
                     >
-                      <path d="M 0 1 L 8 5 L 0 9 z" fill="#57534E" />
+                      <path d="M 0 1 L 8 5 L 0 9 z" className="fill-[#57534E] dark:fill-zinc-400" />
                     </marker>
                   </defs>
                   <rect width="660" height="440" fill="url(#diagram-grid)" rx="8" />
@@ -818,7 +842,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                           y1={sy}
                           x2={ex}
                           y2={ey}
-                          stroke="#78716C"
+                          className="stroke-[#78716C] dark:stroke-zinc-500"
                           strokeWidth="1.4"
                           markerEnd="url(#diagram-arrow)"
                         />
@@ -828,8 +852,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                           width={96}
                           height={20}
                           rx={4}
-                          fill="#FAF9F6"
-                          stroke="rgba(28,25,23,0.12)"
+                          className="fill-[#FAF9F6] dark:fill-[#111116] stroke-[#1C1917]/12 dark:stroke-white/15"
                         />
                         <text
                           x={mx}
@@ -837,7 +860,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                           textAnchor="middle"
                           fontSize="10"
                           fontFamily="var(--font-mono)"
-                          fill="#44403C"
+                          className="fill-[#44403C] dark:fill-zinc-300"
                         >
                           {edge.label}
                         </text>
@@ -869,8 +892,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                           width={reg.w}
                           height={reg.h}
                           rx={10}
-                          fill={selected ? '#1C1917' : '#FFFFFF'}
-                          stroke={selected ? '#1C1917' : 'rgba(28,25,23,0.2)'}
+                          className={
+                            selected
+                              ? 'fill-[#1C1917] dark:fill-[#F3F2EE] stroke-[#1C1917] dark:stroke-[#E28564]'
+                              : 'fill-white dark:fill-[#15151B] stroke-[#1C1917]/20 dark:stroke-white/15'
+                          }
                           strokeWidth={selected ? 2 : 1.2}
                         />
                         <text
@@ -878,7 +904,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                           y={reg.y + 26}
                           fontSize="10.5"
                           fontFamily="var(--font-mono)"
-                          fill={selected ? '#D6D3D1' : '#78716C'}
+                          className={
+                            selected
+                              ? 'fill-[#D6D3D1] dark:fill-[#B45309]'
+                              : 'fill-[#78716C] dark:fill-[#E28564]'
+                          }
                         >
                           REGION {reg.code}
                         </text>
@@ -887,7 +917,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                           y={reg.y + 50}
                           fontSize="13.5"
                           fontWeight="600"
-                          fill={selected ? '#FFFFFF' : '#1C1917'}
+                          className={
+                            selected
+                              ? 'fill-white dark:fill-[#0B0B0E]'
+                              : 'fill-[#1C1917] dark:fill-[#F3F2EE]'
+                          }
                         >
                           {reg.title}
                         </text>
@@ -895,7 +929,11 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                           x={reg.x + 16}
                           y={reg.y + 72}
                           fontSize="11"
-                          fill={selected ? '#E7E5E4' : '#57534E'}
+                          className={
+                            selected
+                              ? 'fill-[#E7E5E4] dark:fill-zinc-700'
+                              : 'fill-[#57534E] dark:fill-zinc-400'
+                          }
                         >
                           {reg.subtitle}
                         </text>
@@ -906,12 +944,12 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
               </div>
 
               {activeDiagramRegion && (
-                <div className="rounded-lg border border-stone-900/10 bg-[#FAF9F6] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-lg border border-stone-900/10 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#0B0B0E] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-stone-950">
+                    <div className="text-xs font-semibold text-stone-950 dark:text-[#F3F2EE]">
                       Region {activeDiagramRegion.code} · {activeDiagramRegion.title}
                     </div>
-                    <p className="mt-1 text-xs text-stone-600 leading-relaxed">
+                    <p className="mt-1 text-xs text-stone-600 dark:text-zinc-400 leading-relaxed">
                       {activeDiagramRegion.description}
                     </p>
                   </div>
@@ -924,7 +962,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                           activeDiagramRegion.linkedUnitId
                         )
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-900/12 bg-white text-xs font-medium text-stone-800 hover:border-stone-900/30 shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-900/12 dark:border-white/[0.12] bg-white dark:bg-[#17171D] text-xs font-medium text-stone-800 dark:text-zinc-200 hover:border-stone-900/30 dark:hover:border-white/[0.25] shrink-0"
                     >
                       <span>Open {activeDiagramRegion.linkedLabel}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -937,20 +975,20 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
 
           {/* 5. CODE FILE PREVIEW */}
           {artifact.type === 'code' && artifact.codeBlocks && (
-            <div className="bg-white rounded-xl border border-stone-900/10 shadow-[0_1px_3px_rgba(28,25,23,0.04)] overflow-hidden">
-              <div className="px-6 py-4 border-b border-stone-900/8 flex items-center justify-between">
+            <div className="bg-white dark:bg-[#111115] rounded-xl border border-stone-900/10 dark:border-white/[0.1] shadow-[0_1px_3px_rgba(28,25,23,0.04)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.05)] overflow-hidden transition-colors">
+              <div className="px-6 py-4 border-b border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between">
                 <div>
-                  <h2 className="font-mono-tabular text-sm font-semibold text-stone-950">
+                  <h2 className="font-mono-tabular text-sm font-semibold text-stone-950 dark:text-[#F3F2EE]">
                     {artifact.name}
                   </h2>
-                  <p className="mt-0.5 text-xs text-stone-500">{artifact.summary}</p>
+                  <p className="mt-0.5 text-xs text-stone-500 dark:text-zinc-400">{artifact.summary}</p>
                 </div>
-                <span className="font-mono-tabular text-xs text-stone-500">
+                <span className="font-mono-tabular text-xs text-stone-500 dark:text-zinc-400">
                   {artifact.codeLanguage || 'typescript'}
                 </span>
               </div>
 
-              <div className="divide-y divide-stone-900/6">
+              <div className="divide-y divide-stone-900/6 dark:divide-white/[0.06]">
                 {artifact.codeBlocks.map((blk) => {
                   const active = isUnitActive(blk.id);
                   return (
@@ -968,25 +1006,25 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                         })
                       }
                       className={`px-5 py-4 cursor-pointer transition-colors ${
-                        active ? 'bg-stone-100' : 'hover:bg-stone-50/70'
+                        active ? 'bg-stone-100 dark:bg-white/[0.06]' : 'hover:bg-stone-50/70 dark:hover:bg-white/[0.025]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-2 text-xs">
-                        <span className="font-mono-tabular font-semibold text-stone-900">
+                        <span className="font-mono-tabular font-semibold text-stone-900 dark:text-[#E28564]">
                           {blk.symbolName}
                         </span>
-                        <span className="text-stone-500">{blk.annotation}</span>
+                        <span className="text-stone-500 dark:text-zinc-400">{blk.annotation}</span>
                       </div>
-                      <div className="rounded-lg border border-stone-900/8 bg-[#FAF9F6] px-3 py-2.5 overflow-x-auto">
+                      <div className="rounded-lg border border-stone-900/8 dark:border-white/[0.08] bg-[#FAF9F6] dark:bg-[#0A0A0D] px-3 py-2.5 overflow-x-auto">
                         {blk.lines.map((line, i) => (
                           <div
                             key={i}
                             className="flex items-baseline gap-4 font-mono-tabular text-[12px] leading-6"
                           >
-                            <span className="w-6 text-right text-stone-400 select-none shrink-0">
+                            <span className="w-6 text-right text-stone-400 dark:text-zinc-600 select-none shrink-0">
                               {blk.startLine + i}
                             </span>
-                            <code className="text-stone-800 whitespace-pre">{line}</code>
+                            <code className="text-stone-800 dark:text-zinc-200 whitespace-pre">{line}</code>
                           </div>
                         ))}
                       </div>
@@ -1006,9 +1044,9 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                 return (
                   <div
                     ref={registerUnitRef(slide.id)}
-                    className="bg-white rounded-xl border border-stone-900/10 shadow-[0_1px_3px_rgba(28,25,23,0.04)] p-8 space-y-6"
+                    className="bg-white dark:bg-[#111115] rounded-xl border border-stone-900/10 dark:border-white/[0.1] shadow-[0_1px_3px_rgba(28,25,23,0.04)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.05)] p-8 space-y-6 transition-colors"
                   >
-                    <div className="flex items-center justify-between text-xs text-stone-500">
+                    <div className="flex items-center justify-between text-xs text-stone-500 dark:text-zinc-400">
                       <span className="font-mono-tabular">
                         Slide {slide.slideNumber} of {artifact.slides.length}
                       </span>
@@ -1017,7 +1055,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                           type="button"
                           disabled={activeSlideIndex === 0}
                           onClick={() => setActiveSlideIndex((i) => Math.max(0, i - 1))}
-                          className="p-1.5 rounded-md border border-stone-900/10 disabled:opacity-35 hover:bg-stone-50"
+                          className="p-1.5 rounded-md border border-stone-900/10 dark:border-white/[0.1] disabled:opacity-35 hover:bg-stone-50 dark:hover:bg-white/[0.06]"
                           aria-label="Previous slide"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
@@ -1030,7 +1068,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                               Math.min(artifact.slides!.length - 1, i + 1)
                             )
                           }
-                          className="p-1.5 rounded-md border border-stone-900/10 disabled:opacity-35 hover:bg-stone-50"
+                          className="p-1.5 rounded-md border border-stone-900/10 dark:border-white/[0.1] disabled:opacity-35 hover:bg-stone-50 dark:hover:bg-white/[0.06]"
                           aria-label="Next slide"
                         >
                           <ChevronRight className="w-3.5 h-3.5" />
@@ -1039,10 +1077,10 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                     </div>
 
                     <div>
-                      <h2 className="font-display text-2xl font-semibold text-stone-950 tracking-tight">
+                      <h2 className="font-display text-2xl font-semibold text-stone-950 dark:text-[#F3F2EE] tracking-tight">
                         {slide.title}
                       </h2>
-                      <p className="mt-1.5 text-sm text-stone-600">{slide.subtitle}</p>
+                      <p className="mt-1.5 text-sm text-stone-600 dark:text-zinc-400">{slide.subtitle}</p>
                     </div>
 
                     <div className="space-y-2.5">
@@ -1062,12 +1100,12 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                             }
                             className={`flex items-start gap-3 px-3.5 py-2.5 rounded-lg cursor-pointer transition-colors ${
                               active
-                                ? 'bg-stone-100 ring-1 ring-stone-900/25'
-                                : 'bg-[#FAF9F6] hover:bg-stone-100/70'
+                                ? 'bg-stone-100 dark:bg-white/[0.08] ring-1 ring-stone-900/25 dark:ring-[#E28564]/50'
+                                : 'bg-[#FAF9F6] dark:bg-[#0B0B0E] hover:bg-stone-100/70 dark:hover:bg-white/[0.04]'
                             }`}
                           >
-                            <ArrowRight className="w-3.5 h-3.5 mt-1 text-stone-500 shrink-0" />
-                            <span className="text-sm text-stone-800 leading-relaxed">
+                            <ArrowRight className="w-3.5 h-3.5 mt-1 text-stone-500 dark:text-[#E28564] shrink-0" />
+                            <span className="text-sm text-stone-800 dark:text-zinc-200 leading-relaxed">
                               {b.text}
                             </span>
                           </div>
@@ -1075,7 +1113,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                       })}
                     </div>
 
-                    <div className="pt-4 border-t border-stone-900/8 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
+                    <div className="pt-4 border-t border-stone-900/8 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500 dark:text-zinc-400">
                       <span>Speaker notes: {slide.speakerNotes}</span>
                       {slide.diagramRef && (
                         <button
@@ -1086,7 +1124,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                               slide.diagramRef!.unitId
                             )
                           }
-                          className="inline-flex items-center gap-1 font-medium text-sky-800 hover:underline"
+                          className="inline-flex items-center gap-1 font-medium text-sky-800 dark:text-sky-400 hover:underline"
                         >
                           <ArrowUpRight className="w-3.5 h-3.5" />
                           <span>{slide.diagramRef.label}</span>
@@ -1106,14 +1144,14 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
                     onClick={() => setActiveSlideIndex(idx)}
                     className={`text-left p-3 rounded-lg border transition-colors ${
                       idx === activeSlideIndex
-                        ? 'bg-white border-stone-900 shadow-sm'
-                        : 'bg-white/70 border-stone-900/10 hover:border-stone-900/25'
+                        ? 'bg-white dark:bg-[#17171D] border-stone-900 dark:border-[#E28564]/60 shadow-sm dark:shadow-none'
+                        : 'bg-white/70 dark:bg-[#101014] border-stone-900/10 dark:border-white/[0.08] hover:border-stone-900/25 dark:hover:border-white/[0.18]'
                     }`}
                   >
-                    <div className="font-mono-tabular text-[10.5px] text-stone-500">
+                    <div className="font-mono-tabular text-[10.5px] text-stone-500 dark:text-zinc-400">
                       Slide {sl.slideNumber}
                     </div>
-                    <div className="mt-0.5 text-xs font-medium text-stone-900 truncate">
+                    <div className="mt-0.5 text-xs font-medium text-stone-900 dark:text-[#F3F2EE] truncate">
                       {sl.title}
                     </div>
                   </button>
@@ -1126,13 +1164,13 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
 
       {/* Bottom Selection Context Bar */}
       {selection && selection.artifactId === artifact.id && (
-        <div className="px-6 py-2.5 border-t border-stone-900/8 bg-white flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-2.5 border-t border-stone-900/8 dark:border-white/[0.08] bg-white dark:bg-[#0B0B0E] flex items-center justify-between gap-4 shrink-0 transition-colors">
           <div className="flex items-center gap-2.5 min-w-0 text-xs">
-            <Sparkles className="w-3.5 h-3.5 text-stone-600 shrink-0" />
-            <span className="font-medium text-stone-900 shrink-0">
+            <Sparkles className="w-3.5 h-3.5 text-stone-600 dark:text-[#E28564] shrink-0" />
+            <span className="font-medium text-stone-900 dark:text-[#F3F2EE] shrink-0">
               Selected: {selection.unitLabel}
             </span>
-            <span className="text-stone-500 truncate">
+            <span className="text-stone-500 dark:text-zinc-400 truncate">
               “{selection.excerpt}”
             </span>
           </div>
@@ -1141,7 +1179,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
             <button
               type="button"
               onClick={() => onAskAboutSelection(selection)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-stone-900 text-white text-xs font-medium hover:bg-stone-800 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] text-xs font-medium hover:bg-stone-800 dark:hover:bg-white transition-colors whitespace-nowrap"
             >
               <MessageSquare className="w-3 h-3" />
               <span>Ask Agent about selection</span>
@@ -1149,7 +1187,7 @@ export const ArtifactStage: React.FC<ArtifactStageProps> = ({
             <button
               type="button"
               onClick={() => onSelectUnit(null)}
-              className="p-1 rounded-md text-stone-400 hover:text-stone-800"
+              className="p-1 rounded-md text-stone-400 dark:text-zinc-500 hover:text-stone-800 dark:hover:text-zinc-200"
               aria-label="Clear selection"
             >
               <X className="w-3.5 h-3.5" />

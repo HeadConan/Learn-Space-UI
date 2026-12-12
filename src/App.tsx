@@ -26,7 +26,12 @@ import {
 } from './data/trajectoryLog';
 import { useJellyPhysics, type BodyRect } from './components/onboarding/useJellyPhysics';
 import { OnboardingCard } from './components/onboarding/OnboardingCard';
-import { LeftRail, type RailFilterMode, type AgentTone } from './components/onboarding/LeftRail';
+import {
+  LeftRail,
+  type RailFilterMode,
+  type AgentTone,
+  type ThemeMode,
+} from './components/onboarding/LeftRail';
 import { WanderingWorkspace } from './components/wandering/WanderingWorkspace';
 import type { LearnSpaceView } from './components/onboarding/ViewSwitchCapsule';
 import { CanvasView } from './components/canvas/CanvasView';
@@ -35,7 +40,11 @@ import { NotesView, type NoteDiveSignal } from './components/notes/NotesView';
 import { ArtifactWorkspace } from './components/artifact/ArtifactWorkspace';
 import { CommandPaletteModal } from './components/navigation/CommandPaletteModal';
 import { FloatingVoiceCapsule } from './components/voice/FloatingVoiceCapsule';
-import type { BoundPdfExcerpt } from './components/voice/useVoiceCompanion';
+import type {
+  ActiveVoiceCue,
+  BoundPdfExcerpt,
+  VoiceCanvasContextSnapshot,
+} from './components/voice/useVoiceCompanion';
 import { GlobalAgentDrawer } from './components/agent/GlobalAgentDrawer';
 import {
   RECENT_GLOBAL_THREAD,
@@ -48,6 +57,7 @@ import {
 } from './data/globalAgent';
 import { PDF_CATALOG } from './data/pdfDocuments';
 import {
+  CANVAS_COGNITIVE_SHIFTS,
   INITIAL_CANVAS_EDGES,
   INITIAL_CANVAS_NODES,
   computeNextCanvasPosition,
@@ -77,6 +87,25 @@ const SPARK_PALETTE = [
 ];
 
 export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      const saved = window.localStorage.getItem('learn_space_theme');
+      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.style.colorScheme = theme;
+    try {
+      window.localStorage.setItem('learn_space_theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
   const [activeView, setActiveView] = useState<LearnSpaceView>('wandering');
   const [gridOrientation, setGridOrientation] = useState<GridOrientation>('goal');
   const [items, setItems] = useState<OnboardingItem[]>(INITIAL_ONBOARDING_ITEMS);
@@ -128,6 +157,15 @@ export default function App() {
     userText: string;
     assistantText: string;
     excerpt?: BoundPdfExcerpt;
+  } | null>(null);
+  const [activeVoiceCue, setActiveVoiceCue] = useState<ActiveVoiceCue | null>(null);
+  const [cafeStageOpen, setCafeStageOpen] = useState(false);
+  const [voiceCapacityCue, setVoiceCapacityCue] = useState<string | null>(null);
+  const [voiceGoalNote, setVoiceGoalNote] = useState<string | null>(null);
+  const [canvasVoiceFocusSignal, setCanvasVoiceFocusSignal] = useState<{
+    nodeId: string;
+    edgeId?: string;
+    nonce: number;
   } | null>(null);
 
   // Live Canvas View graph state (synced with Wandering PDF/voice/Agent actions)
@@ -620,6 +658,8 @@ export default function App() {
   const {
     draggingId,
     registerCardRef,
+    handlePointerEnter,
+    handlePointerLeave,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
@@ -1079,6 +1119,108 @@ export default function App() {
     },
     []
   );
+
+  const handleVoiceCreateWanderingThread = useCallback(
+    (title: string, subtitle?: string) => {
+      const palette = SPARK_PALETTE[items.length % SPARK_PALETTE.length];
+      const newId = `voice-thread-${Date.now()}`;
+      const newThread: OnboardingItem = {
+        id: newId,
+        kind: 'thought-spark',
+        materialLayer: 'topic-surface',
+        title,
+        subtitle: subtitle || '语音口述创建的线程卡片 · 可拖拽关联',
+        metaLine: '语音线程 · 刚刚',
+        homeX: 490 + (Math.random() - 0.5) * 180,
+        homeY: 220 + (Math.random() - 0.5) * 120,
+        w: 238,
+        h: 138,
+        mass: 0.9,
+        blockBg: palette.bg,
+        blockText: palette.text,
+        blockMuted: palette.muted,
+        companionPrompt: `围绕你口述新建的线程「${title}」，想现在展开练习还是放进资料夹？`,
+        activities: ['语音继续探讨', '拖靠课程卡片', '沉淀至 Canvas'],
+      };
+      setItems((prev) => [...prev, newThread]);
+      setTrajectory((prev) => [
+        {
+          id: `traj-${newId}`,
+          concept: title,
+          source: 'wandering',
+          wanderingCount: 1,
+          canvasCount: 0,
+          recentAction: `语音口述新建桌面线程「${title}」`,
+          targetWanderingId: newId,
+        },
+        ...prev,
+      ]);
+      window.setTimeout(() => pulseItem(newId), 160);
+      return newId;
+    },
+    [items.length, pulseItem]
+  );
+
+  const handleVoiceGridGoalOrThread = useCallback(
+    (kind: 'create-goal' | 'open-cafe', userText: string) => {
+      if (kind === 'create-goal') {
+        setVoiceGoalNote('两周后在马德里咖啡馆自然完成 B1 点单对话？');
+        showGlobalToast(`已根据语音「${userText}」更新两周目标焦距`);
+      } else {
+        setFilterMode('all');
+        setWorkspaceEntry(null);
+        setActiveView('wandering');
+        setCafeStageOpen(true);
+        showGlobalToast('已启动 Café español 语音点单情境线程');
+      }
+    },
+    [showGlobalToast]
+  );
+
+  const voiceCanvasContext = useMemo<VoiceCanvasContextSnapshot>(() => {
+    const selectedNode =
+      (selectedCanvasNodeId &&
+        canvasNodes.find((n) => n.id === selectedCanvasNodeId)) ||
+      canvasNodes.find((n) => n.id === 'cn-abstract-now') ||
+      canvasNodes[0] ||
+      null;
+    const primaryEdge =
+      (selectedNode &&
+        canvasEdges.find(
+          (e) => e.sourceId === selectedNode.id || e.targetId === selectedNode.id
+        )) ||
+      canvasEdges.find((e) => e.id === 'ce-eigen-abstract') ||
+      canvasEdges[0] ||
+      null;
+    const peerId = primaryEdge
+      ? primaryEdge.sourceId === selectedNode?.id
+        ? primaryEdge.targetId
+        : primaryEdge.sourceId
+      : undefined;
+    const peerNodeTitle = peerId
+      ? canvasNodes.find((n) => n.id === peerId)?.title
+      : undefined;
+    const shift =
+      (selectedNode &&
+        CANVAS_COGNITIVE_SHIFTS.find((cs) => cs.nodeId === selectedNode.id)) ||
+      CANVAS_COGNITIVE_SHIFTS[0] ||
+      null;
+
+    return {
+      selectedNode,
+      primaryEdge,
+      peerNodeTitle,
+      cognitiveShift: shift
+        ? {
+            thenLabel: shift.thenLabel,
+            thenQuote: shift.thenQuote,
+            nowLabel: shift.nowLabel,
+            nowQuote: shift.nowQuote,
+            sourceNote: shift.sourceNote,
+          }
+        : null,
+    };
+  }, [selectedCanvasNodeId, canvasNodes, canvasEdges]);
 
   const dimmedIds = useMemo(() => {
     const set = new Set<string>();
@@ -1881,7 +2023,7 @@ export default function App() {
           : 'Canvas View 认知轨迹';
 
   return (
-    <div className="h-screen w-screen flex studio-ambient-bg overflow-hidden text-stone-900">
+    <div className="h-screen w-screen flex studio-ambient-bg overflow-hidden text-stone-900 dark:text-zinc-100">
       {/* Persistent Slim Left Rail */}
       <LeftRail
         activeView={activeView}
@@ -1894,46 +2036,48 @@ export default function App() {
         onChangeAgentTone={setAgentTone}
         scheme={scheme}
         onChangeScheme={setScheme}
+        theme={theme}
+        onChangeTheme={setTheme}
       />
 
       {/* Main Learn Space Column */}
       <div className="flex-1 h-full flex flex-col min-w-0 relative">
-        {/* Clean Single-Row Prototype Top Bar */}
-        <header className="relative z-20 h-14 px-6 flex items-center justify-between gap-6 border-b border-stone-900/6 bg-white/35 backdrop-blur-md shrink-0">
+        {/* Precision Studio Top Bar */}
+        <header className="relative z-20 h-12 px-5 flex items-center justify-between gap-6 border-b border-stone-900/10 dark:border-white/[0.08] bg-[#FAF8F4]/78 dark:bg-[#0B0B0E]/88 backdrop-blur-xl shrink-0 transition-colors">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="font-display text-[17px] font-semibold tracking-tight text-stone-900 whitespace-nowrap shrink-0">
+            <span className="font-display text-[16px] font-semibold tracking-tight text-stone-900 dark:text-[#F3F2EE] whitespace-nowrap shrink-0">
               Learn Space
             </span>
-            <span aria-hidden="true" className="text-stone-400">
+            <span aria-hidden="true" className="text-stone-300 dark:text-zinc-700">
               /
             </span>
-            <span className="text-xs font-medium text-stone-600 whitespace-nowrap shrink-0">
+            <span className="text-xs font-medium text-stone-600 dark:text-zinc-300 whitespace-nowrap shrink-0">
               {viewTitle}
             </span>
             {activeView === 'wandering' && (
               <>
-                <span aria-hidden="true" className="hidden lg:inline text-stone-300">
+                <span aria-hidden="true" className="hidden lg:inline text-stone-300 dark:text-zinc-700">
                   ·
                 </span>
-                <span className="hidden lg:inline text-xs text-stone-500 truncate">
-                  拖拽触发果冻碰撞 · 单击文件夹展开 · 双击任意块潜入
+                <span className="hidden lg:inline text-[11.5px] text-stone-500 dark:text-zinc-500 truncate">
+                  拖拽触发物理碰撞 · 单击文件夹展开 · 双击任意块潜入
                 </span>
               </>
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-700 bg-white/75 hover:bg-white border border-stone-900/10 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-stone-700 dark:text-zinc-300 bg-white/80 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] border border-stone-900/10 dark:border-white/[0.1] transition-colors whitespace-nowrap shrink-0"
               title="全局指令与跨视图检索 (⌘K)"
             >
-              <Command className="w-3.5 h-3.5 text-stone-600" />
+              <Command className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400" />
               <span>全局检索</span>
-              <span className="hidden sm:inline font-mono-tabular text-[10px] opacity-60">
+              <kbd className="hidden sm:inline font-mono-tabular text-[10px] px-1 py-0.2 rounded bg-stone-900/6 dark:bg-white/[0.07] text-stone-500 dark:text-zinc-400">
                 ⌘K
-              </span>
+              </kbd>
             </button>
 
             {activeView === 'wandering' && (
@@ -1944,13 +2088,13 @@ export default function App() {
                     setWorkspaceEntry(null);
                     setArtifactWorkspaceEntry({ initialArtifactId: 'art-paper-pdf' });
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     artifactWorkspaceEntry
-                      ? 'bg-stone-900 text-white shadow-sm'
-                      : 'text-stone-800 bg-white/85 hover:bg-white border border-stone-900/12'
+                      ? 'bg-stone-900 text-white dark:bg-[#F3F2EE] dark:text-[#0B0B0E] shadow-sm'
+                      : 'text-stone-800 dark:text-zinc-200 bg-white/85 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] border border-stone-900/12 dark:border-white/[0.1]'
                   }`}
                 >
-                  <Layers className="w-3.5 h-3.5" />
+                  <Layers className="w-3.5 h-3.5 text-[#D97757]" />
                   <span>Artifact Workspace</span>
                 </button>
 
@@ -1960,7 +2104,7 @@ export default function App() {
                     setExpandedFolderId(null);
                     triggerTidyArrange();
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-700 bg-white/75 hover:bg-white border border-stone-900/10 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-stone-700 dark:text-zinc-300 bg-white/80 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] border border-stone-900/10 dark:border-white/[0.1] transition-colors whitespace-nowrap shrink-0"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   整理桌面
@@ -1976,14 +2120,14 @@ export default function App() {
                     new KeyboardEvent('keydown', { key: 'o', metaKey: true })
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-stone-700 bg-white/75 hover:bg-white border border-stone-900/10 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-stone-700 dark:text-zinc-300 bg-white/80 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] border border-stone-900/10 dark:border-white/[0.1] transition-colors whitespace-nowrap shrink-0"
                 title="快速切换笔记 (⌘O)"
               >
-                <Command className="w-3.5 h-3.5 text-amber-700" />
+                <Command className="w-3.5 h-3.5 text-[#D97757]" />
                 <span>快速切换</span>
-                <span className="hidden sm:inline font-mono-tabular text-[10px] opacity-60">
+                <kbd className="hidden sm:inline font-mono-tabular text-[10px] px-1 rounded bg-stone-900/6 dark:bg-white/[0.07] text-stone-500 dark:text-zinc-400">
                   ⌘O
-                </span>
+                </kbd>
               </button>
             )}
 
@@ -1998,18 +2142,18 @@ export default function App() {
                   setAgentDrawerOpen((v) => !v);
                 }
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry
-                  ? 'bg-stone-900 text-white shadow-sm'
-                  : 'bg-white/85 hover:bg-white text-stone-800 border border-stone-900/12'
+                  ? 'bg-stone-900 text-white dark:bg-[#F3F2EE] dark:text-[#0B0B0E] shadow-sm'
+                  : 'bg-white/85 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] text-stone-800 dark:text-zinc-200 border border-stone-900/12 dark:border-white/[0.1]'
               }`}
               title="呼出或收起全局 Global Agent 抽屉 (⌘J)"
             >
-              <MessageSquareText className="w-3.5 h-3.5 text-amber-600" />
+              <MessageSquareText className="w-3.5 h-3.5 text-[#D97757]" />
               <span>Global Agent</span>
-              <span className="hidden sm:inline font-mono-tabular text-[10px] opacity-60">
+              <kbd className="hidden sm:inline font-mono-tabular text-[10px] px-1 rounded bg-stone-900/6 dark:bg-white/[0.07] text-stone-500 dark:text-zinc-400">
                 ⌘J
-              </span>
+              </kbd>
             </button>
           </div>
         </header>
@@ -2044,7 +2188,7 @@ export default function App() {
               >
                 {/* Active filter notice if user enabled Rail filter */}
                 {filterMode !== 'all' && (
-                  <div className="absolute top-4 left-6 z-30 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/85 backdrop-blur-md border border-stone-900/10 text-xs text-stone-700 shadow-sm">
+                  <div className="absolute top-4 left-6 z-30 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/88 dark:bg-[#111115]/92 backdrop-blur-md border border-stone-900/10 dark:border-white/[0.1] text-xs text-stone-700 dark:text-zinc-300 shadow-sm">
                     <span>
                       {filterMode === 'glass-only'
                         ? '已聚焦：Liquid Glass 文件与文件夹'
@@ -2053,7 +2197,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setFilterMode('all')}
-                      className="text-stone-900 font-semibold hover:underline"
+                      className="text-stone-900 dark:text-[#F3F2EE] font-semibold hover:underline"
                     >
                       显示全部
                     </button>
@@ -2063,24 +2207,30 @@ export default function App() {
                 {/* Physics-Driven Learning Objects (8 Types across Liquid Glass + Topic Surface) */}
                 {items.map((item) => {
                   const isHighlightedCard =
-                    provenanceHighlight?.view === 'wandering' &&
-                    provenanceHighlight.targetId === item.id;
+                    (provenanceHighlight?.view === 'wandering' &&
+                      provenanceHighlight.targetId === item.id) ||
+                    activeVoiceCue?.targetId === item.id;
                   return (
                     <OnboardingCard
                       key={item.id}
                       item={item}
                       scheme={scheme}
+                      theme={theme}
                       isSelected={selectedId === item.id}
                       isDragging={draggingId === item.id}
                       isDimmed={dimmedIds.has(item.id)}
                       isFolderExpanded={expandedFolderId === item.id}
                       isProvenanceHighlighted={isHighlightedCard}
                       highlightSnippet={
-                        isHighlightedCard
-                          ? provenanceHighlight?.snippet
-                          : undefined
+                        activeVoiceCue?.targetId === item.id
+                          ? activeVoiceCue.label
+                          : isHighlightedCard
+                            ? provenanceHighlight?.snippet
+                            : undefined
                       }
                       registerRef={registerCardRef}
+                      onPointerEnter={handlePointerEnter}
+                      onPointerLeave={handlePointerLeave}
                       onPointerDown={handlePointerDown}
                       onPointerMove={handlePointerMove}
                       onPointerUp={handlePointerUp}
@@ -2114,10 +2264,10 @@ export default function App() {
                         whileHover={{ scale: 1.03 }}
                         whileTap={{ scale: 0.96 }}
                         onClick={handleOpenThoughtCapture}
-                        className="bg-stone-900 text-stone-50 rounded-[20px] px-3.5 py-4 shadow-xl hover:bg-stone-800 transition-colors flex flex-col items-center gap-2"
+                        className="bg-stone-900 dark:bg-[#141419] text-stone-50 rounded-[20px] px-3.5 py-4 shadow-xl hover:bg-stone-800 dark:hover:bg-[#1C1C24] border border-transparent dark:border-white/[0.12] transition-colors flex flex-col items-center gap-2"
                         title="点击记下此刻的灵感，并投入物理桌面"
                       >
-                        <Sparkles className="w-4 h-4 text-amber-300" />
+                        <Sparkles className="w-4 h-4 text-[#E29578]" />
                         <span
                           className="text-xs font-medium tracking-widest"
                           style={{ writingMode: 'vertical-rl' }}
@@ -2133,7 +2283,7 @@ export default function App() {
                         animate={{ opacity: 1, width: 340, scale: 1 }}
                         exit={{ opacity: 0, width: 160, scale: 0.94 }}
                         transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                        className="bg-stone-900 text-white rounded-[22px] p-2.5 pl-4 shadow-2xl flex items-center gap-2 border border-white/15"
+                        className="bg-stone-900 dark:bg-[#141419] text-white rounded-[22px] p-2.5 pl-4 shadow-2xl flex items-center gap-2 border border-white/15"
                       >
                         <input
                           ref={thoughtInputRef}
@@ -2146,7 +2296,7 @@ export default function App() {
                         <button
                           type="submit"
                           disabled={!thoughtText.trim()}
-                          className="w-8 h-8 rounded-xl bg-amber-300 text-stone-950 flex items-center justify-center hover:bg-amber-200 disabled:opacity-40 transition-colors shrink-0"
+                          className="w-8 h-8 rounded-xl bg-[#D97757] text-white flex items-center justify-center hover:bg-[#E28567] disabled:opacity-40 transition-colors shrink-0"
                           title="投放到桌面"
                         >
                           <Send className="w-3.5 h-3.5" />
@@ -2213,6 +2363,9 @@ export default function App() {
                   }}
                   focusFileId={focusGridFileId}
                   onActiveFileChange={setActiveGridFile}
+                  voiceCueTargetId={activeVoiceCue?.targetId || null}
+                  voiceCapacityCue={voiceCapacityCue}
+                  voiceGoalNote={voiceGoalNote}
                 />
               </motion.div>
             ) : activeView === 'notes' ? (
@@ -2260,6 +2413,7 @@ export default function App() {
                   nodes={canvasNodes}
                   edges={canvasEdges}
                   agentTone={agentTone}
+                  theme={theme}
                   onJumpToWandering={handleJumpToWanderingFromCanvas}
                   onOpenNoteFromCanvas={handleOpenNoteFromCanvas}
                   selectedNodeId={selectedCanvasNodeId}
@@ -2274,6 +2428,8 @@ export default function App() {
                         }
                       : null
                   }
+                  voiceCueTargetId={activeVoiceCue?.targetId || null}
+                  voiceFocusSignal={canvasVoiceFocusSignal}
                 />
               </motion.div>
             )}
@@ -2381,17 +2537,23 @@ export default function App() {
             onClose={() => setAgentDrawerOpen(false)}
           />
 
-          {/* Persistent Morphing Liquid Glass Voice Companion Capsule */}
+          {/* Persistent Morphing Liquid Glass Voice System Prototype (Grid Light / Canvas Medium / Wandering Heavy) */}
           <FloatingVoiceCapsule
-            enabled={activeView === 'wandering' && !artifactWorkspaceEntry}
+            enabled={activeView !== 'notes' && !artifactWorkspaceEntry}
+            activeView={activeView}
+            gridOrientation={gridOrientation}
             isWorkspaceOpen={Boolean(workspaceEntry)}
             workspaceSplitMode={voiceWorkspaceCtx.splitMode}
             rightDrawerOpen={agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry}
             agentTone={agentTone}
             topicTitle={
-              workspaceEntry
-                ? voiceWorkspaceCtx.topicTitle
-                : 'Wandering Onboarding 空间桌面（多文档自由探索）'
+              activeView === 'grid'
+                ? `Grid View (${gridOrientation})`
+                : activeView === 'canvas'
+                  ? voiceCanvasContext.selectedNode?.title || 'Canvas 半年认知长卷'
+                  : workspaceEntry
+                    ? voiceWorkspaceCtx.topicTitle
+                    : 'Wandering Onboarding 空间桌面（多文档自由探索）'
             }
             documentExcerpt={
               workspaceEntry
@@ -2402,6 +2564,10 @@ export default function App() {
                     .join(' | ')
             }
             boundExcerpt={voiceBoundExcerpt}
+            canvasContext={voiceCanvasContext}
+            cafeStageOpen={cafeStageOpen}
+            onChangeCafeStageOpen={setCafeStageOpen}
+            onActiveCueChange={setActiveVoiceCue}
             onClearBoundExcerpt={() => setVoiceBoundExcerpt(null)}
             onConsumeBoundExcerpt={(consumed) =>
               setVoiceBoundExcerpt((cur) =>
@@ -2414,6 +2580,12 @@ export default function App() {
             onVoiceTurnComplete={handleVoiceTurnComplete}
             onAutoCrystallize={handleVoiceAutoCrystallize}
             onUndoCrystallize={handleUndoVoiceCrystallize}
+            onCreateWanderingThread={handleVoiceCreateWanderingThread}
+            onCreateGridGoalOrThread={handleVoiceGridGoalOrThread}
+            onUpdateGridCapacityCue={setVoiceCapacityCue}
+            onFocusCanvasTarget={(nodeId, edgeId) =>
+              setCanvasVoiceFocusSignal({ nodeId, edgeId, nonce: Date.now() })
+            }
           />
 
           {/* Unified Cross-View Command Palette (⌘K) */}
@@ -2464,7 +2636,7 @@ export default function App() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 10 }}
-                className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-medium shadow-xl flex items-center gap-2 whitespace-nowrap"
+                className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 dark:bg-[#16161B] text-white border border-transparent dark:border-white/[0.12] text-xs font-medium shadow-2xl flex items-center gap-2 whitespace-nowrap"
               >
                 <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>{globalToast}</span>

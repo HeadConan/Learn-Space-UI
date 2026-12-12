@@ -135,17 +135,17 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute bottom-full left-0 right-0 mb-2 rounded-2xl bg-white/95 backdrop-blur-xl border border-stone-900/12 shadow-2xl p-2.5 z-40"
+              className="absolute bottom-full left-0 right-0 mb-2 rounded-2xl bg-white/95 dark:bg-[#131318]/96 backdrop-blur-xl border border-stone-900/12 dark:border-white/[0.14] shadow-2xl dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.88)] p-2.5 z-40"
             >
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-900/8">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-800">
-                  <AtSign className="w-3.5 h-3.5 text-amber-700" />
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-900/8 dark:border-white/[0.08]">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-800 dark:text-[#F3F2EE]">
+                  <AtSign className="w-3.5 h-3.5 text-amber-700 dark:text-[#E28564]" />
                   <span>跨视图引用上下文（可多选）</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPickerOpen(false)}
-                  className="p-1 rounded-lg text-stone-400 hover:text-stone-800 hover:bg-stone-100"
+                  className="p-1 rounded-lg text-stone-400 dark:text-zinc-500 hover:text-stone-800 dark:hover:text-[#F3F2EE] hover:bg-stone-100 dark:hover:bg-white/[0.06] cursor-pointer"
                   title="收起选择器"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -154,16 +154,16 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
 
               {/* Filter Tabs + Search */}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1 bg-stone-900/5 p-0.5 rounded-lg">
+                <div className="flex items-center gap-1 bg-stone-900/5 dark:bg-white/[0.05] p-0.5 rounded-lg">
                   {SOURCE_TABS.map((t) => (
                     <button
                       key={t.id}
                       type="button"
                       onClick={() => setPickerTab(t.id)}
-                      className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         pickerTab === t.id
-                          ? 'bg-white text-stone-900 shadow-sm'
-                          : 'text-stone-500 hover:text-stone-900'
+                          ? 'bg-white dark:bg-[#1F1F27] text-stone-900 dark:text-[#F3F2EE] shadow-sm'
+                          : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-[#F3F2EE]'
                       }`}
                     >
                       {t.label}
@@ -171,22 +171,22 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-stone-900/5 flex-1 min-w-[120px]">
-                  <Search className="w-3 h-3 text-stone-400 shrink-0" />
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-stone-900/5 dark:bg-white/[0.05] flex-1 min-w-[120px]">
+                  <Search className="w-3 h-3 text-stone-400 dark:text-zinc-500 shrink-0" />
                   <input
                     type="text"
                     value={pickerSearch}
                     onChange={(e) => setPickerSearch(e.target.value)}
                     placeholder="过滤标题…"
-                    className="w-full bg-transparent text-[11px] text-stone-800 placeholder:text-stone-400 focus:outline-none"
+                    className="w-full bg-transparent text-[11px] text-stone-800 dark:text-[#F3F2EE] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Scrollable Items */}
-              <div className="mt-2 max-h-48 overflow-y-auto divide-y divide-stone-900/6">
+              <div className="mt-2 max-h-48 overflow-y-auto divide-y divide-stone-900/6 dark:divide-white/[0.06]">
                 {filteredContexts.length === 0 ? (
-                  <div className="py-5 text-center text-xs text-stone-400">
+                  <div className="py-5 text-center text-xs text-stone-400 dark:text-zinc-500">
                     未找到匹配的卡片、文件或节点
                   </div>
                 ) : (
@@ -198,17 +198,17 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
                         key={ctx.id}
                         type="button"
                         onClick={() => handlePickContext(ctx)}
-                        className={`w-full text-left px-2.5 py-2 flex items-center justify-between gap-2.5 hover:bg-stone-900/4 transition-colors rounded-lg ${
-                          isPinned ? 'bg-amber-50/70' : ''
+                        className={`w-full text-left px-2.5 py-2 flex items-center justify-between gap-2.5 hover:bg-stone-900/4 dark:hover:bg-white/[0.05] transition-colors rounded-lg cursor-pointer ${
+                          isPinned ? 'bg-amber-50/70 dark:bg-[#E28564]/12' : ''
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <SourceIcon className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                          <SourceIcon className="w-3.5 h-3.5 text-stone-500 dark:text-zinc-400 shrink-0" />
                           <div className="min-w-0">
-                            <div className="text-xs font-medium text-stone-900 truncate">
+                            <div className="text-xs font-medium text-stone-900 dark:text-[#F3F2EE] truncate">
                               {ctx.title}
                             </div>
-                            <div className="text-[10.5px] text-stone-500 truncate">
+                            <div className="text-[10.5px] text-stone-500 dark:text-zinc-400 truncate">
                               {VIEW_SOURCE_LABELS[ctx.sourceView]} · {ctx.subtitle}
                             </div>
                           </div>
@@ -217,8 +217,8 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
                         <span
                           className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${
                             isPinned
-                              ? 'bg-stone-900 border-stone-900 text-white'
-                              : 'border-stone-900/20 text-transparent'
+                              ? 'bg-stone-900 dark:bg-[#F3F2EE] border-stone-900 dark:border-[#F3F2EE] text-white dark:text-[#0B0B0E]'
+                              : 'border-stone-900/20 dark:border-white/[0.18] text-transparent'
                           }`}
                         >
                           <Check className="w-3 h-3" />
@@ -233,10 +233,10 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
         </AnimatePresence>
 
         {/* Main Editorial Composer Box */}
-        <div className="flex-1 rounded-2xl border border-stone-900/12 bg-white/95 shadow-[0_4px_18px_rgba(28,25,23,0.06)] p-3 flex flex-col gap-2 min-w-0">
+        <div className="flex-1 rounded-2xl border border-stone-900/12 dark:border-white/[0.12] bg-white/95 dark:bg-[#121217] shadow-[0_4px_18px_rgba(28,25,23,0.06)] dark:shadow-[0_14px_38px_-14px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.05)] p-3 flex flex-col gap-2 min-w-0">
           {/* Context Capsule Bar */}
           {(autoContext || pinnedContexts.length > 0 || quotedExcerpt) && (
-            <div className="flex flex-wrap items-center gap-1.5 pb-1.5 border-b border-stone-900/6">
+            <div className="flex flex-wrap items-center gap-1.5 pb-1.5 border-b border-stone-900/6 dark:border-white/[0.08]">
               {autoContext && (
                 <button
                   type="button"
@@ -246,13 +246,13 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
                       ? '当前视角上下文已自动附带 · 点击暂不附带'
                       : '点击重新附带当前视角上下文'
                   }
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition-colors max-w-full ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition-colors max-w-full cursor-pointer ${
                     autoContextIncluded
-                      ? 'bg-stone-900 text-white'
-                      : 'bg-stone-100 text-stone-500 line-through'
+                      ? 'bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E]'
+                      : 'bg-stone-100 dark:bg-white/[0.05] text-stone-500 dark:text-zinc-500 line-through'
                   }`}
                 >
-                  <Layers className="w-3 h-3 shrink-0 text-amber-300" />
+                  <Layers className="w-3 h-3 shrink-0 text-amber-300 dark:text-[#D97757]" />
                   <span className="truncate max-w-[200px]">
                     当前：{autoContext.title}
                   </span>
@@ -262,14 +262,14 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
               {pinnedContexts.map((ctx) => (
                 <span
                   key={ctx.id}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#F5F1E8] border border-stone-900/10 text-[11px] text-stone-800 max-w-full"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#F5F1E8] dark:bg-[#191920] border border-stone-900/10 dark:border-white/[0.1] text-[11px] text-stone-800 dark:text-zinc-200 max-w-full"
                 >
                   <span className="truncate max-w-[160px]">@{ctx.title}</span>
                   <button
                     type="button"
                     onClick={() => onTogglePinContext(ctx)}
                     aria-label={`移除引用 ${ctx.title}`}
-                    className="text-stone-400 hover:text-stone-900"
+                    className="text-stone-400 dark:text-zinc-500 hover:text-stone-900 dark:hover:text-[#F3F2EE] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -277,14 +277,14 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
               ))}
 
               {quotedExcerpt && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-900/12 text-[11px] text-amber-950 max-w-full">
-                  <Quote className="w-3 h-3 shrink-0 text-amber-700" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-[#E28564]/15 border border-amber-900/12 dark:border-[#E28564]/30 text-[11px] text-amber-950 dark:text-[#F3C5B4] max-w-full">
+                  <Quote className="w-3 h-3 shrink-0 text-amber-700 dark:text-[#E28564]" />
                   <span className="truncate max-w-[220px]">{quotedExcerpt}</span>
                   <button
                     type="button"
                     onClick={onClearQuotedExcerpt}
                     aria-label="移除摘录引用"
-                    className="text-amber-700 hover:text-amber-950"
+                    className="text-amber-700 dark:text-[#E28564] hover:text-amber-950 dark:hover:text-[#F3F2EE] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -305,7 +305,7 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
               }
             }}
             placeholder={placeholder}
-            className="w-full resize-none bg-transparent text-[13px] leading-relaxed text-stone-900 placeholder:text-stone-400 focus:outline-none"
+            className="w-full resize-none bg-transparent text-[13px] leading-relaxed text-stone-900 dark:text-[#F3F2EE] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none"
           />
 
           {/* Composer Footer */}
@@ -316,15 +316,15 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
                 <button
                   type="button"
                   onClick={() => setPersonaMenuOpen((v) => !v)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-900/5 hover:bg-stone-900/10 text-[11px] font-medium text-stone-800 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-900/5 dark:bg-white/[0.06] hover:bg-stone-900/10 dark:hover:bg-white/[0.1] text-[11px] font-medium text-stone-800 dark:text-zinc-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span className="text-amber-700">✦</span>
+                  <span className="text-amber-700 dark:text-[#E28564]">✦</span>
                   <span>{currentPersonaLabel}</span>
-                  <ChevronDown className="w-3 h-3 text-stone-400" />
+                  <ChevronDown className="w-3 h-3 text-stone-400 dark:text-zinc-500" />
                 </button>
 
                 {personaMenuOpen && (
-                  <div className="absolute bottom-8 left-0 z-40 w-48 rounded-xl bg-white border border-stone-900/12 shadow-xl py-1 text-xs">
+                  <div className="absolute bottom-8 left-0 z-40 w-48 rounded-xl bg-white dark:bg-[#16161C] border border-stone-900/12 dark:border-white/[0.12] shadow-xl dark:shadow-[0_18px_44px_-12px_rgba(0,0,0,0.88)] py-1 text-xs">
                     {RYM_PERSONAS.map((m) => (
                       <button
                         key={m.id}
@@ -333,14 +333,14 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
                           onChangePersonaMode(m.id);
                           setPersonaMenuOpen(false);
                         }}
-                        className={`w-full text-left px-3 py-1.5 hover:bg-stone-100 ${
+                        className={`w-full text-left px-3 py-1.5 hover:bg-stone-100 dark:hover:bg-white/[0.06] cursor-pointer ${
                           personaMode === m.id
-                            ? 'font-semibold text-stone-900'
-                            : 'text-stone-600'
+                            ? 'font-semibold text-stone-900 dark:text-[#F3F2EE]'
+                            : 'text-stone-600 dark:text-zinc-400'
                         }`}
                       >
                         <div>{m.label}</div>
-                        <div className="text-[10px] text-stone-400">{m.hint}</div>
+                        <div className="text-[10px] text-stone-400 dark:text-zinc-500">{m.hint}</div>
                       </button>
                     ))}
                   </div>
@@ -351,10 +351,10 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
               <button
                 type="button"
                 onClick={() => setPickerOpen((v) => !v)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   pickerOpen
-                    ? 'bg-stone-900 text-white'
-                    : 'bg-stone-900/5 hover:bg-stone-900/10 text-stone-700'
+                    ? 'bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E]'
+                    : 'bg-stone-900/5 dark:bg-white/[0.06] hover:bg-stone-900/10 dark:hover:bg-white/[0.1] text-stone-700 dark:text-zinc-300'
                 }`}
                 title="引用 Wandering 卡片、Grid 文件或 Canvas 节点"
               >
@@ -372,7 +372,7 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
               type="button"
               disabled={(!inputText.trim() && !quotedExcerpt) || loading}
               onClick={onSend}
-              className="w-7 h-7 rounded-full bg-stone-900 hover:bg-stone-800 disabled:bg-stone-300 text-white flex items-center justify-center transition-colors shrink-0"
+              className="w-7 h-7 rounded-full bg-stone-900 dark:bg-[#F3F2EE] hover:bg-stone-800 dark:hover:bg-white disabled:bg-stone-300 dark:disabled:bg-white/[0.12] dark:disabled:text-zinc-600 text-white dark:text-[#0B0B0E] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               title="发送给 Global Agent"
             >
               <ArrowUp className="w-3.5 h-3.5" />

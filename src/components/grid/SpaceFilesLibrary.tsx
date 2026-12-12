@@ -229,10 +229,10 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
       {/* Hero Header + Upload Action */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl md:text-4xl font-semibold tracking-tight text-stone-900">
+          <h1 className="font-display text-3xl md:text-4xl font-semibold tracking-tight text-stone-900 dark:text-[#F3F2EE]">
             Learn Space 全部文件库
           </h1>
-          <p className="mt-1.5 text-xs text-stone-500">
+          <p className="mt-1.5 text-xs text-stone-500 dark:text-zinc-400">
             统一检索与原生预览空间内的 PDF 文献、Markdown 手记、录音、图像、CSV/JSON 数据表与 Canvas 图谱
           </p>
         </div>
@@ -252,9 +252,9 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0 shadow-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-stone-900 dark:bg-[#F3F2EE] hover:bg-stone-800 dark:hover:bg-white text-white dark:text-[#0B0B0E] text-xs font-medium transition-colors whitespace-nowrap shrink-0 shadow-sm"
           >
-            <Upload className="w-3.5 h-3.5 text-amber-300" />
+            <Upload className="w-3.5 h-3.5 text-[#D97757]" />
             导入多格式文件
           </button>
         </div>
@@ -284,12 +284,16 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
                 onClick={() => setFormatFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-stone-900 text-white'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-900/6'
+                    ? 'bg-stone-900 text-white dark:bg-[#F3F2EE] dark:text-[#0B0B0E]'
+                    : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200 hover:bg-stone-900/6 dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {tab.label}
-                <span className={`ml-1.5 font-mono-tabular text-[11px] ${active ? 'text-stone-300' : 'text-stone-400'}`}>
+                <span
+                  className={`ml-1.5 font-mono-tabular text-[11px] ${
+                    active ? 'text-stone-300 dark:text-stone-600' : 'text-stone-400 dark:text-zinc-500'
+                  }`}
+                >
                   {formatCounts[tab.id] ?? 0}
                 </span>
               </button>
@@ -298,20 +302,20 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
         </div>
 
         <div className="flex items-center gap-2 ml-auto">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/85 border border-stone-900/10 w-52">
-            <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/85 dark:bg-[#16161B] border border-stone-900/10 dark:border-white/[0.1] w-52">
+            <Search className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500 shrink-0" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="筛选文件名或主题..."
-              className="w-full bg-transparent text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none"
+              className="w-full bg-transparent text-xs text-stone-900 dark:text-zinc-100 placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="text-stone-400 hover:text-stone-700"
+                className="text-stone-400 hover:text-stone-700 dark:hover:text-zinc-200"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -322,20 +326,22 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
             aria-label="排序方式"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortKey)}
-            className="px-2.5 py-1.5 rounded-xl bg-white/85 border border-stone-900/10 text-xs text-stone-700 focus:outline-none"
+            className="px-2.5 py-1.5 rounded-xl bg-white/85 dark:bg-[#16161B] border border-stone-900/10 dark:border-white/[0.1] text-xs text-stone-700 dark:text-zinc-300 focus:outline-none"
           >
             <option value="recent">最近更新</option>
             <option value="name">名称 A-Z</option>
             <option value="format">格式分类</option>
           </select>
 
-          <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-stone-900/6">
+          <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-stone-900/6 dark:bg-[#16161B] border border-transparent dark:border-white/[0.08]">
             <button
               type="button"
               onClick={() => setLayoutMode('list')}
               aria-label="列表视图"
               className={`p-1.5 rounded-lg transition-colors ${
-                layoutMode === 'list' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-800'
+                layoutMode === 'list'
+                  ? 'bg-white dark:bg-[#23232C] text-stone-900 dark:text-white shadow-xs'
+                  : 'text-stone-500 dark:text-zinc-400 hover:text-stone-800 dark:hover:text-zinc-200'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -345,7 +351,9 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
               onClick={() => setLayoutMode('grid')}
               aria-label="卡片网格视图"
               className={`p-1.5 rounded-lg transition-colors ${
-                layoutMode === 'grid' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-800'
+                layoutMode === 'grid'
+                  ? 'bg-white dark:bg-[#23232C] text-stone-900 dark:text-white shadow-xs'
+                  : 'text-stone-500 dark:text-zinc-400 hover:text-stone-800 dark:hover:text-zinc-200'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -356,36 +364,36 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
 
       {/* Drag & Drop Subtle Zone Hint */}
       {isDraggingOver && (
-        <div className="rounded-2xl border-2 border-dashed border-stone-900/35 bg-white/80 py-8 text-center text-sm font-medium text-stone-900">
+        <div className="rounded-2xl border-2 border-dashed border-stone-900/35 dark:border-white/30 bg-white/80 dark:bg-[#16161B]/90 py-8 text-center text-sm font-medium text-stone-900 dark:text-zinc-100">
           松开即可导入 PDF、Markdown、CSV、JSON、图片或音频到空间文件库
         </div>
       )}
 
       {/* Empty State */}
       {filteredFiles.length === 0 ? (
-        <div className="rounded-[24px] bg-white/75 border border-stone-900/8 p-12 text-center space-y-2">
-          <div className="text-sm font-semibold text-stone-900">
+        <div className="rounded-[24px] bg-white/75 dark:bg-[#111115] border border-stone-900/8 dark:border-white/[0.08] p-12 text-center space-y-2">
+          <div className="text-sm font-semibold text-stone-900 dark:text-zinc-100">
             没有匹配当前筛选条件的文件
           </div>
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-stone-500 dark:text-zinc-400">
             试试清空关键词、切换文件格式，或直接拖入本地文件即时预览。
           </p>
         </div>
       ) : layoutMode === 'list' ? (
         /* Editorial List Table */
-        <div className="rounded-[26px] bg-white/85 border border-stone-900/8 shadow-xs overflow-hidden">
-          <div className="divide-y divide-stone-900/6">
+        <div className="rounded-[24px] bg-white/85 dark:bg-[#111115] border border-stone-900/8 dark:border-white/[0.09] shadow-xs overflow-hidden">
+          <div className="divide-y divide-stone-900/6 dark:divide-white/[0.06]">
             {filteredFiles.map((file) => {
               const meta = FORMAT_META[file.format];
               return (
                 <div
                   key={file.id}
                   onClick={() => setPreviewFile(file)}
-                  className="group px-5 py-3.5 hover:bg-[#FAF9F7] transition-colors cursor-pointer flex flex-wrap md:flex-nowrap items-center justify-between gap-4"
+                  className="group px-5 py-3.5 hover:bg-[#FAF9F7] dark:hover:bg-[#16161B] transition-colors cursor-pointer flex flex-wrap md:flex-nowrap items-center justify-between gap-4"
                 >
                   <div className="flex items-start gap-3.5 min-w-0 flex-1">
                     <span
-                      className="w-9 h-9 rounded-xl bg-stone-900/5 flex items-center justify-center shrink-0 mt-0.5"
+                      className="w-9 h-9 rounded-xl bg-stone-900/5 dark:bg-white/[0.06] border border-transparent dark:border-white/[0.06] flex items-center justify-center shrink-0 mt-0.5"
                       style={{ color: meta.accent }}
                     >
                       <FormatIcon format={file.format} className="w-4 h-4" />
@@ -393,18 +401,18 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-sm font-semibold text-stone-900 truncate group-hover:underline">
+                        <span className="text-sm font-semibold text-stone-900 dark:text-[#F3F2EE] truncate group-hover:underline">
                           {file.name}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-xs text-stone-500 truncate">
+                      <div className="mt-0.5 text-xs text-stone-500 dark:text-zinc-400 truncate">
                         {file.summary}
                       </div>
                     </div>
                   </div>
 
                   {/* Clean Unboxed Metadata (Zero-Pill Rule) */}
-                  <div className="flex items-center gap-4 text-xs text-stone-500 shrink-0">
+                  <div className="flex items-center gap-4 text-xs text-stone-500 dark:text-zinc-400 shrink-0">
                     <span className="hidden sm:inline font-mono-tabular">
                       {meta.short} · {file.folderLabel} · {file.sizeLabel} · {file.updatedAt}
                     </span>
@@ -415,7 +423,7 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
                           e.stopPropagation();
                           setPreviewFile(file);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-900/6 hover:bg-stone-900/12 text-stone-800 text-[11px] font-medium whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-900/6 dark:bg-white/[0.07] hover:bg-stone-900/12 dark:hover:bg-white/[0.12] text-stone-800 dark:text-zinc-200 text-[11px] font-medium whitespace-nowrap"
                       >
                         <Eye className="w-3 h-3" />
                         预览
@@ -427,7 +435,7 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
                           if (file.jumpToCanvas) onOpenInCanvas();
                           else onOpenInWandering(file);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-stone-700 hover:bg-stone-900/8 text-[11px] font-medium whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-stone-700 dark:text-zinc-300 hover:bg-stone-900/8 dark:hover:bg-white/[0.08] text-[11px] font-medium whitespace-nowrap"
                       >
                         <span>{file.jumpToCanvas ? 'Canvas' : '打开'}</span>
                         <ArrowUpRight className="w-3 h-3" />
@@ -448,10 +456,10 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
               <div
                 key={file.id}
                 onClick={() => setPreviewFile(file)}
-                className="group cursor-pointer rounded-[24px] bg-white/88 hover:bg-white border border-stone-900/8 hover:border-stone-900/18 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                className="group cursor-pointer rounded-[22px] bg-white/88 dark:bg-[#111115] hover:bg-white dark:hover:bg-[#16161B] border border-stone-900/8 dark:border-white/[0.09] hover:border-stone-900/18 dark:hover:border-white/[0.16] p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular text-stone-500">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular text-stone-500 dark:text-zinc-400">
                     <span className="font-semibold" style={{ color: meta.accent }}>
                       {meta.short} · {file.folderLabel}
                     </span>
@@ -459,7 +467,7 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
                   </div>
 
                   {file.format === 'image' && file.imageUrl && (
-                    <div className="mt-3 h-32 rounded-xl overflow-hidden bg-stone-100">
+                    <div className="mt-3 h-32 rounded-xl overflow-hidden bg-stone-100 dark:bg-[#1A1A20]">
                       <img
                         src={file.imageUrl}
                         alt={file.name}
@@ -469,19 +477,19 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
                     </div>
                   )}
 
-                  <h3 className="mt-2.5 text-[15px] font-semibold text-stone-900 leading-snug line-clamp-2">
+                  <h3 className="mt-2.5 text-[15px] font-semibold text-stone-900 dark:text-[#F3F2EE] leading-snug line-clamp-2">
                     {file.name}
                   </h3>
-                  <p className="mt-1.5 text-xs text-stone-600 leading-relaxed line-clamp-2">
+                  <p className="mt-1.5 text-xs text-stone-600 dark:text-zinc-400 leading-relaxed line-clamp-2">
                     {file.summary}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-stone-900/8 flex items-center justify-between text-xs">
-                  <span className="font-mono-tabular text-stone-500">
+                <div className="pt-3 border-t border-stone-900/8 dark:border-white/[0.07] flex items-center justify-between text-xs">
+                  <span className="font-mono-tabular text-stone-500 dark:text-zinc-400">
                     {file.sizeLabel}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-stone-900 group-hover:translate-x-0.5 transition-transform">
+                  <span className="inline-flex items-center gap-1 font-semibold text-stone-900 dark:text-[#F3F2EE] group-hover:translate-x-0.5 transition-transform">
                     预览详情
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>

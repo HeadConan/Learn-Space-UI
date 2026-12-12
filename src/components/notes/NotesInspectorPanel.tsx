@@ -122,7 +122,7 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
 
   if (!activeNote) {
     return (
-      <aside className="w-[296px] shrink-0 border-l border-stone-900/8 bg-[#F4F2EC]/70 p-4 flex items-center justify-center text-xs text-stone-500">
+      <aside className="w-[296px] shrink-0 border-l border-stone-900/8 dark:border-white/[0.08] bg-[#F4F2EC]/70 dark:bg-[#0B0B0E] p-4 flex items-center justify-center text-xs text-stone-500 dark:text-zinc-400">
         选择或新建一篇笔记以查看局部图谱与反向链接
       </aside>
     );
@@ -131,17 +131,17 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
   return (
     <aside
       aria-label="笔记局部图谱、反向链接与大纲检查器"
-      className="w-[296px] shrink-0 border-l border-stone-900/8 bg-[#F4F2EC]/72 flex flex-col min-h-0 select-none"
+      className="w-[296px] shrink-0 border-l border-stone-900/8 dark:border-white/[0.08] bg-[#F4F2EC]/72 dark:bg-[#0B0B0E] flex flex-col min-h-0 select-none transition-colors"
     >
       {/* Inspector Tab Switcher */}
-      <div className="h-11 px-3 border-b border-stone-900/8 flex items-center gap-1 shrink-0">
+      <div className="h-11 px-3 border-b border-stone-900/8 dark:border-white/[0.08] flex items-center gap-1 shrink-0">
         <button
           type="button"
           onClick={() => setTab('graph')}
           className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11.5px] font-medium transition-colors whitespace-nowrap ${
             tab === 'graph'
-              ? 'bg-white text-stone-900 shadow-sm'
-              : 'text-stone-500 hover:text-stone-900'
+              ? 'bg-white dark:bg-[#17171D] text-stone-900 dark:text-[#F3F2EE] shadow-sm dark:shadow-none dark:border dark:border-white/[0.1]'
+              : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
           }`}
         >
           <Network className="w-3.5 h-3.5" />
@@ -153,8 +153,8 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
           onClick={() => setTab('backlinks')}
           className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11.5px] font-medium transition-colors whitespace-nowrap ${
             tab === 'backlinks'
-              ? 'bg-white text-stone-900 shadow-sm'
-              : 'text-stone-500 hover:text-stone-900'
+              ? 'bg-white dark:bg-[#17171D] text-stone-900 dark:text-[#F3F2EE] shadow-sm dark:shadow-none dark:border dark:border-white/[0.1]'
+              : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
           }`}
         >
           <GitFork className="w-3.5 h-3.5" />
@@ -166,8 +166,8 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
           onClick={() => setTab('outline')}
           className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11.5px] font-medium transition-colors whitespace-nowrap ${
             tab === 'outline'
-              ? 'bg-white text-stone-900 shadow-sm'
-              : 'text-stone-500 hover:text-stone-900'
+              ? 'bg-white dark:bg-[#17171D] text-stone-900 dark:text-[#F3F2EE] shadow-sm dark:shadow-none dark:border dark:border-white/[0.1]'
+              : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
           }`}
         >
           <ListTree className="w-3.5 h-3.5" />
@@ -179,8 +179,8 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
         {tab === 'graph' && (
           <>
             {/* Interactive Local Graph SVG */}
-            <div className="rounded-2xl bg-[#FAF8F4] border border-stone-900/8 p-2.5">
-              <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] text-stone-500">
+            <div className="rounded-2xl bg-[#FAF8F4] dark:bg-[#111115] border border-stone-900/8 dark:border-white/[0.08] p-2.5">
+              <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] text-stone-500 dark:text-zinc-400">
                 <span>中心节点与直接关联</span>
                 <span className="font-mono-tabular">
                   {localGraph.nodes.length} 相邻
@@ -196,12 +196,12 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                   const isHl = hoveredNodeId === node.id;
                   const strokeColor =
                     node.direction === 'both'
-                      ? '#B45309'
+                      ? '#E28564'
                       : node.direction === 'incoming'
-                        ? '#0284C7'
+                        ? '#38BDF8'
                         : node.direction === 'outgoing'
-                          ? '#D97706'
-                          : '#A8A29E';
+                          ? '#F59E0B'
+                          : '#71717A';
                   return (
                     <line
                       key={`edge-${node.id}`}
@@ -226,12 +226,12 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                   const isHl = hoveredNodeId === node.id;
                   const fill =
                     node.direction === 'both'
-                      ? '#B45309'
+                      ? '#E28564'
                       : node.direction === 'incoming'
-                        ? '#0284C7'
+                        ? '#38BDF8'
                         : node.direction === 'outgoing'
-                          ? '#D97706'
-                          : '#A8A29E';
+                          ? '#F59E0B'
+                          : '#71717A';
                   const shortLabel =
                     node.title.length > 10
                       ? `${node.title.slice(0, 10)}…`
@@ -257,7 +257,7 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                         cy={node.y}
                         r={isHl ? 7.5 : 5.5}
                         fill={fill}
-                        stroke="#FAF8F4"
+                        className="stroke-[#FAF8F4] dark:stroke-[#111115]"
                         strokeWidth={2}
                       />
                       <text
@@ -266,7 +266,11 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                         textAnchor="middle"
                         fontSize="10"
                         fontWeight={isHl ? '600' : '500'}
-                        fill={isHl ? '#1C1917' : '#57534E'}
+                        className={
+                          isHl
+                            ? 'fill-[#1C1917] dark:fill-[#F3F2EE]'
+                            : 'fill-[#57534E] dark:fill-zinc-400'
+                        }
                       >
                         {shortLabel}
                       </text>
@@ -280,8 +284,7 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                     cx={localGraph.cx}
                     cy={localGraph.cy}
                     r={10}
-                    fill="#1C1917"
-                    stroke="#FAF8F4"
+                    className="fill-[#1C1917] dark:fill-[#F3F2EE] stroke-[#FAF8F4] dark:stroke-[#111115]"
                     strokeWidth={2.5}
                   />
                   <text
@@ -290,7 +293,7 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                     textAnchor="middle"
                     fontSize="10.5"
                     fontWeight="600"
-                    fill="#1C1917"
+                    className="fill-[#1C1917] dark:fill-[#F3F2EE]"
                   >
                     {activeNote.title.length > 12
                       ? `${activeNote.title.slice(0, 12)}…`
@@ -299,12 +302,12 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                 </g>
               </svg>
 
-              <div className="flex items-center justify-between gap-2 px-1.5 pt-2 border-t border-stone-900/8 text-[10.5px] text-stone-500">
+              <div className="flex items-center justify-between gap-2 px-1.5 pt-2 border-t border-stone-900/8 dark:border-white/[0.08] text-[10.5px] text-stone-500 dark:text-zinc-400">
                 <span>双向</span>
                 <span aria-hidden="true">·</span>
-                <span className="text-amber-700">出链</span>
+                <span className="text-amber-700 dark:text-amber-400">出链</span>
                 <span aria-hidden="true">·</span>
-                <span className="text-sky-700">入链</span>
+                <span className="text-sky-700 dark:text-sky-400">入链</span>
                 <span aria-hidden="true">·</span>
                 <span>点击节点跳转</span>
               </div>
@@ -312,11 +315,11 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
 
             {/* Outgoing & Canvas Bridge Summary */}
             <div className="space-y-2">
-              <div className="text-[11px] font-medium text-stone-500">
+              <div className="text-[11px] font-medium text-stone-500 dark:text-zinc-400">
                 出链笔记 ({outgoing.length})
               </div>
               {outgoing.length === 0 ? (
-                <p className="text-xs text-stone-400">
+                <p className="text-xs text-stone-400 dark:text-zinc-500">
                   正文输入 <code className="font-mono-tabular">[[</code> 即可创建双向链接
                 </p>
               ) : (
@@ -336,20 +339,20 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                             });
                           }
                         }}
-                        className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/80 transition-colors flex items-center justify-between gap-2 group"
+                        className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/80 dark:hover:bg-white/[0.05] transition-colors flex items-center justify-between gap-2 group"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <Link2
                             className={`w-3.5 h-3.5 shrink-0 ${
-                              target ? 'text-amber-700' : 'text-stone-400'
+                              target ? 'text-amber-700 dark:text-[#E28564]' : 'text-stone-400 dark:text-zinc-500'
                             }`}
                           />
-                          <span className="text-xs text-stone-800 truncate">
+                          <span className="text-xs text-stone-800 dark:text-zinc-200 truncate">
                             {link.targetTitle}
                             {link.heading ? ` › ${link.heading}` : ''}
                           </span>
                         </div>
-                        <ArrowUpRight className="w-3 h-3 text-stone-400 opacity-0 group-hover:opacity-100 shrink-0" />
+                        <ArrowUpRight className="w-3 h-3 text-stone-400 dark:text-zinc-500 opacity-0 group-hover:opacity-100 shrink-0" />
                       </button>
                     );
                   })}
@@ -361,10 +364,10 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenInCanvas(activeNote)}
-                className="w-full px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium flex items-center justify-between transition-colors"
+                className="w-full px-3 py-2 rounded-xl bg-stone-900 dark:bg-[#F3F2EE] hover:bg-stone-800 dark:hover:bg-white text-white dark:text-[#0B0B0E] text-xs font-medium flex items-center justify-between transition-colors"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <Waypoints className="w-3.5 h-3.5 text-amber-300" />
+                  <Waypoints className="w-3.5 h-3.5 text-amber-300 dark:text-[#B45309]" />
                   在 Canvas 画布查看演化连线
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -380,7 +383,7 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setLinkedOpen((v) => !v)}
-                className="w-full flex items-center justify-between text-xs font-semibold text-stone-800 py-1"
+                className="w-full flex items-center justify-between text-xs font-semibold text-stone-800 dark:text-zinc-200 py-1"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <ChevronRight
@@ -390,7 +393,7 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                   />
                   已链接提及
                 </span>
-                <span className="font-mono-tabular text-[11px] text-stone-500">
+                <span className="font-mono-tabular text-[11px] text-stone-500 dark:text-zinc-400">
                   {backlinks.length}
                 </span>
               </button>
@@ -398,7 +401,7 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
               {linkedOpen && (
                 <div className="mt-1.5 space-y-2">
                   {backlinks.length === 0 ? (
-                    <p className="text-xs text-stone-400 px-1">
+                    <p className="text-xs text-stone-400 dark:text-zinc-500 px-1">
                       暂无其他笔记显式引用 [[{activeNote.title}]]
                     </p>
                   ) : (
@@ -412,17 +415,17 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                             line: bl.lineNumber,
                           })
                         }
-                        className="w-full text-left rounded-xl bg-white/75 hover:bg-white border border-stone-900/8 p-2.5 transition-colors group"
+                        className="w-full text-left rounded-xl bg-white/75 dark:bg-[#121217] hover:bg-white dark:hover:bg-[#18181F] border border-stone-900/8 dark:border-white/[0.08] p-2.5 transition-colors group"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-semibold text-stone-900 truncate">
+                          <span className="font-semibold text-stone-900 dark:text-[#F3F2EE] truncate">
                             {bl.sourceTitle}
                           </span>
-                          <span className="font-mono-tabular text-stone-400 shrink-0">
+                          <span className="font-mono-tabular text-stone-400 dark:text-zinc-500 shrink-0">
                             L{bl.lineNumber}
                           </span>
                         </div>
-                        <p className="mt-1 text-[11.5px] text-stone-600 leading-relaxed line-clamp-3">
+                        <p className="mt-1 text-[11.5px] text-stone-600 dark:text-zinc-400 leading-relaxed line-clamp-3">
                           {bl.snippet}
                         </p>
                       </button>
@@ -433,11 +436,11 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
             </div>
 
             {/* Unlinked Mentions with 1-Click Link Conversion */}
-            <div className="pt-2 border-t border-stone-900/8">
+            <div className="pt-2 border-t border-stone-900/8 dark:border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setUnlinkedOpen((v) => !v)}
-                className="w-full flex items-center justify-between text-xs font-semibold text-stone-800 py-1"
+                className="w-full flex items-center justify-between text-xs font-semibold text-stone-800 dark:text-zinc-200 py-1"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <ChevronRight
@@ -447,7 +450,7 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                   />
                   未链接提及
                 </span>
-                <span className="font-mono-tabular text-[11px] text-stone-500">
+                <span className="font-mono-tabular text-[11px] text-stone-500 dark:text-zinc-400">
                   {unlinked.length}
                 </span>
               </button>
@@ -455,14 +458,14 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
               {unlinkedOpen && (
                 <div className="mt-1.5 space-y-2">
                   {unlinked.length === 0 ? (
-                    <p className="text-xs text-stone-400 px-1">
+                    <p className="text-xs text-stone-400 dark:text-zinc-500 px-1">
                       未检测到尚未建立双链的纯文本提及
                     </p>
                   ) : (
                     unlinked.map((um, idx) => (
                       <div
                         key={`${um.sourceNoteId}-${um.from}-${idx}`}
-                        className="rounded-xl bg-[#FAF8F4] border border-stone-900/8 p-2.5 space-y-2"
+                        className="rounded-xl bg-[#FAF8F4] dark:bg-[#121217] border border-stone-900/8 dark:border-white/[0.08] p-2.5 space-y-2"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px]">
                           <button
@@ -472,15 +475,15 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                                 line: um.lineNumber,
                               })
                             }
-                            className="font-semibold text-stone-900 hover:underline truncate text-left"
+                            className="font-semibold text-stone-900 dark:text-[#F3F2EE] hover:underline truncate text-left"
                           >
                             {um.sourceTitle}
                           </button>
-                          <span className="font-mono-tabular text-stone-400 shrink-0">
+                          <span className="font-mono-tabular text-stone-400 dark:text-zinc-500 shrink-0">
                             L{um.lineNumber}
                           </span>
                         </div>
-                        <p className="text-[11.5px] text-stone-600 leading-relaxed line-clamp-3">
+                        <p className="text-[11.5px] text-stone-600 dark:text-zinc-400 leading-relaxed line-clamp-3">
                           {um.snippet}
                         </p>
                         <button
@@ -493,7 +496,7 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                               activeNote.title
                             )
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-700/12 hover:bg-amber-700/20 text-amber-900 text-[11px] font-medium transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-700/12 dark:bg-[#E28564]/15 hover:bg-amber-700/20 dark:hover:bg-[#E28564]/25 text-amber-900 dark:text-[#E89373] text-[11px] font-medium transition-colors"
                         >
                           <Sparkles className="w-3 h-3" />
                           <span>转为 [[双链]]</span>
@@ -509,11 +512,11 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
 
         {tab === 'outline' && (
           <div className="space-y-1.5">
-            <div className="text-[11px] font-medium text-stone-500 mb-2">
+            <div className="text-[11px] font-medium text-stone-500 dark:text-zinc-400 mb-2">
               文档标题大纲
             </div>
             {headings.length === 0 ? (
-              <p className="text-xs text-stone-400">
+              <p className="text-xs text-stone-400 dark:text-zinc-500">
                 使用 <code className="font-mono-tabular"># </code> 或{' '}
                 <code className="font-mono-tabular">## </code> 创建结构标题
               </p>
@@ -524,9 +527,9 @@ export const NotesInspectorPanel: React.FC<NotesInspectorPanelProps> = ({
                   type="button"
                   onClick={() => onJumpToHeading(h.pos, h.lineNumber)}
                   style={{ paddingLeft: `${(h.level - 1) * 12 + 8}px` }}
-                  className="w-full text-left py-1.5 pr-2 rounded-lg hover:bg-white/80 text-xs text-stone-700 hover:text-stone-950 transition-colors flex items-center gap-1.5"
+                  className="w-full text-left py-1.5 pr-2 rounded-lg hover:bg-white/80 dark:hover:bg-white/[0.05] text-xs text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white transition-colors flex items-center gap-1.5"
                 >
-                  <Hash className="w-3 h-3 text-stone-400 shrink-0" />
+                  <Hash className="w-3 h-3 text-stone-400 dark:text-zinc-500 shrink-0" />
                   <span className="truncate">{h.text}</span>
                 </button>
               ))

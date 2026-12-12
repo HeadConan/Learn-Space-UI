@@ -52,7 +52,7 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
           nodes.push(
             <React.Fragment key={segKey}>
               {segment.slice(0, pos)}
-              <mark className="bg-amber-300/80 text-stone-950 rounded px-0.5">
+              <mark className="bg-amber-300/80 dark:bg-[#E28564]/35 text-stone-950 dark:text-[#F3F2EE] rounded px-0.5">
                 {segment.slice(pos, pos + matchLen)}
               </mark>
               {segment.slice(pos + matchLen)}
@@ -107,8 +107,8 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
             onMouseLeave={onLeaveWikilink}
             className={`inline underline underline-offset-4 decoration-1 transition-colors rounded px-0.5 cursor-pointer ${
               isResolved
-                ? 'text-amber-800 decoration-amber-700/40 hover:bg-amber-700/10 hover:text-amber-950 font-medium'
-                : 'text-stone-500 decoration-dashed decoration-stone-400 hover:text-stone-800'
+                ? 'text-amber-800 dark:text-[#E89373] decoration-amber-700/40 dark:decoration-[#E89373]/40 hover:bg-amber-700/10 dark:hover:bg-[#E28564]/15 hover:text-amber-950 dark:hover:text-[#F2A98E] font-medium'
+                : 'text-stone-500 dark:text-zinc-400 decoration-dashed decoration-stone-400 dark:decoration-zinc-600 hover:text-stone-800 dark:hover:text-zinc-200'
             }`}
           >
             {display}
@@ -116,7 +116,7 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
         );
       } else if (token.startsWith('**') && token.endsWith('**')) {
         nodes.push(
-          <strong key={tokKey} className="font-semibold text-stone-950">
+          <strong key={tokKey} className="font-semibold text-stone-950 dark:text-[#FAFAF9]">
             {token.slice(2, -2)}
           </strong>
         );
@@ -124,7 +124,7 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
         nodes.push(
           <mark
             key={tokKey}
-            className="bg-amber-200/75 text-stone-950 rounded px-1"
+            className="bg-amber-200/75 dark:bg-[#E28564]/30 text-stone-950 dark:text-[#FAFAF9] rounded px-1"
           >
             {token.slice(2, -2)}
           </mark>
@@ -133,20 +133,20 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
         nodes.push(
           <code
             key={tokKey}
-            className="font-mono-tabular text-[13px] bg-stone-900/6 text-amber-900 rounded px-1.5 py-0.5"
+            className="font-mono-tabular text-[13px] bg-stone-900/6 dark:bg-white/[0.08] text-amber-900 dark:text-[#F5B99B] rounded px-1.5 py-0.5"
           >
             {token.slice(1, -1)}
           </code>
         );
       } else if (token.startsWith('~~') && token.endsWith('~~')) {
         nodes.push(
-          <del key={tokKey} className="text-stone-400 line-through">
+          <del key={tokKey} className="text-stone-400 dark:text-zinc-500 line-through">
             {token.slice(2, -2)}
           </del>
         );
       } else if (token.startsWith('*') && token.endsWith('*')) {
         nodes.push(
-          <em key={tokKey} className="italic text-stone-700">
+          <em key={tokKey} className="italic text-stone-700 dark:text-zinc-300">
             {token.slice(1, -1)}
           </em>
         );
@@ -157,7 +157,7 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
             key={tokKey}
             type="button"
             onClick={() => onClickTag(tagName)}
-            className="inline text-sky-800 hover:text-sky-950 hover:underline font-medium text-[0.92em] cursor-pointer"
+            className="inline text-sky-800 dark:text-sky-400 hover:text-sky-950 dark:hover:text-sky-300 hover:underline font-medium text-[0.92em] cursor-pointer"
           >
             {token}
           </button>
@@ -193,7 +193,7 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
       blocks.push(
         <pre
           key={`code-${start}`}
-          className="my-3 rounded-xl bg-stone-900/[0.045] px-4 py-3 font-mono-tabular text-[13px] leading-relaxed text-stone-800 overflow-x-auto"
+          className="my-3 rounded-xl bg-stone-900/[0.045] dark:bg-[#0D0D11] dark:border dark:border-white/[0.08] px-4 py-3 font-mono-tabular text-[13px] leading-relaxed text-stone-800 dark:text-zinc-200 overflow-x-auto"
         >
           <code>{codeLines.join('\n')}</code>
         </pre>
@@ -208,7 +208,7 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
 
     if (/^\s*(?:---+|___+|\*\*\*+)\s*$/.test(line)) {
       blocks.push(
-        <hr key={`hr-${i}`} className="my-5 border-t border-stone-900/10" />
+        <hr key={`hr-${i}`} className="my-5 border-t border-stone-900/10 dark:border-white/[0.1]" />
       );
       i++;
       continue;
@@ -220,12 +220,12 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
       const text = headingMatch[2];
       const cls =
         level === 1
-          ? 'font-display text-[25px] font-semibold tracking-tight text-stone-950 mt-3 mb-2'
+          ? 'font-display text-[25px] font-semibold tracking-tight text-stone-950 dark:text-[#FAFAF9] mt-3 mb-2'
           : level === 2
-            ? 'font-display text-[19px] font-semibold tracking-tight text-stone-900 mt-6 mb-2'
+            ? 'font-display text-[19px] font-semibold tracking-tight text-stone-900 dark:text-[#F3F2EE] mt-6 mb-2'
             : level === 3
-              ? 'text-[16.5px] font-semibold text-stone-900 mt-4 mb-1.5'
-              : 'text-[15px] font-semibold text-stone-800 mt-3 mb-1';
+              ? 'text-[16.5px] font-semibold text-stone-900 dark:text-zinc-100 mt-4 mb-1.5'
+              : 'text-[15px] font-semibold text-stone-800 dark:text-zinc-200 mt-3 mb-1';
       blocks.push(
         <div
           key={`h-${i}`}
@@ -253,7 +253,7 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
       blocks.push(
         <blockquote
           key={`q-${start}`}
-          className="my-3 rounded-xl bg-stone-900/[0.035] px-4 py-3 text-[14.5px] italic leading-relaxed text-stone-700"
+          className="my-3 rounded-xl bg-stone-900/[0.035] dark:bg-white/[0.035] dark:border dark:border-white/[0.06] px-4 py-3 text-[14.5px] italic leading-relaxed text-stone-700 dark:text-zinc-300"
         >
           {qLines.map((ql, idx) => (
             <p key={idx} className={idx > 0 ? 'mt-1.5' : ''}>
@@ -281,14 +281,14 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
             onClick={() => onToggleCheckbox(lineIdx, !checked)}
             className={`mt-1.5 w-4 h-4 rounded flex items-center justify-center border transition-colors shrink-0 cursor-pointer ${
               checked
-                ? 'bg-amber-700 border-amber-700 text-white'
-                : 'bg-white border-stone-900/25 hover:border-amber-700'
+                ? 'bg-amber-700 dark:bg-[#E28564] border-amber-700 dark:border-[#E28564] text-white dark:text-[#0B0B0E]'
+                : 'bg-white dark:bg-[#16161B] border-stone-900/25 dark:border-white/[0.25] hover:border-amber-700 dark:hover:border-[#E28564]'
             }`}
             aria-label={checked ? '取消勾选' : '勾选完成'}
           >
             {checked && <Check className="w-3 h-3 stroke-[2.5]" />}
           </button>
-          <span className={checked ? 'text-stone-400' : 'text-stone-800'}>
+          <span className={checked ? 'text-stone-400 dark:text-zinc-500' : 'text-stone-800 dark:text-zinc-200'}>
             {renderInline(taskMatch[3], `task-${i}`)}
           </span>
         </div>
@@ -304,9 +304,9 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
         <div
           key={`ul-${i}`}
           style={{ paddingLeft: indentPx }}
-          className="flex items-start gap-2.5 py-0.5 text-[15px] leading-[1.74] text-stone-800"
+          className="flex items-start gap-2.5 py-0.5 text-[15px] leading-[1.74] text-stone-800 dark:text-zinc-200"
         >
-          <span aria-hidden="true" className="text-stone-400 font-bold mt-0.5">
+          <span aria-hidden="true" className="text-stone-400 dark:text-zinc-500 font-bold mt-0.5">
             •
           </span>
           <div className="min-w-0 flex-1">
@@ -325,9 +325,9 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
         <div
           key={`ol-${i}`}
           style={{ paddingLeft: indentPx }}
-          className="flex items-start gap-2 py-0.5 text-[15px] leading-[1.74] text-stone-800"
+          className="flex items-start gap-2 py-0.5 text-[15px] leading-[1.74] text-stone-800 dark:text-zinc-200"
         >
-          <span className="font-mono-tabular text-xs font-semibold text-stone-500 mt-1.5 shrink-0">
+          <span className="font-mono-tabular text-xs font-semibold text-stone-500 dark:text-zinc-400 mt-1.5 shrink-0">
             {numMatch[2]}.
           </span>
           <div className="min-w-0 flex-1">
@@ -343,7 +343,7 @@ export const MarkdownReadingView: React.FC<MarkdownReadingViewProps> = ({
       <p
         key={`p-${i}`}
         data-reading-line={i + 1}
-        className="my-2.5 text-[15.5px] leading-[1.78] text-stone-800"
+        className="my-2.5 text-[15.5px] leading-[1.78] text-stone-800 dark:text-zinc-200"
       >
         {renderInline(line, `p-${i}`)}
       </p>

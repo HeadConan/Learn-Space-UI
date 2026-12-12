@@ -420,7 +420,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
 
   return (
     <div
-      className={`h-full w-full flex bg-[#FAF9F6] text-stone-900 overflow-hidden transition-[padding] duration-200 ${
+      className={`h-full w-full flex bg-[#FAF9F6] dark:bg-[#070709] text-stone-900 dark:text-[#F3F2EE] overflow-hidden transition-[padding,background-color] duration-200 ${
         rightDrawerOpen ? 'md:pr-[440px]' : ''
       }`}
     >
@@ -428,16 +428,16 @@ export const NotesView: React.FC<NotesViewProps> = ({
       {explorerOpen ? (
         <aside
           aria-label="笔记库目录导航"
-          className="w-[244px] shrink-0 border-r border-stone-900/8 bg-[#F4F2EC]/80 flex flex-col min-h-0 select-none"
+          className="w-[244px] shrink-0 border-r border-stone-900/8 dark:border-white/[0.08] bg-[#F4F2EC]/80 dark:bg-[#0B0B0E] flex flex-col min-h-0 select-none transition-colors"
         >
           {/* Explorer Top Actions */}
-          <div className="h-11 px-3 border-b border-stone-900/8 flex items-center justify-between gap-1.5 shrink-0">
+          <div className="h-11 px-3 border-b border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between gap-1.5 shrink-0">
             <div className="flex items-center gap-1">
               {onReturnFromDive && diveSignal?.returnLabel && (
                 <button
                   type="button"
                   onClick={onReturnFromDive}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-stone-900/10 text-[11px] font-medium text-stone-700 hover:text-stone-950 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-[#17171D] border border-stone-900/10 dark:border-white/[0.1] text-[11px] font-medium text-stone-700 dark:text-zinc-200 hover:text-stone-950 dark:hover:text-white transition-colors whitespace-nowrap"
                   title={`返回 ${diveSignal.returnLabel}`}
                 >
                   <ArrowLeft className="w-3 h-3" />
@@ -447,7 +447,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleNewNoteInPane(focusedPaneId)}
-                className="p-1.5 rounded-lg text-stone-600 hover:text-stone-950 hover:bg-stone-900/6"
+                className="p-1.5 rounded-lg text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.06]"
                 title="新建笔记"
               >
                 <Plus className="w-4 h-4" />
@@ -455,7 +455,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
               <button
                 type="button"
                 onClick={handleOpenDailyNote}
-                className="p-1.5 rounded-lg text-stone-600 hover:text-stone-950 hover:bg-stone-900/6"
+                className="p-1.5 rounded-lg text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.06]"
                 title="打开今日学习手记"
               >
                 <CalendarDays className="w-4 h-4" />
@@ -467,7 +467,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                   setQuickQuery('');
                   window.setTimeout(() => quickInputRef.current?.focus(), 40);
                 }}
-                className="p-1.5 rounded-lg text-stone-600 hover:text-stone-950 hover:bg-stone-900/6"
+                className="p-1.5 rounded-lg text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.06]"
                 title="快速切换笔记 (⌘O)"
               >
                 <Command className="w-3.5 h-3.5" />
@@ -477,7 +477,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
             <button
               type="button"
               onClick={() => setExplorerOpen(false)}
-              className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6"
+              className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.06]"
               title="收起左侧目录"
             >
               <PanelLeft className="w-4 h-4" />
@@ -485,21 +485,21 @@ export const NotesView: React.FC<NotesViewProps> = ({
           </div>
 
           {/* Search Input */}
-          <div className="p-2.5 border-b border-stone-900/6 shrink-0">
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/85 border border-stone-900/10">
-              <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+          <div className="p-2.5 border-b border-stone-900/6 dark:border-white/[0.06] shrink-0">
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/85 dark:bg-[#141419] border border-stone-900/10 dark:border-white/[0.08]">
+              <Search className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500 shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="检索标题、标签或正文…"
-                className="w-full bg-transparent text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none"
+                className="w-full bg-transparent text-xs text-stone-800 dark:text-[#F3F2EE] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-stone-400 hover:text-stone-700"
+                  className="text-stone-400 dark:text-zinc-500 hover:text-stone-700 dark:hover:text-zinc-200"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -507,7 +507,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
             </div>
 
             {selectedTag && (
-              <div className="mt-2 flex items-center justify-between px-2 py-1 rounded-lg bg-sky-700/10 text-[11px] text-sky-900">
+              <div className="mt-2 flex items-center justify-between px-2 py-1 rounded-lg bg-sky-700/10 dark:bg-sky-500/15 text-[11px] text-sky-900 dark:text-sky-300">
                 <span className="truncate font-medium">#{selectedTag}</span>
                 <button
                   type="button"
@@ -537,7 +537,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                           return next;
                         })
                       }
-                      className="w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-[11.5px] font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-900/5 transition-colors"
+                      className="w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-[11.5px] font-semibold text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-100 hover:bg-stone-900/5 dark:hover:bg-white/[0.04] transition-colors"
                     >
                       <span className="flex items-center gap-1.5 min-w-0">
                         {isCollapsed ? (
@@ -545,10 +545,10 @@ export const NotesView: React.FC<NotesViewProps> = ({
                         ) : (
                           <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                         )}
-                        <Folder className="w-3.5 h-3.5 text-amber-700/80 shrink-0" />
+                        <Folder className="w-3.5 h-3.5 text-amber-700/80 dark:text-[#E28564] shrink-0" />
                         <span className="truncate">{folder}</span>
                       </span>
-                      <span className="font-mono-tabular text-[10.5px] text-stone-400 shrink-0">
+                      <span className="font-mono-tabular text-[10.5px] text-stone-400 dark:text-zinc-500 shrink-0">
                         {folderNotes.length}
                       </span>
                     </button>
@@ -571,15 +571,15 @@ export const NotesView: React.FC<NotesViewProps> = ({
                               }
                               className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors ${
                                 active
-                                  ? 'bg-stone-900 text-white font-medium shadow-sm'
-                                  : 'text-stone-700 hover:text-stone-950 hover:bg-stone-900/5'
+                                  ? 'bg-stone-900 dark:bg-[#181820] text-white dark:text-[#F3F2EE] font-medium shadow-sm dark:shadow-none dark:border dark:border-white/[0.12]'
+                                  : 'text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/5 dark:hover:bg-white/[0.04]'
                               }`}
                               title="点击打开 · ⌘/Ctrl+点击在右侧分栏对照"
                             >
                               <span className="flex items-center gap-1.5 min-w-0">
                                 <FileText
                                   className={`w-3.5 h-3.5 shrink-0 ${
-                                    active ? 'text-amber-300' : 'text-stone-400'
+                                    active ? 'text-amber-300 dark:text-[#E28564]' : 'text-stone-400 dark:text-zinc-500'
                                   }`}
                                 />
                                 <span className="truncate">{n.title}</span>
@@ -589,8 +589,8 @@ export const NotesView: React.FC<NotesViewProps> = ({
                                   <Waypoints
                                     className={`w-3 h-3 ${
                                       active
-                                        ? 'text-amber-300'
-                                        : 'text-amber-700/75'
+                                        ? 'text-amber-300 dark:text-[#E28564]'
+                                        : 'text-amber-700/75 dark:text-[#E28564]/80'
                                     }`}
                                   />
                                 )}
@@ -598,8 +598,8 @@ export const NotesView: React.FC<NotesViewProps> = ({
                                   <span
                                     className={`font-mono-tabular text-[10px] ${
                                       active
-                                        ? 'text-stone-300'
-                                        : 'text-stone-400'
+                                        ? 'text-stone-300 dark:text-zinc-300'
+                                        : 'text-stone-400 dark:text-zinc-500'
                                     }`}
                                   >
                                     {backlinksLen}
@@ -616,15 +616,15 @@ export const NotesView: React.FC<NotesViewProps> = ({
               })}
 
               {notesByFolder.length === 0 && (
-                <div className="px-2 py-4 text-center text-xs text-stone-400">
+                <div className="px-2 py-4 text-center text-xs text-stone-400 dark:text-zinc-500">
                   没有匹配的笔记
                 </div>
               )}
             </div>
 
             {/* Clean Unboxed Tag Index */}
-            <div className="pt-3 border-t border-stone-900/8 px-2">
-              <div className="flex items-center justify-between text-[11px] font-medium text-stone-500 mb-2">
+            <div className="pt-3 border-t border-stone-900/8 dark:border-white/[0.08] px-2">
+              <div className="flex items-center justify-between text-[11px] font-medium text-stone-500 dark:text-zinc-400 mb-2">
                 <span>标签索引</span>
                 <span className="font-mono-tabular">
                   {vaultIndex.allTags.length}
@@ -642,15 +642,15 @@ export const NotesView: React.FC<NotesViewProps> = ({
                       }
                       className={`w-full flex items-center justify-between px-2 py-1 rounded-lg text-xs transition-colors ${
                         isSel
-                          ? 'bg-sky-700/12 text-sky-900 font-medium'
-                          : 'text-stone-600 hover:text-stone-950 hover:bg-stone-900/5'
+                          ? 'bg-sky-700/12 dark:bg-sky-500/15 text-sky-900 dark:text-sky-300 font-medium'
+                          : 'text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/5 dark:hover:bg-white/[0.04]'
                       }`}
                     >
                       <span className="inline-flex items-center gap-1 truncate">
-                        <Hash className="w-3 h-3 text-sky-700 shrink-0" />
+                        <Hash className="w-3 h-3 text-sky-700 dark:text-sky-400 shrink-0" />
                         <span className="truncate">{item.tag}</span>
                       </span>
-                      <span className="font-mono-tabular text-[10.5px] text-stone-400">
+                      <span className="font-mono-tabular text-[10.5px] text-stone-400 dark:text-zinc-500">
                         {item.count}
                       </span>
                     </button>
@@ -660,7 +660,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
             </div>
           </div>
 
-          <div className="px-3 py-2 border-t border-stone-900/8 text-[10.5px] text-stone-400 flex items-center justify-between shrink-0">
+          <div className="px-3 py-2 border-t border-stone-900/8 dark:border-white/[0.08] text-[10.5px] text-stone-400 dark:text-zinc-500 flex items-center justify-between shrink-0">
             <span>⌘O 快切 · ⌘E 模式</span>
             <button
               type="button"
@@ -672,7 +672,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                 });
                 openNoteInPane(created.id);
               }}
-              className="inline-flex items-center gap-1 text-stone-600 hover:text-stone-950"
+              className="inline-flex items-center gap-1 text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white"
               title="新建文件夹并创建笔记"
             >
               <FolderPlus className="w-3 h-3" />
@@ -681,11 +681,11 @@ export const NotesView: React.FC<NotesViewProps> = ({
           </div>
         </aside>
       ) : (
-        <div className="w-11 shrink-0 border-r border-stone-900/8 bg-[#F4F2EC]/80 flex flex-col items-center py-2.5 gap-2">
+        <div className="w-11 shrink-0 border-r border-stone-900/8 dark:border-white/[0.08] bg-[#F4F2EC]/80 dark:bg-[#0B0B0E] flex flex-col items-center py-2.5 gap-2">
           <button
             type="button"
             onClick={() => setExplorerOpen(true)}
-            className="p-2 rounded-lg text-stone-600 hover:text-stone-950 hover:bg-stone-900/6"
+            className="p-2 rounded-lg text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.06]"
             title="展开笔记库目录"
           >
             <PanelLeft className="w-4 h-4" />
@@ -693,7 +693,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
           <button
             type="button"
             onClick={() => handleNewNoteInPane(focusedPaneId)}
-            className="p-2 rounded-lg text-stone-600 hover:text-stone-950 hover:bg-stone-900/6"
+            className="p-2 rounded-lg text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.06]"
             title="新建笔记"
           >
             <Plus className="w-4 h-4" />
@@ -759,7 +759,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
               onMouseDown={() => {
                 draggingSplitRef.current = true;
               }}
-              className="w-1.5 shrink-0 bg-stone-900/6 hover:bg-amber-700/35 cursor-col-resize transition-colors"
+              className="w-1.5 shrink-0 bg-stone-900/6 dark:bg-white/[0.06] hover:bg-amber-700/35 dark:hover:bg-[#E28564]/45 cursor-col-resize transition-colors"
               title="左右拖动调整分栏比例"
             />
             <div className="flex-1 min-w-0 min-h-0 flex">
@@ -839,7 +839,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.14 }}
             onClick={() => setQuickOpen(false)}
-            className="fixed inset-0 z-50 bg-stone-950/25 backdrop-blur-sm flex items-start justify-center pt-20 px-4"
+            className="fixed inset-0 z-50 bg-stone-950/25 dark:bg-black/65 backdrop-blur-sm flex items-start justify-center pt-20 px-4"
           >
             <motion.div
               initial={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -847,10 +847,10 @@ export const NotesView: React.FC<NotesViewProps> = ({
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
               transition={{ duration: 0.15 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-2xl bg-[#FCFAF7]/96 backdrop-blur-2xl border border-stone-900/12 shadow-2xl overflow-hidden"
+              className="w-full max-w-lg rounded-2xl bg-[#FCFAF7]/96 dark:bg-[#111115]/96 backdrop-blur-2xl border border-stone-900/12 dark:border-white/[0.14] shadow-2xl overflow-hidden"
             >
-              <div className="px-4 py-3 border-b border-stone-900/8 flex items-center gap-2.5">
-                <Search className="w-4 h-4 text-stone-400 shrink-0" />
+              <div className="px-4 py-3 border-b border-stone-900/8 dark:border-white/[0.08] flex items-center gap-2.5">
+                <Search className="w-4 h-4 text-stone-400 dark:text-zinc-500 shrink-0" />
                 <input
                   ref={quickInputRef}
                   type="text"
@@ -887,9 +887,9 @@ export const NotesView: React.FC<NotesViewProps> = ({
                     }
                   }}
                   placeholder="快速跳转笔记或键入新标题回车新建…（⌘+Enter 右侧分栏打开）"
-                  className="flex-1 bg-transparent text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none"
+                  className="flex-1 bg-transparent text-sm text-stone-900 dark:text-[#F3F2EE] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none"
                 />
-                <span className="font-mono-tabular text-[11px] text-stone-400">
+                <span className="font-mono-tabular text-[11px] text-stone-400 dark:text-zinc-500">
                   ESC
                 </span>
               </div>
@@ -907,8 +907,8 @@ export const NotesView: React.FC<NotesViewProps> = ({
                     }}
                     className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-3 text-xs transition-colors ${
                       idx === quickIndex
-                        ? 'bg-stone-900 text-white'
-                        : 'text-stone-800 hover:bg-stone-900/6'
+                        ? 'bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E]'
+                        : 'text-stone-800 dark:text-zinc-200 hover:bg-stone-900/6 dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     <div className="min-w-0">
@@ -916,8 +916,8 @@ export const NotesView: React.FC<NotesViewProps> = ({
                       <div
                         className={`text-[11px] truncate ${
                           idx === quickIndex
-                            ? 'text-stone-300'
-                            : 'text-stone-500'
+                            ? 'text-stone-300 dark:text-zinc-600'
+                            : 'text-stone-500 dark:text-zinc-400'
                         }`}
                       >
                         {n.folder}
@@ -926,8 +926,8 @@ export const NotesView: React.FC<NotesViewProps> = ({
                     <span
                       className={`font-mono-tabular text-[10.5px] shrink-0 ${
                         idx === quickIndex
-                          ? 'text-stone-300'
-                          : 'text-stone-400'
+                          ? 'text-stone-300 dark:text-zinc-600'
+                          : 'text-stone-400 dark:text-zinc-500'
                       }`}
                     >
                       {n.updatedAt}
@@ -946,7 +946,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                       openNoteInPane(created.id);
                       setQuickOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-xl bg-amber-700/10 hover:bg-amber-700/15 text-amber-950 text-xs font-medium flex items-center gap-2"
+                    className="w-full text-left px-3 py-2.5 rounded-xl bg-amber-700/10 dark:bg-[#E28564]/15 hover:bg-amber-700/15 dark:hover:bg-[#E28564]/25 text-amber-950 dark:text-[#F2A98E] text-xs font-medium flex items-center gap-2"
                   >
                     <Plus className="w-4 h-4" />
                     <span>新建笔记「{quickQuery.trim()}」</span>

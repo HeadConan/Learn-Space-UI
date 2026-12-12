@@ -24,6 +24,25 @@ interface PhysicsBody {
   vsy: number;
   angle: number;
   vAngle: number;
+  rotX: number;
+  vRotX: number;
+  rotY: number;
+  vRotY: number;
+  skewX: number;
+  skewY: number;
+  tremorAmp: number;
+  tremorPhase: number;
+  pressDepth: number;
+  isPressed: boolean;
+  hitNormX: number;
+  hitNormY: number;
+  isHovered: boolean;
+  hoverAmt: number;
+  jx: number;
+  jy: number;
+  targetJx: number;
+  targetJy: number;
+  stress: number;
   mass: number;
   zIndex: number;
   isNewSpawn?: boolean;
@@ -70,12 +89,24 @@ export function useJellyPhysics({
   const tidyUntilRef = useRef<number>(0);
   const stageSizeRef = useRef<{ w: number; h: number }>({ w: 1220, h: 650 });
   const lastClickRef = useRef<{ id: string; time: number } | null>(null);
+  const reducedMotionRef = useRef<boolean>(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
   const onSingleClickRef = useRef(onSingleClick);
   const onDoubleClickRef = useRef(onDoubleClick);
   onSingleClickRef.current = onSingleClick;
   onDoubleClickRef.current = onDoubleClick;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reducedMotionRef.current = mq.matches;
+    const onChange = (e: MediaQueryListEvent) => {
+      reducedMotionRef.current = e.matches;
+    };
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   // Compute responsive coordinates & size for current stage bounds
   const computeScaledLayout = useCallback(
@@ -149,6 +180,25 @@ export function useJellyPhysics({
           vsy: isSparkSpawn || isPdfFragSpawn ? -0.05 : 0,
           angle: isSparkSpawn ? -3.5 : isPdfFragSpawn ? (Math.random() - 0.5) * 3 : 0,
           vAngle: 0,
+          rotX: 0,
+          vRotX: 0,
+          rotY: 0,
+          vRotY: 0,
+          skewX: 0,
+          skewY: 0,
+          tremorAmp: isSparkSpawn ? 0.036 : isPdfFragSpawn ? 0.024 : 0,
+          tremorPhase: 0,
+          pressDepth: 0,
+          isPressed: false,
+          hitNormX: 0,
+          hitNormY: 0,
+          isHovered: false,
+          hoverAmt: 0,
+          jx: 50,
+          jy: 24,
+          targetJx: 50,
+          targetJy: 24,
+          stress: isSparkSpawn || isPdfFragSpawn ? 0.65 : 0,
           mass: item.mass,
           zIndex: isSparkSpawn || isPdfFragSpawn ? ++topZRef.current : 10,
         });
@@ -184,17 +234,23 @@ export function useJellyPhysics({
     return () => ro.disconnect();
   }, [items, stageRef, computeScaledLayout]);
 
-  // Main 60fps Soft-Body Jelly Physics Loop
+  // Main 60fps Soft-Body Q-Elastic Jelly & Optical Shader Loop
   useEffect(() => {
     let rafId = 0;
+    let lastNow = 0;
 
     const step = (now: number) => {
+      const dtMs = lastNow ? clamp(now - lastNow, 4, 34) : 16.67;
+      lastNow = now;
+      const dt = dtMs / 16.667;
+      const reduced = reducedMotionRef.current;
+
       const bodies = Array.from(bodiesRef.current.values());
       const { w: stageW, h: stageH } = stageSizeRef.current;
       const drag = dragRef.current;
       const isTidying = now < tidyUntilRef.current;
 
-      // 1. Update drag & integration
+      // 1. Update drag & velocity integration
       for (const b of bodies) {
         if (drag && drag.isDragging && drag.id === b.id) {
           const targetX = clamp(
@@ -215,22 +271,22 @@ export function useJellyPhysics({
           b.y += nextVy;
         } else {
           if (isTidying) {
-            b.vx += (b.homeX - b.x) * 0.14;
-            b.vy += (b.homeY - b.y) * 0.14;
-            b.vx *= 0.72;
-            b.vy *= 0.72;
+            b.vx += (b.homeX - b.x) * 0.14 * dt;
+            b.vy += (b.homeY - b.y) * 0.14 * dt;
+            b.vx *= Math.pow(0.72, dt);
+            b.vy *= Math.pow(0.72, dt);
           } else {
-            b.vx *= 0.87;
-            b.vy *= 0.87;
+            b.vx *= Math.pow(0.87, dt);
+            b.vy *= Math.pow(0.87, dt);
           }
           if (Math.abs(b.vx) < 0.02) b.vx = 0;
           if (Math.abs(b.vy) < 0.02) b.vy = 0;
-          b.x += b.vx;
-          b.y += b.vy;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
         }
       }
 
-      // 2. Soft-body AABB repulsion & jelly squash-and-stretch (2 solver passes)
+      // 2. Soft-body AABB repulsion & Q-elastic impact wave propagation (2 solver passes)
       for (let iter = 0; iter < 2; iter++) {
         for (let i = 0; i < bodies.length; i++) {
           for (let j = i + 1; j < bodies.length; j++) {
@@ -276,17 +332,21 @@ export function useJellyPhysics({
                     a.vx -= sign * impulse * ratioA * 0.65;
                     b.vx += sign * impulse * ratioB * 1.1;
 
-                    const squash = clamp(impulse * 0.013, 0.008, 0.075);
+                    const squash = clamp(impulse * 0.015, 0.01, 0.082);
                     if (!aDragged) {
                       a.vsx -= squash * ratioA;
-                      a.vsy += squash * ratioA * 0.88;
+                      a.vsy += squash * ratioA * 0.92;
+                      a.tremorAmp = clamp(Math.max(a.tremorAmp, squash * 0.42), 0, 0.036);
+                      a.tremorPhase = 0;
                     }
                     if (!bDragged) {
                       b.vsx -= squash * ratioB;
-                      b.vsy += squash * ratioB * 0.88;
+                      b.vsy += squash * ratioB * 0.92;
+                      b.tremorAmp = clamp(Math.max(b.tremorAmp, squash * 0.48), 0, 0.038);
+                      b.tremorPhase = 0;
                     } else {
-                      a.vsx -= squash * 0.7;
-                      a.vsy += squash * 0.6;
+                      a.vsx -= squash * 0.72;
+                      a.vsy += squash * 0.65;
                     }
                   }
                 }
@@ -303,17 +363,21 @@ export function useJellyPhysics({
                     a.vy -= sign * impulse * ratioA * 0.65;
                     b.vy += sign * impulse * ratioB * 1.1;
 
-                    const squash = clamp(impulse * 0.013, 0.008, 0.075);
+                    const squash = clamp(impulse * 0.015, 0.01, 0.082);
                     if (!aDragged) {
                       a.vsy -= squash * ratioA;
-                      a.vsx += squash * ratioA * 0.88;
+                      a.vsx += squash * ratioA * 0.92;
+                      a.tremorAmp = clamp(Math.max(a.tremorAmp, squash * 0.42), 0, 0.036);
+                      a.tremorPhase = 0;
                     }
                     if (!bDragged) {
                       b.vsy -= squash * ratioB;
-                      b.vsx += squash * ratioB * 0.88;
+                      b.vsx += squash * ratioB * 0.92;
+                      b.tremorAmp = clamp(Math.max(b.tremorAmp, squash * 0.48), 0, 0.038);
+                      b.tremorPhase = 0;
                     } else {
-                      a.vsy -= squash * 0.7;
-                      a.vsx += squash * 0.6;
+                      a.vsy -= squash * 0.72;
+                      a.vsx += squash * 0.65;
                     }
                   }
                 }
@@ -323,7 +387,7 @@ export function useJellyPhysics({
         }
       }
 
-      // 3. Soft boundary bounce & jelly spring recovery + DOM apply
+      // 3. Soft boundary bounce + Q-elastic press/tremor spring recovery + optical shader apply
       for (const b of bodies) {
         const minX = STAGE_PADDING;
         const maxX = Math.max(STAGE_PADDING, stageW - b.w - STAGE_PADDING);
@@ -337,63 +401,161 @@ export function useJellyPhysics({
             const impact = minX - b.x;
             b.x = minX;
             if (b.vx < -0.8) {
-              b.vsx -= clamp(Math.abs(b.vx) * 0.012, 0.01, 0.06);
-              b.vsy += clamp(Math.abs(b.vx) * 0.01, 0.008, 0.05);
+              const s = clamp(Math.abs(b.vx) * 0.014, 0.01, 0.068);
+              b.vsx -= s;
+              b.vsy += s * 0.92;
+              b.tremorAmp = clamp(Math.max(b.tremorAmp, s * 0.45), 0, 0.036);
+              b.tremorPhase = 0;
             }
-            b.vx = Math.abs(b.vx) * 0.45 + impact * 0.15;
+            b.vx = Math.abs(b.vx) * 0.48 + impact * 0.15;
           } else if (b.x > maxX) {
             const impact = b.x - maxX;
             b.x = maxX;
             if (b.vx > 0.8) {
-              b.vsx -= clamp(Math.abs(b.vx) * 0.012, 0.01, 0.06);
-              b.vsy += clamp(Math.abs(b.vx) * 0.01, 0.008, 0.05);
+              const s = clamp(Math.abs(b.vx) * 0.014, 0.01, 0.068);
+              b.vsx -= s;
+              b.vsy += s * 0.92;
+              b.tremorAmp = clamp(Math.max(b.tremorAmp, s * 0.45), 0, 0.036);
+              b.tremorPhase = 0;
             }
-            b.vx = -Math.abs(b.vx) * 0.45 - impact * 0.15;
+            b.vx = -Math.abs(b.vx) * 0.48 - impact * 0.15;
           }
 
           if (b.y < minY) {
             const impact = minY - b.y;
             b.y = minY;
             if (b.vy < -0.8) {
-              b.vsy -= clamp(Math.abs(b.vy) * 0.012, 0.01, 0.06);
-              b.vsx += clamp(Math.abs(b.vy) * 0.01, 0.008, 0.05);
+              const s = clamp(Math.abs(b.vy) * 0.014, 0.01, 0.068);
+              b.vsy -= s;
+              b.vsx += s * 0.92;
+              b.tremorAmp = clamp(Math.max(b.tremorAmp, s * 0.45), 0, 0.036);
+              b.tremorPhase = 0;
             }
-            b.vy = Math.abs(b.vy) * 0.45 + impact * 0.15;
+            b.vy = Math.abs(b.vy) * 0.48 + impact * 0.15;
           } else if (b.y > maxY) {
             const impact = b.y - maxY;
             b.y = maxY;
             if (b.vy > 0.8) {
-              b.vsy -= clamp(Math.abs(b.vy) * 0.012, 0.01, 0.06);
-              b.vsx += clamp(Math.abs(b.vy) * 0.01, 0.008, 0.05);
+              const s = clamp(Math.abs(b.vy) * 0.014, 0.01, 0.068);
+              b.vsy -= s;
+              b.vsx += s * 0.92;
+              b.tremorAmp = clamp(Math.max(b.tremorAmp, s * 0.45), 0, 0.036);
+              b.tremorPhase = 0;
             }
-            b.vy = -Math.abs(b.vy) * 0.45 - impact * 0.15;
+            b.vy = -Math.abs(b.vy) * 0.48 - impact * 0.15;
           }
         }
 
-        // Underdamped spring recovery for jelly squash-and-stretch
-        const targetS = isThisDragged ? 1.03 : 1.0;
-        b.vsx += (targetS - b.sx) * 0.24;
-        b.vsx *= 0.74;
-        b.sx = clamp(b.sx + b.vsx, 0.86, 1.16);
+        // Press-in depth interpolation
+        const targetPress = b.isPressed && !isThisDragged ? 1 : 0;
+        b.pressDepth += (targetPress - b.pressDepth) * (1 - Math.pow(0.58, dt));
 
-        b.vsy += (targetS - b.sy) * 0.24;
-        b.vsy *= 0.74;
-        b.sy = clamp(b.sy + b.vsy, 0.86, 1.16);
+        // Macro squash-and-stretch spring coupled with press indentation
+        const targetS = isThisDragged
+          ? 1.028
+          : b.isPressed
+            ? 0.958
+            : b.isHovered
+              ? 1.008
+              : 1.0;
 
-        // Tilt follows horizontal momentum softly
-        const targetAngle = isThisDragged
-          ? clamp(b.vx * 0.34, -3.8, 3.8)
-          : clamp(b.vx * 0.14, -2.0, 2.0);
-        b.vAngle += (targetAngle - b.angle) * 0.22;
-        b.vAngle *= 0.74;
-        b.angle += b.vAngle;
+        b.vsx += (targetS - b.sx) * 0.25 * dt;
+        b.vsx *= Math.pow(0.73, dt);
+        b.sx = clamp(b.sx + b.vsx * dt, 0.86, 1.16);
+
+        b.vsy += (targetS - b.sy) * 0.25 * dt;
+        b.vsy *= Math.pow(0.73, dt);
+        b.sy = clamp(b.sy + b.vsy * dt, 0.86, 1.16);
+
+        // High-frequency (~14Hz) Q-elastic pudding micro-tremor harmonic mode
+        if (!reduced && b.tremorAmp > 0.00025) {
+          b.tremorPhase += 0.9 * dt;
+          b.tremorAmp *= Math.pow(0.845, dt);
+        } else {
+          b.tremorAmp = 0;
+        }
+        const qWave = reduced ? 0 : Math.sin(b.tremorPhase) * b.tremorAmp;
+        const renderSx = b.sx + qWave;
+        const renderSy = b.sy - qWave * 0.92;
+
+        // 3D directional finger-press & hover tilt (perspective(900px))
+        const targetRotX = reduced
+          ? 0
+          : b.isPressed && !isThisDragged
+            ? -b.hitNormY * 5.4
+            : isThisDragged
+              ? clamp(b.vy * 0.28, -4.5, 4.5)
+              : b.isHovered
+                ? -b.hitNormY * 2.4
+                : 0;
+        const targetRotY = reduced
+          ? 0
+          : b.isPressed && !isThisDragged
+            ? b.hitNormX * 5.4
+            : isThisDragged
+              ? clamp(-b.vx * 0.28, -4.5, 4.5)
+              : b.isHovered
+                ? b.hitNormX * 2.4
+                : 0;
+
+        b.vRotX += (targetRotX - b.rotX) * 0.24 * dt;
+        b.vRotX *= Math.pow(0.72, dt);
+        b.rotX += b.vRotX * dt;
+
+        b.vRotY += (targetRotY - b.rotY) * 0.24 * dt;
+        b.vRotY *= Math.pow(0.72, dt);
+        b.rotY += b.vRotY * dt;
+
+        // Momentum tilt & velocity-coupled shear
+        const targetAngle = reduced
+          ? 0
+          : isThisDragged
+            ? clamp(b.vx * 0.34, -3.8, 3.8)
+            : clamp(b.vx * 0.14, -2.0, 2.0);
+        b.vAngle += (targetAngle - b.angle) * 0.22 * dt;
+        b.vAngle *= Math.pow(0.74, dt);
+        b.angle += b.vAngle * dt;
+
+        const targetSkewX = reduced ? 0 : clamp(-b.vx * 0.14, -2.4, 2.4);
+        const targetSkewY = reduced ? 0 : clamp(b.vy * 0.08, -1.6, 1.6);
+        b.skewX += (targetSkewX - b.skewX) * (1 - Math.pow(0.72, dt));
+        b.skewY += (targetSkewY - b.skewY) * (1 - Math.pow(0.72, dt));
+
+        // Cursor-tracking optical light & chromatic dispersion stress variables
+        const lightFollow = 1 - Math.pow(0.72, dt);
+        b.hoverAmt += ((b.isHovered || isThisDragged ? 1 : 0) - b.hoverAmt) * lightFollow;
+        b.jx += (b.targetJx - b.jx) * lightFollow;
+        b.jy += (b.targetJy - b.jy) * lightFollow;
+
+        const speedMag = Math.hypot(b.vx, b.vy);
+        const targetStress = clamp(
+          b.pressDepth * 0.72 + b.tremorAmp * 14 + speedMag * 0.045 + b.hoverAmt * 0.15,
+          0,
+          1
+        );
+        b.stress += (targetStress - b.stress) * (1 - Math.pow(0.76, dt));
+        const lightAngle = Math.atan2(b.jy - 50, b.jx - 50) * (180 / Math.PI) + 135;
+        const px = b.isHovered || b.isPressed || isThisDragged ? b.hitNormX : clamp(b.vx * 0.06, -0.6, 0.6);
+        const py = b.isHovered || b.isPressed || isThisDragged ? b.hitNormY : clamp(b.vy * 0.06, -0.6, 0.6);
 
         const el = domRefs.current.get(b.id);
         if (el) {
           el.style.width = `${b.w}px`;
           el.style.height = `${b.h}px`;
           el.style.zIndex = String(b.zIndex);
-          el.style.transform = `translate3d(${b.x.toFixed(2)}px, ${b.y.toFixed(2)}px, 0) rotate(${b.angle.toFixed(2)}deg) scale(${b.sx.toFixed(4)}, ${b.sy.toFixed(4)})`;
+          if (reduced) {
+            el.style.transform = `translate3d(${b.x.toFixed(2)}px, ${b.y.toFixed(2)}px, 0) scale(${b.sx.toFixed(4)}, ${b.sy.toFixed(4)})`;
+          } else {
+            el.style.transform = `translate3d(${b.x.toFixed(2)}px, ${b.y.toFixed(2)}px, 0) perspective(920px) rotate(${b.angle.toFixed(2)}deg) rotateX(${b.rotX.toFixed(2)}deg) rotateY(${b.rotY.toFixed(2)}deg) skew(${b.skewX.toFixed(2)}deg, ${b.skewY.toFixed(2)}deg) scale(${renderSx.toFixed(4)}, ${renderSy.toFixed(4)})`;
+          }
+          el.style.setProperty('--jx', `${b.jx.toFixed(1)}%`);
+          el.style.setProperty('--jy', `${b.jy.toFixed(1)}%`);
+          el.style.setProperty('--j-hover', b.hoverAmt.toFixed(3));
+          el.style.setProperty('--j-press', b.pressDepth.toFixed(3));
+          el.style.setProperty('--j-stress', b.stress.toFixed(3));
+          el.style.setProperty('--j-angle', `${lightAngle.toFixed(1)}deg`);
+          el.style.setProperty('--j-px', px.toFixed(3));
+          el.style.setProperty('--j-py', py.toFixed(3));
         }
       }
 
@@ -419,6 +581,39 @@ export function useJellyPhysics({
     }
   }, []);
 
+  const updateBodyPointerLocal = useCallback((body: PhysicsBody, clientX: number, clientY: number) => {
+    const stageEl = stageRef.current;
+    if (!stageEl) return;
+    const stageRect = stageEl.getBoundingClientRect();
+    const localX = clientX - stageRect.left - body.x;
+    const localY = clientY - stageRect.top - body.y;
+    const nx = clamp(localX / Math.max(1, body.w), 0, 1);
+    const ny = clamp(localY / Math.max(1, body.h), 0, 1);
+    body.targetJx = nx * 100;
+    body.targetJy = ny * 100;
+    body.hitNormX = nx * 2 - 1;
+    body.hitNormY = ny * 2 - 1;
+  }, [stageRef]);
+
+  const handlePointerEnter = useCallback(
+    (id: string, e: React.PointerEvent<HTMLDivElement>) => {
+      const body = bodiesRef.current.get(id);
+      if (!body) return;
+      body.isHovered = true;
+      updateBodyPointerLocal(body, e.clientX, e.clientY);
+    },
+    [updateBodyPointerLocal]
+  );
+
+  const handlePointerLeave = useCallback((id: string) => {
+    const body = bodiesRef.current.get(id);
+    if (!body) return;
+    body.isHovered = false;
+    body.isPressed = false;
+    body.hitNormX = 0;
+    body.hitNormY = 0;
+  }, []);
+
   const handlePointerDown = useCallback(
     (id: string, e: React.PointerEvent<HTMLDivElement>) => {
       // Allow interactive buttons inside card (e.g. folder file links) to handle clicks directly
@@ -436,6 +631,13 @@ export function useJellyPhysics({
       const px = e.clientX - stageRect.left;
       const py = e.clientY - stageRect.top;
 
+      // Press-in indentation + local hit tilt immediately on down
+      body.isPressed = true;
+      body.isHovered = true;
+      updateBodyPointerLocal(body, e.clientX, e.clientY);
+      body.vsx -= 0.022;
+      body.vsy -= 0.022;
+
       dragRef.current = {
         id,
         pointerId: e.pointerId,
@@ -448,14 +650,25 @@ export function useJellyPhysics({
         isDragging: false,
       };
     },
-    [stageRef]
+    [stageRef, updateBodyPointerLocal]
   );
 
   const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
+    (e: React.PointerEvent<HTMLDivElement>, hoveredId?: string) => {
       const drag = dragRef.current;
       const stageEl = stageRef.current;
-      if (!drag || !stageEl || e.pointerId !== drag.pointerId) return;
+      if (!stageEl) return;
+
+      // Even when not dragging, update cursor-tracking light vector on hovered card
+      if ((!drag || !drag.isDragging) && hoveredId) {
+        const hoverBody = bodiesRef.current.get(hoveredId);
+        if (hoverBody) {
+          hoverBody.isHovered = true;
+          updateBodyPointerLocal(hoverBody, e.clientX, e.clientY);
+        }
+      }
+
+      if (!drag || e.pointerId !== drag.pointerId) return;
 
       const stageRect = stageEl.getBoundingClientRect();
       const px = e.clientX - stageRect.left;
@@ -463,25 +676,37 @@ export function useJellyPhysics({
       drag.pointerX = px;
       drag.pointerY = py;
 
+      const body = bodiesRef.current.get(drag.id);
+      if (body) {
+        updateBodyPointerLocal(body, e.clientX, e.clientY);
+      }
+
       if (!drag.isDragging) {
         const dist = Math.hypot(px - drag.startX, py - drag.startY);
         if (dist >= 6) {
           drag.isDragging = true;
           setDraggingId(drag.id);
-          const body = bodiesRef.current.get(drag.id);
           if (body) {
+            body.isPressed = false;
             body.zIndex = ++topZRef.current;
-            // Subtle tactile grab jelly pop
-            body.vsx += 0.045;
-            body.vsy -= 0.035;
+            // Crisp tactile grab jelly pop
+            body.vsx += 0.055;
+            body.vsy -= 0.042;
+            body.tremorAmp = 0.024;
+            body.tremorPhase = 0;
           }
         }
       }
     },
-    [stageRef]
+    [stageRef, updateBodyPointerLocal]
   );
 
   const handlePointerUp = useCallback((id: string, e: React.PointerEvent<HTMLDivElement>) => {
+    const body = bodiesRef.current.get(id);
+    if (body) {
+      body.isPressed = false;
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.id !== id || e.pointerId !== drag.pointerId) return;
 
@@ -493,15 +718,21 @@ export function useJellyPhysics({
     dragRef.current = null;
     setDraggingId(null);
 
-    const body = bodiesRef.current.get(id);
     if (!body) return;
 
+    // Trigger signature Q-elastic release micro-tremor on both tap release and drag release
     if (wasDragging) {
-      // Soft release squish
-      body.vsx -= 0.035;
-      body.vsy += 0.035;
+      body.vsx -= 0.046;
+      body.vsy += 0.046;
+      body.tremorAmp = 0.034;
+      body.tremorPhase = 0;
       return;
     }
+
+    body.vsx += 0.038;
+    body.vsy -= 0.032;
+    body.tremorAmp = 0.028;
+    body.tremorPhase = 0;
 
     // Distinguish single click vs double click
     const now = performance.now();
@@ -523,8 +754,10 @@ export function useJellyPhysics({
   const triggerTidyArrange = useCallback(() => {
     tidyUntilRef.current = performance.now() + 920;
     for (const b of bodiesRef.current.values()) {
-      b.vsx += 0.025;
-      b.vsy -= 0.025;
+      b.vsx += 0.032;
+      b.vsy -= 0.032;
+      b.tremorAmp = 0.022;
+      b.tremorPhase = 0;
     }
   }, []);
 
@@ -538,9 +771,11 @@ export function useJellyPhysics({
     const b = bodiesRef.current.get(id);
     if (!b) return;
     b.zIndex = ++topZRef.current;
-    b.vsx += 0.085;
-    b.vsy -= 0.075;
+    b.vsx += 0.092;
+    b.vsy -= 0.082;
     b.vy -= 2.4;
+    b.tremorAmp = 0.038;
+    b.tremorPhase = 0;
 
     if (keepClearRightPx > 0) {
       const { w: stageW } = stageSizeRef.current;
@@ -554,6 +789,8 @@ export function useJellyPhysics({
   return {
     draggingId,
     registerCardRef,
+    handlePointerEnter,
+    handlePointerLeave,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,

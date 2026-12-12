@@ -54,10 +54,10 @@ interface EditorialAgentStreamProps {
 }
 
 const STARTER_STYLES = [
-  { icon: BookOpen, bg: 'bg-[#F5EBE3]', color: 'text-[#9C6147]' },
-  { icon: Search, bg: 'bg-[#F5E6EA]', color: 'text-[#9E5A6E]' },
-  { icon: LineChart, bg: 'bg-[#F7EBE6]', color: 'text-[#AD6757]' },
-  { icon: GitBranch, bg: 'bg-[#EEEAF4]', color: 'text-[#736494]' },
+  { icon: BookOpen, bg: 'bg-[#F5EBE3] dark:bg-[#E28564]/16', color: 'text-[#9C6147] dark:text-[#E89373]' },
+  { icon: Search, bg: 'bg-[#F5E6EA] dark:bg-rose-500/14', color: 'text-[#9E5A6E] dark:text-rose-300' },
+  { icon: LineChart, bg: 'bg-[#F7EBE6] dark:bg-amber-500/14', color: 'text-[#AD6757] dark:text-amber-300' },
+  { icon: GitBranch, bg: 'bg-[#EEEAF4] dark:bg-violet-500/14', color: 'text-[#736494] dark:text-violet-300' },
 ];
 
 interface HoveredCitationState {
@@ -147,7 +147,7 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
   ) => {
     const parts = text.split(/(\[\d+\])/g);
     return (
-      <div className="text-[14px] leading-[1.72] text-stone-800 whitespace-pre-wrap">
+      <div className="text-[14px] leading-[1.72] text-stone-800 dark:text-zinc-200 whitespace-pre-wrap">
         {parts.map((part, idx) => {
           const match = /^\[(\d+)\]$/.exec(part);
           if (!match) return <React.Fragment key={idx}>{part}</React.Fragment>;
@@ -175,10 +175,10 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
               onClick={() => triggerCitationJump(msgId, matched)}
               className={`inline-flex items-center justify-center mx-0.5 px-1.5 py-0 rounded-md font-mono-tabular text-[11px] font-semibold align-baseline transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-amber-700 text-white shadow-[0_0_0_2px_rgba(217,119,6,0.22)]'
+                  ? 'bg-amber-700 dark:bg-[#E28564] text-white dark:text-[#0B0B0E] shadow-[0_0_0_2px_rgba(217,119,6,0.22)] dark:shadow-[0_0_0_2px_rgba(226,133,100,0.28)]'
                   : isHovered
-                    ? 'bg-amber-700/25 text-stone-950 ring-1 ring-amber-700/35'
-                    : 'bg-amber-700/12 text-amber-900 hover:bg-amber-700/22'
+                    ? 'bg-amber-700/25 dark:bg-[#E28564]/28 text-stone-950 dark:text-[#F3F2EE] ring-1 ring-amber-700/35 dark:ring-[#E28564]/50'
+                    : 'bg-amber-700/12 dark:bg-[#E28564]/16 text-amber-900 dark:text-[#E89373] hover:bg-amber-700/22 dark:hover:bg-[#E28564]/26'
               }`}
               aria-label={`引文 ${citIdx}：${matched.label}，点击高亮并跳转至原始上下文`}
             >
@@ -195,10 +195,10 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-5">
         <div className="max-w-xl mx-auto space-y-7 pt-1">
           <div>
-            <p className="text-xs text-stone-500 mb-1.5">
+            <p className="text-xs text-stone-500 dark:text-zinc-400 mb-1.5">
               Rym · 跨空间智识同伴
             </p>
-            <h2 className="font-display text-[21px] font-semibold tracking-tight text-stone-900 text-balance">
+            <h2 className="font-display text-[21px] font-semibold tracking-tight text-stone-900 dark:text-[#F3F2EE] text-balance">
               我们接下来从哪里开始？
             </h2>
 
@@ -211,7 +211,7 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                     key={prompt}
                     type="button"
                     onClick={() => onSendPrompt(prompt)}
-                    className="group text-left rounded-2xl bg-[#FAF8F4]/90 hover:bg-[#F3EFE6] border border-stone-900/8 hover:border-stone-900/16 p-3.5 transition-all flex flex-col justify-between min-h-[100px]"
+                    className="group text-left rounded-2xl bg-[#FAF8F4]/90 dark:bg-[#111115] hover:bg-[#F3EFE6] dark:hover:bg-[#17171E] border border-stone-900/8 dark:border-white/[0.08] hover:border-stone-900/16 dark:hover:border-white/[0.16] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-3.5 transition-all flex flex-col justify-between min-h-[100px] cursor-pointer"
                   >
                     <div className="flex items-start justify-between w-full mb-2.5">
                       <span
@@ -219,9 +219,9 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                       >
                         <Icon className="w-3.5 h-3.5" />
                       </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-stone-800 group-hover:translate-x-0.5 transition-all" />
+                      <ChevronRight className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500 group-hover:text-stone-800 dark:group-hover:text-[#F3F2EE] group-hover:translate-x-0.5 transition-all" />
                     </div>
-                    <span className="text-[12.5px] font-medium text-stone-800 leading-snug">
+                    <span className="text-[12.5px] font-medium text-stone-800 dark:text-zinc-200 leading-snug">
                       {prompt}
                     </span>
                   </button>
@@ -230,29 +230,29 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
             </div>
           </div>
 
-          <div className="pt-2 border-t border-stone-900/8">
-            <h3 className="text-xs font-semibold text-stone-700 mb-2.5">
+          <div className="pt-2 border-t border-stone-900/8 dark:border-white/[0.08]">
+            <h3 className="text-xs font-semibold text-stone-700 dark:text-zinc-300 mb-2.5">
               继续最近的跨界对话
             </h3>
             <button
               type="button"
               onClick={onLoadRecent}
-              className="w-full text-left rounded-2xl bg-[#FAF8F4]/85 hover:bg-[#F3EFE6] border border-stone-900/8 hover:border-stone-900/16 px-4 py-3 transition-all flex items-center justify-between gap-3 group"
+              className="w-full text-left rounded-2xl bg-[#FAF8F4]/85 dark:bg-[#111115] hover:bg-[#F3EFE6] dark:hover:bg-[#17171E] border border-stone-900/8 dark:border-white/[0.08] hover:border-stone-900/16 dark:hover:border-white/[0.16] px-4 py-3 transition-all flex items-center justify-between gap-3 group cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-8 h-8 rounded-lg bg-stone-900/6 text-stone-600 flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-lg bg-stone-900/6 dark:bg-white/[0.06] text-stone-600 dark:text-zinc-300 flex items-center justify-center shrink-0">
                   <MessageSquare className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-[13px] font-medium text-stone-900 truncate">
+                  <div className="text-[13px] font-medium text-stone-900 dark:text-[#F3F2EE] truncate">
                     {recentTitle}
                   </div>
-                  <div className="text-[11px] text-stone-500 mt-0.5">
+                  <div className="text-[11px] text-stone-500 dark:text-zinc-400 mt-0.5">
                     {recentTimeAgo} · 点击载入完整溯源流
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-stone-800 group-hover:translate-x-0.5 transition-all shrink-0" />
+              <ChevronRight className="w-4 h-4 text-stone-400 dark:text-zinc-500 group-hover:text-stone-800 dark:group-hover:text-[#F3F2EE] group-hover:translate-x-0.5 transition-all shrink-0" />
             </button>
           </div>
         </div>
@@ -276,33 +276,33 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
     >
       <div className="max-w-xl mx-auto">
         {/* Quiet top context strip */}
-        <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-stone-900/8 text-[11px] text-stone-500">
+        <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-stone-900/8 dark:border-white/[0.08] text-[11px] text-stone-500 dark:text-zinc-400">
           <span className="truncate">
             编辑部对话流{activeContextLabel ? ` · ${activeContextLabel}` : ''}
           </span>
           <button
             type="button"
             onClick={onResetThread}
-            className="hover:text-stone-900 font-medium whitespace-nowrap shrink-0 transition-colors"
+            className="hover:text-stone-900 dark:hover:text-[#F3F2EE] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             回到起始卡片
           </button>
         </div>
 
         {/* Bubble-Free Editorial Stream */}
-        <div className="divide-y divide-stone-900/8">
+        <div className="divide-y divide-stone-900/8 dark:divide-white/[0.08]">
           {messages.map((msg, msgIdx) => {
             if (msg.role === 'user') {
               return (
                 <article key={msg.id} className="py-4 first:pt-1">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500 mb-1.5">
-                    <span className="font-semibold text-stone-800">Ceaser</span>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500 dark:text-zinc-400 mb-1.5">
+                    <span className="font-semibold text-stone-800 dark:text-[#F3F2EE]">Ceaser</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono-tabular">{msg.timestamp}</span>
                     {msg.attachedContexts && msg.attachedContexts.length > 0 && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="text-amber-800 truncate max-w-[280px]">
+                        <span className="text-amber-800 dark:text-[#E89373] truncate max-w-[280px]">
                           结合 {msg.attachedContexts.map((c) => c.title).join('、')}
                         </span>
                       </>
@@ -310,15 +310,15 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                   </div>
 
                   {msg.excerpt && (
-                    <div className="mb-2 rounded-xl bg-[#F4F1EA]/80 border border-stone-900/8 px-3 py-2 flex items-start gap-2 text-xs text-stone-600">
-                      <Quote className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                    <div className="mb-2 rounded-xl bg-[#F4F1EA]/80 dark:bg-[#121217] border border-stone-900/8 dark:border-white/[0.08] px-3 py-2 flex items-start gap-2 text-xs text-stone-600 dark:text-zinc-300">
+                      <Quote className="w-3.5 h-3.5 text-amber-700 dark:text-[#E28564] shrink-0 mt-0.5" />
                       <span className="italic line-clamp-3 leading-relaxed">
                         “{msg.excerpt}”
                       </span>
                     </div>
                   )}
 
-                  <p className="text-[14px] font-medium text-stone-950 leading-relaxed whitespace-pre-wrap">
+                  <p className="text-[14px] font-medium text-stone-950 dark:text-[#F3F2EE] leading-relaxed whitespace-pre-wrap">
                     {msg.text}
                   </p>
                 </article>
@@ -333,16 +333,16 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
             return (
               <article key={msg.id} className="py-5 space-y-3.5">
                 {/* Editorial Companion Attribution */}
-                <div className="flex items-center justify-between gap-2 text-[11px] text-stone-500">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-stone-500 dark:text-zinc-400">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-display font-semibold text-[13px] text-stone-900">
+                    <span className="font-display font-semibold text-[13px] text-stone-900 dark:text-[#F3F2EE]">
                       {msg.personaLabel || 'Rym'}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono-tabular">{msg.timestamp}</span>
                   </div>
                   {msg.isVoiceTurn && (
-                    <span className="text-[11px] text-stone-500">语音转写同步</span>
+                    <span className="text-[11px] text-stone-500 dark:text-zinc-400">语音转写同步</span>
                   )}
                 </div>
 
@@ -352,7 +352,7 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                 {/* Provenance / Citations Strip */}
                 {msg.citations && msg.citations.length > 0 && (
                   <div className="pt-2 space-y-1.5">
-                    <div className="text-[11px] font-medium text-stone-500">
+                    <div className="text-[11px] font-medium text-stone-500 dark:text-zinc-400">
                       参考溯源
                     </div>
                     <div className="space-y-1.5">
@@ -365,10 +365,10 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                             key={cKey}
                             className={`rounded-xl border transition-colors ${
                               isActiveRow
-                                ? 'bg-[#FBF6EA] border-amber-700/40 shadow-[0_2px_10px_-4px_rgba(180,83,9,0.22)]'
+                                ? 'bg-[#FBF6EA] dark:bg-[#1A1614] border-amber-700/40 dark:border-[#E28564]/45 shadow-[0_2px_10px_-4px_rgba(180,83,9,0.22)]'
                                 : isExpanded
-                                  ? 'bg-[#FAF7F0] border-amber-800/25'
-                                  : 'bg-white/55 border-stone-900/8 hover:border-stone-900/16'
+                                  ? 'bg-[#FAF7F0] dark:bg-[#141419] border-amber-800/25 dark:border-[#E28564]/30'
+                                  : 'bg-white/55 dark:bg-[#111115] border-stone-900/8 dark:border-white/[0.08] hover:border-stone-900/16 dark:hover:border-white/[0.16]'
                             } px-3 py-2`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -383,15 +383,15 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                                 onClick={() =>
                                   setExpandedCitationKey(isExpanded ? null : cKey)
                                 }
-                                className="flex items-center gap-2 text-left min-w-0 flex-1"
+                                className="flex items-center gap-2 text-left min-w-0 flex-1 cursor-pointer"
                               >
-                                <span className="font-mono-tabular text-[11px] font-semibold text-amber-900 shrink-0">
+                                <span className="font-mono-tabular text-[11px] font-semibold text-amber-900 dark:text-[#E89373] shrink-0">
                                   [{cit.index}]
                                 </span>
-                                <span className="text-xs font-medium text-stone-900 truncate">
+                                <span className="text-xs font-medium text-stone-900 dark:text-[#F3F2EE] truncate">
                                   {cit.label}
                                 </span>
-                                <span className="text-[11px] text-stone-400 shrink-0 hidden sm:inline">
+                                <span className="text-[11px] text-stone-400 dark:text-zinc-500 shrink-0 hidden sm:inline">
                                   · {VIEW_SOURCE_LABELS[cit.sourceView]}
                                 </span>
                               </button>
@@ -399,7 +399,7 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                               <button
                                 type="button"
                                 onClick={() => triggerCitationJump(msg.id, cit)}
-                                className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-900 hover:text-stone-950 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                                className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-900 dark:text-[#E89373] hover:text-stone-950 dark:hover:text-[#F3F2EE] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 高亮跳转
                                 <ArrowUpRight className="w-3 h-3" />
@@ -407,7 +407,7 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                             </div>
 
                             {isExpanded && cit.snippet && (
-                              <p className="mt-1.5 pt-1.5 border-t border-stone-900/8 text-xs text-stone-600 leading-relaxed">
+                              <p className="mt-1.5 pt-1.5 border-t border-stone-900/8 dark:border-white/[0.08] text-xs text-stone-600 dark:text-zinc-300 leading-relaxed">
                                 {cit.snippet}
                               </p>
                             )}
@@ -420,10 +420,10 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
 
                 {/* Inline Crystallization Action Card */}
                 {suggestion && (
-                  <div className="rounded-2xl border border-stone-900/10 bg-[#FAF8F4]/90 p-3.5 space-y-2.5">
+                  <div className="rounded-2xl border border-stone-900/10 dark:border-white/[0.1] bg-[#FAF8F4]/90 dark:bg-[#121217] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-3.5 space-y-2.5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2 text-[11px] text-stone-500">
+                        <div className="flex items-center gap-2 text-[11px] text-stone-500 dark:text-zinc-400">
                           <span
                             className="w-2 h-2 rounded-full shrink-0"
                             style={{ backgroundColor: paletteRing }}
@@ -436,11 +436,11 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                             </>
                           )}
                         </div>
-                        <div className="mt-1 font-display text-[15px] font-semibold text-stone-900 leading-snug">
+                        <div className="mt-1 font-display text-[15px] font-semibold text-stone-900 dark:text-[#F3F2EE] leading-snug">
                           {suggestion.title}
                         </div>
                         {suggestion.summary && (
-                          <p className="mt-0.5 text-xs text-stone-600 leading-relaxed">
+                          <p className="mt-0.5 text-xs text-stone-600 dark:text-zinc-400 leading-relaxed">
                             {suggestion.summary}
                           </p>
                         )}
@@ -458,9 +458,9 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                               suggestion.title
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-900/10 text-emerald-950 text-xs font-medium hover:bg-emerald-900/15 transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-900/10 dark:bg-emerald-950/50 dark:border dark:border-emerald-500/25 text-emerald-950 dark:text-emerald-300 text-xs font-medium hover:bg-emerald-900/15 dark:hover:bg-emerald-950/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <Check className="w-3.5 h-3.5 text-emerald-700" />
+                          <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                           <span>已投入桌面 · 查看</span>
                           <ArrowUpRight className="w-3 h-3" />
                         </button>
@@ -470,9 +470,9 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                           onClick={() =>
                             onCrystallizeToWandering(msg.id, suggestion)
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-900/12 text-xs font-medium text-stone-800 transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#191920] hover:bg-stone-100 dark:hover:bg-[#22222B] border border-stone-900/12 dark:border-white/[0.12] text-xs font-medium text-stone-800 dark:text-zinc-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <Compass className="w-3.5 h-3.5 text-amber-700" />
+                          <Compass className="w-3.5 h-3.5 text-amber-700 dark:text-[#E28564]" />
                           <span>投放到 Wandering 桌面</span>
                         </button>
                       )}
@@ -487,9 +487,9 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                               suggestion.title
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 text-white text-xs font-medium hover:bg-stone-800 transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] text-xs font-medium hover:bg-stone-800 dark:hover:bg-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <Check className="w-3.5 h-3.5 text-amber-300" />
+                          <Check className="w-3.5 h-3.5 text-amber-300 dark:text-[#D97757]" />
                           <span>已收入 Canvas · 前往</span>
                           <ArrowUpRight className="w-3 h-3" />
                         </button>
@@ -499,9 +499,9 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                           onClick={() =>
                             onCrystallizeToCanvas(msg.id, suggestion)
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-[#F3F2EE] hover:bg-stone-800 dark:hover:bg-white text-white dark:text-[#0B0B0E] text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <Waypoints className="w-3.5 h-3.5 text-amber-300" />
+                          <Waypoints className="w-3.5 h-3.5 text-amber-300 dark:text-[#D97757]" />
                           <span>沉淀为 Canvas 节点</span>
                         </button>
                       )}
@@ -520,9 +520,9 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                           key={q}
                           type="button"
                           onClick={() => onSendPrompt(q)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 hover:bg-white border border-stone-900/10 text-xs text-stone-700 hover:text-stone-950 transition-colors text-left"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1C1C23] border border-stone-900/10 dark:border-white/[0.1] text-xs text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-[#F3F2EE] transition-colors text-left cursor-pointer"
                         >
-                          <Sparkles className="w-3 h-3 text-amber-700 shrink-0" />
+                          <Sparkles className="w-3 h-3 text-amber-700 dark:text-[#E28564] shrink-0" />
                           <span>{q}</span>
                         </button>
                       ))}
@@ -534,8 +534,8 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
         </div>
 
         {loading && (
-          <div className="py-5 border-t border-stone-900/8 flex items-center gap-2.5 text-xs text-stone-600">
-            <Loader2 className="w-4 h-4 animate-spin text-stone-700 shrink-0" />
+          <div className="py-5 border-t border-stone-900/8 dark:border-white/[0.08] flex items-center gap-2.5 text-xs text-stone-600 dark:text-zinc-400">
+            <Loader2 className="w-4 h-4 animate-spin text-stone-700 dark:text-[#E28564] shrink-0" />
             <span>
               Rym 正在结合当前空间上下文梳理思路
               {activeContextLabel ? `（${activeContextLabel}）` : ''}…
@@ -544,7 +544,7 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
         )}
 
         {error && (
-          <div className="my-3 rounded-2xl p-3.5 bg-red-50/90 border border-red-900/15 flex items-center justify-between gap-3 text-xs text-red-900">
+          <div className="my-3 rounded-2xl p-3.5 bg-red-50/90 dark:bg-red-950/40 border border-red-900/15 dark:border-red-500/25 flex items-center justify-between gap-3 text-xs text-red-900 dark:text-red-200">
             <div className="flex items-center gap-2 min-w-0">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span className="leading-snug">{error}</span>
@@ -553,7 +553,7 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
               <button
                 type="button"
                 onClick={onRetryLast}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-900/10 hover:bg-red-900/15 font-medium whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-900/10 dark:bg-red-500/15 hover:bg-red-900/15 dark:hover:bg-red-500/25 font-medium whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 重试
@@ -591,46 +591,46 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
                     : { top: rect.bottom + 8 }),
                   zIndex: 90,
                 }}
-                className="rounded-2xl bg-[#FCFAF7]/96 backdrop-blur-2xl border border-stone-900/12 shadow-[0_20px_44px_-14px_rgba(28,25,23,0.28)] p-3.5 text-stone-900 transition-opacity duration-150"
+                className="rounded-2xl bg-[#FCFAF7]/96 dark:bg-[#131318]/96 backdrop-blur-2xl border border-stone-900/12 dark:border-white/[0.14] shadow-[0_20px_44px_-14px_rgba(28,25,23,0.28)] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.88)] p-3.5 text-stone-900 dark:text-[#F3F2EE] transition-opacity duration-150"
               >
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-mono-tabular font-semibold text-amber-900 shrink-0">
+                    <span className="font-mono-tabular font-semibold text-amber-900 dark:text-[#E89373] shrink-0">
                       [{cit.index}]
                     </span>
-                    <span className="font-semibold text-stone-900 truncate">
+                    <span className="font-semibold text-stone-900 dark:text-[#F3F2EE] truncate">
                       {cit.label}
                     </span>
                   </div>
-                  <span className="text-stone-500 whitespace-nowrap shrink-0">
+                  <span className="text-stone-500 dark:text-zinc-400 whitespace-nowrap shrink-0">
                     {VIEW_SOURCE_LABELS[cit.sourceView]}
                   </span>
                 </div>
 
                 {cit.snippet ? (
-                  <div className="mt-2 rounded-xl bg-[#F4EFE4]/85 border border-stone-900/8 px-2.5 py-2 flex items-start gap-1.5">
-                    <Quote className="w-3 h-3 text-amber-700 shrink-0 mt-0.5" />
-                    <p className="text-[12px] leading-relaxed text-stone-700 line-clamp-4">
+                  <div className="mt-2 rounded-xl bg-[#F4EFE4]/85 dark:bg-[#1B1B22] border border-stone-900/8 dark:border-white/[0.08] px-2.5 py-2 flex items-start gap-1.5">
+                    <Quote className="w-3 h-3 text-amber-700 dark:text-[#E28564] shrink-0 mt-0.5" />
+                    <p className="text-[12px] leading-relaxed text-stone-700 dark:text-zinc-300 line-clamp-4">
                       {cit.snippet}
                     </p>
                   </div>
                 ) : (
-                  <p className="mt-2 text-[12px] text-stone-600 leading-relaxed">
+                  <p className="mt-2 text-[12px] text-stone-600 dark:text-zinc-400 leading-relaxed">
                     来源于 {VIEW_SOURCE_LABELS[cit.sourceView]} · {cit.label}
                   </p>
                 )}
 
                 <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <span className="text-[10.5px] text-stone-400">
+                  <span className="text-[10.5px] text-stone-400 dark:text-zinc-500">
                     点击高亮并定位原文
                   </span>
                   <button
                     type="button"
                     onClick={() => triggerCitationJump(msgId, cit)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-900 dark:bg-[#F3F2EE] hover:bg-stone-800 dark:hover:bg-white text-white dark:text-[#0B0B0E] text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>高亮跳转</span>
-                    <ArrowUpRight className="w-3 h-3 text-amber-300" />
+                    <ArrowUpRight className="w-3 h-3 text-amber-300 dark:text-[#D97757]" />
                   </button>
                 </div>
               </div>

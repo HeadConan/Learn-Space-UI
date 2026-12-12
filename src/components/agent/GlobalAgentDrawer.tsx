@@ -96,15 +96,15 @@ export const GlobalAgentDrawer: React.FC<GlobalAgentDrawerProps> = ({
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: '100%', opacity: 0.8 }}
           transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-          className="absolute top-0 right-0 bottom-0 z-40 w-[min(440px,calc(100vw-24px))] bg-[#FCFAF7]/88 backdrop-blur-2xl border-l border-stone-900/10 shadow-[-18px_0_48px_-18px_rgba(28,25,23,0.18)] flex flex-col overflow-hidden"
+          className="absolute top-0 right-0 bottom-0 z-40 w-[min(440px,calc(100vw-24px))] bg-[#FCFAF7]/90 dark:bg-[#0B0B0E]/92 backdrop-blur-2xl border-l border-stone-900/10 dark:border-white/[0.1] shadow-[-18px_0_48px_-18px_rgba(28,25,23,0.18)] dark:shadow-[-22px_0_64px_-16px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden"
         >
           {/* Drawer Header */}
-          <div className="h-12 px-5 border-b border-stone-900/8 flex items-center justify-between gap-3 shrink-0 bg-white/45">
+          <div className="h-12 px-5 border-b border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0 bg-white/45 dark:bg-[#0B0B0E]/70">
             <div className="flex items-baseline gap-2 min-w-0">
-              <span className="font-display text-[15px] font-semibold text-stone-900 whitespace-nowrap shrink-0">
+              <span className="font-display text-[15px] font-semibold text-stone-900 dark:text-[#F3F2EE] whitespace-nowrap shrink-0">
                 Global Agent
               </span>
-              <span className="text-[11px] text-stone-500 truncate">
+              <span className="text-[11px] text-stone-500 dark:text-zinc-400 truncate">
                 · {VIEW_BADGE_TEXT[activeView]}
               </span>
             </div>
@@ -113,7 +113,7 @@ export const GlobalAgentDrawer: React.FC<GlobalAgentDrawerProps> = ({
               <button
                 type="button"
                 onClick={onLoadRecent}
-                className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6 transition-colors"
+                className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-[#F3F2EE] hover:bg-stone-900/6 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                 title="载入最近跨界讨论"
               >
                 <Clock className="w-3.5 h-3.5" />
@@ -121,18 +121,18 @@ export const GlobalAgentDrawer: React.FC<GlobalAgentDrawerProps> = ({
               <button
                 type="button"
                 onClick={onResetThread}
-                className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6 transition-colors"
+                className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-[#F3F2EE] hover:bg-stone-900/6 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                 title="开启新话题"
               >
                 <SquarePen className="w-3.5 h-3.5" />
               </button>
-              <span className="hidden sm:inline font-mono-tabular text-[10px] text-stone-400 px-1">
+              <span className="hidden sm:inline font-mono-tabular text-[10px] text-stone-400 dark:text-zinc-500 px-1">
                 ⌘J
               </span>
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6 transition-colors"
+                className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-[#F3F2EE] hover:bg-stone-900/6 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                 title="收起 Global Agent"
               >
                 <X className="w-4 h-4" />
@@ -165,7 +165,7 @@ export const GlobalAgentDrawer: React.FC<GlobalAgentDrawerProps> = ({
           />
 
           {/* Cross-View Context Capsule + Composer */}
-          <div className="bg-white/55 border-t border-stone-900/8">
+          <div className="bg-white/55 dark:bg-[#0B0B0E]/85 border-t border-stone-900/8 dark:border-white/[0.08]">
             <GlobalAgentComposer
               inputText={inputText}
               onChangeInput={onChangeInput}

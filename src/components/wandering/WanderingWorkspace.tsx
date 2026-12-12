@@ -289,21 +289,21 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
       animate={{ opacity: 1, scale: 1, x: 0, y: 0, borderRadius: 0 }}
       exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.18 } }}
       transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-      className="absolute inset-0 z-30 bg-[#FAF9F7] flex flex-col overflow-hidden"
+      className="absolute inset-0 z-30 bg-[#FAF9F7] dark:bg-[#070709] flex flex-col overflow-hidden"
     >
       {/* Top Prototype Context Tab Bar */}
-      <div className="relative z-20 h-11 px-3 pr-16 border-b border-stone-900/10 bg-[#F4F3EF] flex items-center gap-1.5 shrink-0">
+      <div className="relative z-20 h-11 px-3 pr-16 border-b border-stone-900/10 dark:border-white/[0.08] bg-[#F4F3EF] dark:bg-[#0B0B0E] flex items-center gap-1.5 shrink-0">
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-stone-900/6 text-xs font-medium text-stone-700 whitespace-nowrap shrink-0 transition-colors"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-stone-900/6 dark:hover:bg-white/[0.07] text-xs font-medium text-stone-700 dark:text-zinc-300 whitespace-nowrap shrink-0 transition-colors"
           title="返回 Wandering 空间桌面"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           桌面
         </button>
 
-        <span aria-hidden="true" className="text-stone-300 text-xs mx-0.5">
+        <span aria-hidden="true" className="text-stone-300 dark:text-zinc-700 text-xs mx-0.5">
           |
         </span>
 
@@ -318,8 +318,8 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
                 onClick={() => handleSelectTab(tab)}
                 className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition-colors whitespace-nowrap shrink-0 max-w-[160px] ${
                   active
-                    ? 'bg-white text-stone-900 font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-stone-900/8'
-                    : 'text-stone-500 hover:text-stone-800 hover:bg-stone-900/5'
+                    ? 'bg-white dark:bg-[#16161B] text-stone-900 dark:text-[#F3F2EE] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-stone-900/8 dark:border-white/[0.12]'
+                    : 'text-stone-500 dark:text-zinc-400 hover:text-stone-800 dark:hover:text-zinc-200 hover:bg-stone-900/5 dark:hover:bg-white/[0.05]'
                 }`}
               >
                 <span className="truncate">{tab.label}</span>
@@ -328,7 +328,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
                     role="button"
                     aria-label="关闭标签"
                     onClick={(e) => handleCloseTab(tab.id, e)}
-                    className="opacity-60 group-hover:opacity-100 hover:text-stone-900 p-0.5 rounded"
+                    className="opacity-60 group-hover:opacity-100 hover:text-stone-900 dark:hover:text-white p-0.5 rounded"
                   >
                     <X className="w-2.5 h-2.5" />
                   </span>
@@ -340,7 +340,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
           <button
             type="button"
             onClick={handleAddTab}
-            className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6 shrink-0"
+            className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07] shrink-0"
             title="新建文献标签页"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -359,7 +359,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
                   : 'split'
             )
           }
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-900/6 whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07] whitespace-nowrap shrink-0"
           title="切换分栏模式（双栏 / 仅看 PDF / 仅看 Agent）"
         >
           {splitMode === 'split' ? (
@@ -435,17 +435,17 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
 
         {splitMode !== 'pdf-focus' && (
           <div
-            className={`min-h-0 flex flex-col bg-white/95 border-l border-stone-900/8 transition-all duration-200 ${
+            className={`min-h-0 flex flex-col bg-white/95 dark:bg-[#0D0D11] border-l border-stone-900/8 dark:border-white/[0.08] transition-all duration-200 ${
               splitMode === 'agent-focus' ? 'w-full' : 'w-1/2'
             }`}
           >
             {/* Unified Global Agent Header */}
-            <div className="h-11 px-5 border-b border-stone-900/8 flex items-center justify-between shrink-0 relative">
+            <div className="h-11 px-5 border-b border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between shrink-0 relative">
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-display text-[15px] font-semibold text-stone-900">
+                <span className="font-display text-[15px] font-semibold text-stone-900 dark:text-[#F3F2EE]">
                   Global Agent
                 </span>
-                <span className="text-[11px] text-stone-500 truncate hidden sm:inline">
+                <span className="text-[11px] text-stone-500 dark:text-zinc-400 truncate hidden sm:inline">
                   · {uploadedPdf ? uploadedPdf.name : activeDoc.shortLabel}
                 </span>
               </div>
@@ -455,20 +455,20 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => setMenuOpen((v) => !v)}
-                    className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6"
+                    className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07]"
                     title="更多选项"
                   >
                     <MoreVertical className="w-4 h-4" />
                   </button>
                   {menuOpen && (
-                    <div className="absolute right-0 top-9 z-40 w-44 rounded-xl bg-white border border-stone-900/10 shadow-xl py-1.5 text-xs">
+                    <div className="absolute right-0 top-9 z-40 w-44 rounded-xl bg-white dark:bg-[#141419] border border-stone-900/10 dark:border-white/[0.12] shadow-2xl py-1.5 text-xs">
                       <button
                         type="button"
                         onClick={() => {
                           onResetAgentThread();
                           setMenuOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2 hover:bg-stone-100 text-stone-700"
+                        className="w-full text-left px-3 py-2 hover:bg-stone-100 dark:hover:bg-white/[0.07] text-stone-700 dark:text-zinc-200"
                       >
                         回到起始建议卡片
                       </button>
@@ -478,7 +478,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
                           handleSaveToCanvas();
                           setMenuOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2 hover:bg-stone-100 text-stone-700"
+                        className="w-full text-left px-3 py-2 hover:bg-stone-100 dark:hover:bg-white/[0.07] text-stone-700 dark:text-zinc-200"
                       >
                         沉淀当前发现至 Canvas
                       </button>
@@ -489,7 +489,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-900/6"
+                  className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07]"
                   title="关闭工作区回到桌面"
                 >
                   <X className="w-4 h-4" />
@@ -544,7 +544,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => onLoadRecentThread(activeDoc.id)}
-                    className="w-8 h-8 rounded-full border border-stone-900/10 bg-white hover:bg-stone-50 text-stone-600 flex items-center justify-center transition-colors"
+                    className="w-8 h-8 rounded-full border border-stone-900/10 dark:border-white/[0.1] bg-white dark:bg-[#16161B] hover:bg-stone-50 dark:hover:bg-[#1E1E25] text-stone-600 dark:text-zinc-300 flex items-center justify-center transition-colors"
                     title="查看最近对话"
                   >
                     <Clock className="w-3.5 h-3.5" />
@@ -552,7 +552,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={onResetAgentThread}
-                    className="w-8 h-8 rounded-full border border-stone-900/10 bg-white hover:bg-stone-50 text-stone-600 flex items-center justify-center transition-colors"
+                    className="w-8 h-8 rounded-full border border-stone-900/10 dark:border-white/[0.1] bg-white dark:bg-[#16161B] hover:bg-stone-50 dark:hover:bg-[#1E1E25] text-stone-600 dark:text-zinc-300 flex items-center justify-center transition-colors"
                     title="开启新探索对话"
                   >
                     <SquarePen className="w-3.5 h-3.5" />
@@ -560,7 +560,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={handleSaveToCanvas}
-                    className="w-8 h-8 rounded-lg bg-[#9F3D43] hover:bg-[#873035] text-white flex items-center justify-center shadow-sm transition-colors"
+                    className="w-8 h-8 rounded-lg bg-[#D97757] hover:bg-[#C66546] text-white flex items-center justify-center shadow-sm transition-colors"
                     title="将当前文献发现沉淀至 Canvas"
                   >
                     <BookMarked className="w-3.5 h-3.5" />
@@ -579,7 +579,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-medium shadow-xl flex items-center gap-2"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 dark:bg-[#16161B] text-white border border-transparent dark:border-white/[0.12] text-xs font-medium shadow-2xl flex items-center gap-2"
           >
             <Check className="w-3.5 h-3.5 text-emerald-400" />
             <span>{toast}</span>

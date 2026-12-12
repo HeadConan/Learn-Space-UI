@@ -186,17 +186,17 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const renderGroupIcon = (group: CommandPaletteItem['group']) => {
     switch (group) {
       case 'Artifact Workspace':
-        return <Layers className="w-3.5 h-3.5 text-stone-700 shrink-0" />;
+        return <Layers className="w-3.5 h-3.5 text-stone-700 dark:text-[#D97757] shrink-0" />;
       case 'Notes':
-        return <BookText className="w-3.5 h-3.5 text-stone-600 shrink-0" />;
+        return <BookText className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400 shrink-0" />;
       case 'Wandering':
-        return <Compass className="w-3.5 h-3.5 text-stone-600 shrink-0" />;
+        return <Compass className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400 shrink-0" />;
       case 'Canvas':
-        return <Waypoints className="w-3.5 h-3.5 text-stone-600 shrink-0" />;
+        return <Waypoints className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400 shrink-0" />;
       case 'Files':
-        return <FolderOpen className="w-3.5 h-3.5 text-stone-600 shrink-0" />;
+        return <FolderOpen className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400 shrink-0" />;
       default:
-        return <LayoutGrid className="w-3.5 h-3.5 text-stone-600 shrink-0" />;
+        return <LayoutGrid className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400 shrink-0" />;
     }
   };
 
@@ -209,7 +209,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.14 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 bg-stone-950/25 backdrop-blur-[2px] flex items-start justify-center pt-20 px-4"
+          className="fixed inset-0 z-50 bg-stone-950/28 dark:bg-black/65 backdrop-blur-[4px] flex items-start justify-center pt-20 px-4"
         >
           <motion.div
             initial={{ opacity: 0, y: -6, scale: 0.99 }}
@@ -217,10 +217,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             exit={{ opacity: 0, y: -6, scale: 0.99 }}
             transition={{ duration: 0.14 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-xl bg-white border border-stone-900/15 shadow-2xl overflow-hidden"
+            className="w-full max-w-xl rounded-2xl bg-white dark:bg-[#111115] border border-stone-900/15 dark:border-white/[0.12] shadow-2xl overflow-hidden"
           >
-            <div className="px-4 py-3 border-b border-stone-900/8 flex items-center gap-2.5">
-              <Search className="w-4 h-4 text-stone-400 shrink-0" />
+            <div className="px-4 py-3 border-b border-stone-900/8 dark:border-white/[0.08] flex items-center gap-2.5">
+              <Search className="w-4 h-4 text-stone-400 dark:text-zinc-500 shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -251,11 +251,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   }
                 }}
                 placeholder="Jump to artifact, note, card, canvas node, or view..."
-                className="flex-1 bg-transparent text-sm text-stone-950 placeholder:text-stone-400 focus:outline-none"
+                className="flex-1 bg-transparent text-sm text-stone-950 dark:text-zinc-100 placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none"
               />
-              <span className="font-mono-tabular text-[11px] text-stone-400">
+              <kbd className="font-mono-tabular text-[10.5px] px-1.5 py-0.5 rounded bg-stone-100 dark:bg-white/[0.07] border border-stone-900/10 dark:border-white/[0.09] text-stone-500 dark:text-zinc-400">
                 ESC
-              </span>
+              </kbd>
             </div>
 
             <div className="max-h-80 overflow-y-auto p-1.5">
@@ -271,8 +271,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     }}
                     className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between gap-3 text-xs transition-colors ${
                       selected
-                        ? 'bg-stone-900 text-white'
-                        : 'text-stone-800 hover:bg-stone-100'
+                        ? 'bg-stone-900 text-white dark:bg-[#F3F2EE] dark:text-[#0B0B0E]'
+                        : 'text-stone-800 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -281,7 +281,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                         <div className="font-medium truncate">{item.title}</div>
                         <div
                           className={`text-[11px] truncate ${
-                            selected ? 'text-stone-300' : 'text-stone-500'
+                            selected
+                              ? 'text-stone-300 dark:text-stone-600'
+                              : 'text-stone-500 dark:text-zinc-400'
                           }`}
                         >
                           {item.group} · {item.subtitle}
@@ -290,7 +292,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     </div>
                     <ArrowRight
                       className={`w-3.5 h-3.5 shrink-0 ${
-                        selected ? 'text-stone-300' : 'text-stone-400'
+                        selected
+                          ? 'text-stone-300 dark:text-stone-600'
+                          : 'text-stone-400 dark:text-zinc-500'
                       }`}
                     />
                   </button>
@@ -298,7 +302,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               })}
 
               {filtered.length === 0 && (
-                <div className="px-3 py-6 text-center text-xs text-stone-400">
+                <div className="px-3 py-6 text-center text-xs text-stone-400 dark:text-zinc-500">
                   No matching items across Learn Space.
                 </div>
               )}
