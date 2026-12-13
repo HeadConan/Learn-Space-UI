@@ -289,6 +289,16 @@ export const PrototypeHubPage: React.FC<PrototypeHubPageProps> = ({
           >
             Evaluation
           </a>
+          <a
+            href="/preview"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/preview');
+            }}
+            className="hover:text-stone-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+          >
+            Atomic Workbench
+          </a>
           <button
             type="button"
             onClick={onToggleTheme}
@@ -359,6 +369,17 @@ export const PrototypeHubPage: React.FC<PrototypeHubPageProps> = ({
               className="text-[#B85435] dark:text-[#E28564] font-medium hover:underline"
             >
               Start with Reading Assessment →
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="/preview"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/preview');
+              }}
+              className="text-stone-700 dark:text-zinc-200 font-medium hover:underline"
+            >
+              Open Atomic Workbench (/preview) →
             </a>
           </div>
         </section>

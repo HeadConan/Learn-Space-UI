@@ -7,10 +7,12 @@ import { SpeakingStudioWorkspace } from './SpeakingStudioWorkspace';
 import { ExamSimulationWorkspace } from './ExamSimulationWorkspace';
 import { PerformanceReviewWorkspace } from './PerformanceReviewWorkspace';
 import { KnowledgeExplorationCanvas } from './KnowledgeExplorationCanvas';
+import { AtomicPreviewWorkbench } from './AtomicPreviewWorkbench';
 import type { ThemeMode } from '../../components/onboarding/LeftRail';
 
 const PROTOTYPE_PATHS = new Set([
   '/index',
+  '/preview',
   '/wandering/recall',
   '/wandering/assessment',
   '/wandering/production',
@@ -86,6 +88,14 @@ export const PrototypeSuiteRouter: React.FC = () => {
     case '/index':
       return (
         <PrototypeHubPage
+          onNavigate={navigate}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
+      );
+    case '/preview':
+      return (
+        <AtomicPreviewWorkbench
           onNavigate={navigate}
           theme={theme}
           onToggleTheme={toggleTheme}

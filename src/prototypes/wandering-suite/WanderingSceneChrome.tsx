@@ -6,6 +6,7 @@ import {
   Grid,
   Moon,
   Sun,
+  Wrench,
 } from 'lucide-react';
 import { PROTOTYPE_CATALOG, type WanderingSceneId } from './suiteData';
 import { useLiquidJelly } from '../../components/onboarding/useLiquidJelly';
@@ -103,16 +104,28 @@ export const WanderingSceneChrome: React.FC<WanderingSceneChromeProps> = ({
               );
             })}
             <div className="mt-1 pt-1 border-t border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between px-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onNavigate('/index');
-                }}
-                className="px-2 py-1 text-[11px] text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white cursor-pointer"
-              >
-                Prototype Hub
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onNavigate('/index');
+                  }}
+                  className="px-2 py-1 text-[11px] text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                >
+                  Hub
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onNavigate('/preview');
+                  }}
+                  className="px-2 py-1 text-[11px] text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                >
+                  Atoms
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={onToggleTheme}
@@ -237,6 +250,19 @@ export const WanderingSceneChrome: React.FC<WanderingSceneChromeProps> = ({
         >
           {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
+
+        <a
+          href="/preview"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/preview');
+          }}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/5 dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap shrink-0"
+          title="Atomic UI/UX Workbench (/preview)"
+        >
+          <Wrench className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Atoms</span>
+        </a>
 
         <a
           href="/"
