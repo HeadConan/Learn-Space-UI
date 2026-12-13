@@ -69,7 +69,7 @@ export const WanderingSceneChrome: React.FC<WanderingSceneChromeProps> = ({
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-stone-900/15 dark:border-white/15 text-xs font-medium text-stone-700 dark:text-zinc-300 hover:bg-stone-900/5 dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-zinc-950/15 dark:border-white/[0.16] text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-950/[0.05] dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Compass className="w-3.5 h-3.5" />
           <span>Switch Scene</span>
@@ -77,8 +77,8 @@ export const WanderingSceneChrome: React.FC<WanderingSceneChromeProps> = ({
         </button>
 
         {menuOpen && (
-          <div className="absolute right-0 top-full mt-2 w-60 rounded-xl bg-[#FAF8F4] dark:bg-[#121217] border border-stone-900/12 dark:border-white/12 shadow-xl p-1.5 z-50">
-            <div className="px-2.5 py-1.5 text-[11px] text-stone-500 dark:text-zinc-400 border-b border-stone-900/8 dark:border-white/[0.08] mb-1">
+          <div className="sim-liquid-glass absolute right-0 top-full mt-2 w-60 rounded-2xl shadow-2xl p-1.5 z-50">
+            <div className="px-2.5 py-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 border-b border-zinc-950/10 dark:border-white/[0.1] mb-1">
               TOEFL Preparation Thread
             </div>
             {orderedScenes.map((sceneId) => {
@@ -92,10 +92,10 @@ export const WanderingSceneChrome: React.FC<WanderingSceneChromeProps> = ({
                     setMenuOpen(false);
                     onNavigate(meta.route);
                   }}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                  className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${
                     active
-                      ? 'bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] font-medium'
-                      : 'text-stone-700 dark:text-zinc-300 hover:bg-stone-900/6 dark:hover:bg-white/[0.06]'
+                      ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 font-medium'
+                      : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-950/[0.06] dark:hover:bg-white/[0.08]'
                   }`}
                 >
                   <span>{SCENE_SHORT_LABELS[sceneId]}</span>
@@ -103,7 +103,7 @@ export const WanderingSceneChrome: React.FC<WanderingSceneChromeProps> = ({
                 </button>
               );
             })}
-            <div className="mt-1 pt-1 border-t border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between px-1">
+            <div className="mt-1 pt-1 border-t border-zinc-950/10 dark:border-white/[0.1] flex items-center justify-between px-1">
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -111,7 +111,7 @@ export const WanderingSceneChrome: React.FC<WanderingSceneChromeProps> = ({
                     setMenuOpen(false);
                     onNavigate('/index');
                   }}
-                  className="px-2 py-1 text-[11px] text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                  className="px-2 py-1 text-[11px] text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white cursor-pointer"
                 >
                   Hub
                 </button>
@@ -121,7 +121,7 @@ export const WanderingSceneChrome: React.FC<WanderingSceneChromeProps> = ({
                     setMenuOpen(false);
                     onNavigate('/preview');
                   }}
-                  className="px-2 py-1 text-[11px] text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                  className="px-2 py-1 text-[11px] text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white cursor-pointer"
                 >
                   Atoms
                 </button>
@@ -129,7 +129,7 @@ export const WanderingSceneChrome: React.FC<WanderingSceneChromeProps> = ({
               <button
                 type="button"
                 onClick={onToggleTheme}
-                className="p-1.5 rounded-md text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white cursor-pointer"
                 aria-label="Toggle theme"
               >
                 {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}

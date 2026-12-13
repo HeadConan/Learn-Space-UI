@@ -1,31 +1,34 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
   Bookmark,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Grid,
-  Send,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import {
   EXAM_QUESTIONS,
   EXAM_SIMULATION_INFO,
 } from './suiteData';
+import {
+  ExamLiquidStepperDock,
+  ExamNavigatorModal,
+  ExamSubmitModal,
+  ExamTypographySettingsPanel,
+  MonochromeLiquidOptionCard,
+  ProctoredExamHeader,
+  formatExamClock,
+  getExamFontClass,
+  type ExamFontFamily,
+  type ExamFontSize,
+} from './atoms/SimulationAtoms';
 import { WanderingSceneChrome } from './WanderingSceneChrome';
+import { useLiquidJelly } from '../../components/onboarding/useLiquidJelly';
 import type { ThemeMode } from '../../components/onboarding/LeftRail';
 
 interface ExamSimulationWorkspaceProps {
   onNavigate: (path: string) => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
-}
-
-function formatClock(sec: number) {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export const ExamSimulationWorkspace: React.FC<
@@ -39,7 +42,44 @@ export const ExamSimulationWorkspace: React.FC<
   );
   const [reviewOpen, setReviewOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  // Typography preferences: Inter vs Anthropic Serif + text scale
+  const [fontFamily, setFontFamily] = useState<ExamFontFamily>(() => {
+    try {
+      const saved = window.localStorage.getItem('wandering_sim_font');
+      return saved === 'inter' || saved === 'anthropic-serif'
+        ? saved
+        : 'anthropic-serif';
+    } catch {
+      return 'anthropic-serif';
+    }
+  });
+  const [fontSize, setFontSize] = useState<ExamFontSize>(() => {
+    try {
+      const saved = window.localStorage.getItem('wandering_sim_font_size');
+      return saved === 'sm' || saved === 'md' || saved === 'lg' ? saved : 'md';
+    } catch {
+      return 'md';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('wandering_sim_font', fontFamily);
+    } catch {
+      // ignore storage failure
+    }
+  }, [fontFamily]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('wandering_sim_font_size', fontSize);
+    } catch {
+      // ignore storage failure
+    }
+  }, [fontSize]);
 
   useEffect(() => {
     if (submitted) return;
@@ -55,7 +95,45 @@ export const ExamSimulationWorkspace: React.FC<
     return () => window.clearInterval(timer);
   }, [submitted]);
 
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSettingsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [settingsOpen]);
+
+  const passageGlass = useLiquidJelly<HTMLDivElement>({
+    maxTiltDeg: 0.6,
+    pressSquish: 0.004,
+    tremorStrength: 0.004,
+    applyTransform: false,
+  });
+
+  const questionGlass = useLiquidJelly<HTMLDivElement>({
+    maxTiltDeg: 0.6,
+    pressSquish: 0.004,
+    tremorStrength: 0.004,
+    applyTransform: false,
+  });
+
   const currentQuestion = EXAM_QUESTIONS[currentIdx];
+  const examFontClass = getExamFontClass(fontFamily);
+
+  const passageProseSize =
+    fontSize === 'sm'
+      ? 'text-[14.5px] leading-[1.72]'
+      : fontSize === 'lg'
+        ? 'text-[17.5px] leading-[1.86]'
+        : 'text-[15.5px] leading-[1.8]';
+
+  const promptProseSize =
+    fontSize === 'sm'
+      ? 'text-[15px] leading-relaxed'
+      : fontSize === 'lg'
+        ? 'text-[18px] leading-relaxed'
+        : 'text-[16.5px] leading-relaxed';
 
   const stats = useMemo(() => {
     const answeredCount = EXAM_QUESTIONS.filter((q) => Boolean(answers[q.id])).length;
@@ -74,37 +152,48 @@ export const ExamSimulationWorkspace: React.FC<
   if (submitted) {
     const elapsed = EXAM_SIMULATION_INFO.totalTimeSeconds - secondsLeft;
     return (
-      <div className="h-screen w-screen flex flex-col overflow-hidden bg-slate-50 dark:bg-[#0B0C10] text-slate-900 dark:text-slate-100">
-        <header className="px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#11131A] flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <span className="font-mono-tabular text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+      <div
+        className={`h-screen w-screen flex flex-col overflow-hidden sim-monochrome-ambient text-zinc-950 dark:text-white p-3 sm:p-4 gap-3 ${examFontClass}`}
+      >
+        <header className="sim-liquid-glass relative overflow-visible rounded-2xl px-5 py-3 flex items-center justify-between gap-4 shrink-0 z-30">
+          <span aria-hidden="true" className="sim-mono-fresnel" />
+          <div className="relative z-[1] flex items-center gap-3 min-w-0">
+            <span className="font-mono-tabular text-xs font-semibold tracking-wider text-zinc-950 dark:text-white whitespace-nowrap">
               {EXAM_SIMULATION_INFO.testCode}
             </span>
-            <span className="text-xs text-slate-400">·</span>
-            <span className="text-xs font-medium">Official Score Record</span>
+            <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300 truncate">
+              Official Monochrome Score Record
+            </span>
           </div>
-          <WanderingSceneChrome
-            currentScene="simulation"
-            onNavigate={onNavigate}
-            theme={theme}
-            onToggleTheme={onToggleTheme}
-            minimalSimulationMode
-          />
+
+          <div className="relative z-[1] flex items-center gap-2 shrink-0">
+            <WanderingSceneChrome
+              currentScene="simulation"
+              onNavigate={onNavigate}
+              theme={theme}
+              onToggleTheme={onToggleTheme}
+              minimalSimulationMode
+            />
+          </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto px-6 py-12">
-          <div className="max-w-3xl mx-auto space-y-8">
-            <div className="border-b border-slate-200 dark:border-slate-800 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <div className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
-                  SIMULATION COMPLETED
+        <main className="flex-1 overflow-y-auto px-3 sm:px-6 py-8">
+          <div className="max-w-3xl mx-auto space-y-6">
+            <div className="sim-liquid-glass relative overflow-hidden rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <span aria-hidden="true" className="sim-mono-fresnel" />
+              <div className="relative z-[1]">
+                <div className="text-xs font-mono-tabular text-zinc-500 dark:text-zinc-400">
+                  Simulation Completed · {fontFamily === 'inter' ? 'Inter' : 'Anthropic Serif'}
                 </div>
-                <h1 className="font-display text-3xl font-semibold mt-1">
+                <h1 className="text-3xl font-semibold mt-1 tracking-tight tabular-nums">
                   {stats.correctCount} / {EXAM_QUESTIONS.length} Correct
                 </h1>
               </div>
-              <div className="font-mono-tabular text-xs text-slate-500 dark:text-slate-400">
-                Time Elapsed: {formatClock(elapsed)} · Answered {stats.answeredCount}/
+              <div className="relative z-[1] font-mono-tabular text-xs text-zinc-600 dark:text-zinc-300">
+                Elapsed {formatExamClock(elapsed)} · Answered {stats.answeredCount}/
                 {EXAM_QUESTIONS.length}
               </div>
             </div>
@@ -121,12 +210,12 @@ export const ExamSimulationWorkspace: React.FC<
                 return (
                   <div
                     key={sec.index}
-                    className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#11131A] p-5 space-y-2"
+                    className="sim-liquid-glass-card relative overflow-hidden rounded-2xl p-5 space-y-2"
                   >
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
                       {sec.title}
                     </div>
-                    <div className="font-mono-tabular text-2xl font-semibold">
+                    <div className="font-mono-tabular text-2xl font-semibold text-zinc-950 dark:text-white">
                       {secCorrect} / {secQs.length}
                     </div>
                   </div>
@@ -134,40 +223,46 @@ export const ExamSimulationWorkspace: React.FC<
               })}
             </div>
 
-            {/* Itemized Outcome Table */}
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#11131A] overflow-hidden">
-              <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold">
+            {/* Itemized Monochrome Log */}
+            <div className="sim-liquid-glass relative overflow-hidden rounded-2xl">
+              <span aria-hidden="true" className="sim-mono-fresnel" />
+              <div className="relative z-[1] px-5 py-3.5 border-b border-zinc-950/10 dark:border-white/[0.1] text-xs font-semibold">
                 Itemized Response Log
               </div>
-              <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              <div className="relative z-[1] divide-y divide-zinc-950/8 dark:divide-white/[0.08]">
                 {EXAM_QUESTIONS.map((q) => {
                   const picked = answers[q.id];
                   const isCorrect = picked === q.correctOptionId;
                   return (
                     <div
                       key={q.id}
-                      className="px-5 py-3 flex items-center justify-between gap-4 text-xs"
+                      className="px-5 py-3.5 flex items-center justify-between gap-4 text-xs"
                     >
                       <div className="min-w-0">
                         <span className="font-mono-tabular font-semibold mr-2">
                           Q{q.number}
                         </span>
-                        <span className="text-slate-600 dark:text-slate-300 truncate">
+                        <span className="text-zinc-600 dark:text-zinc-300 truncate">
                           {q.questionPrompt}
                         </span>
                       </div>
                       <div className="font-mono-tabular shrink-0 flex items-center gap-3">
-                        <span className="text-slate-500 dark:text-slate-400">
-                          Picked: {picked || '—'} · Key: {q.correctOptionId}
+                        <span className="text-zinc-500 dark:text-zinc-400">
+                          Picked {picked || '—'} · Key {q.correctOptionId}
                         </span>
                         <span
-                          className={
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${
                             isCorrect
-                              ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                              : 'text-rose-700 dark:text-rose-400 font-semibold'
-                          }
+                              ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 border-zinc-950 dark:border-white'
+                              : 'border-dashed border-zinc-950/35 dark:border-white/35 text-zinc-700 dark:text-zinc-300'
+                          }`}
                         >
-                          {isCorrect ? 'PASS' : 'MISS'}
+                          {isCorrect ? (
+                            <CheckCircle2 className="w-3 h-3" />
+                          ) : (
+                            <XCircle className="w-3 h-3" />
+                          )}
+                          <span>{isCorrect ? 'PASS' : 'MISS'}</span>
                         </span>
                       </div>
                     </div>
@@ -186,7 +281,7 @@ export const ExamSimulationWorkspace: React.FC<
                   setSecondsLeft(EXAM_SIMULATION_INFO.totalTimeSeconds);
                   setSubmitted(false);
                 }}
-                className="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="sim-liquid-glass-card px-4 py-2 rounded-xl text-xs font-medium text-zinc-900 dark:text-white cursor-pointer"
               >
                 Retake Simulation
               </button>
@@ -194,7 +289,7 @@ export const ExamSimulationWorkspace: React.FC<
               <button
                 type="button"
                 onClick={() => onNavigate('/wandering/review')}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 text-xs font-semibold hover:opacity-90 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
               >
                 <span>Inspect Diagnostic Performance Review</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -207,45 +302,23 @@ export const ExamSimulationWorkspace: React.FC<
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden bg-slate-100 dark:bg-[#0A0B0F] text-slate-900 dark:text-slate-100">
-      {/* Strict Proctored CBT Top Header (No Agent hints or study tools) */}
-      <header className="px-5 py-2.5 bg-slate-900 dark:bg-[#12141C] text-slate-100 border-b border-slate-800 flex items-center justify-between gap-4 shrink-0">
-        <div className="flex items-center gap-4 min-w-0">
-          <span className="font-mono-tabular text-xs font-semibold tracking-wider text-slate-300 whitespace-nowrap">
-            {EXAM_SIMULATION_INFO.testCode}
-          </span>
-          <span className="text-slate-600" aria-hidden="true">
-            |
-          </span>
-          <span className="text-xs text-slate-300 truncate">
-            Section {currentQuestion.sectionIndex} of 2 · {currentQuestion.sectionTitle}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-4 shrink-0">
-          <div className="flex items-center gap-1.5 font-mono-tabular text-xs px-2.5 py-1 rounded bg-slate-800 text-slate-100">
-            <Clock className="w-3.5 h-3.5 text-slate-300" />
-            <span>{formatClock(secondsLeft)}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setReviewOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-700 text-xs text-slate-200 hover:bg-slate-800 cursor-pointer"
-          >
-            <Grid className="w-3.5 h-3.5" />
-            <span>Review ({stats.answeredCount}/{EXAM_QUESTIONS.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setConfirmOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-white text-slate-950 text-xs font-semibold hover:bg-slate-200 cursor-pointer"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>Submit Exam</span>
-          </button>
-
+    <div
+      className={`h-screen w-screen flex flex-col overflow-hidden sim-monochrome-ambient text-zinc-950 dark:text-white p-3 sm:p-4 gap-3 relative ${examFontClass}`}
+    >
+      {/* Atom E1 — Monochrome Liquid Glass Proctored Top Header */}
+      <ProctoredExamHeader
+        testCode={EXAM_SIMULATION_INFO.testCode}
+        sectionIndex={currentQuestion.sectionIndex}
+        totalSections={EXAM_SIMULATION_INFO.sections.length}
+        sectionTitle={currentQuestion.sectionTitle}
+        secondsLeft={secondsLeft}
+        answeredCount={stats.answeredCount}
+        totalQuestions={EXAM_QUESTIONS.length}
+        settingsOpen={settingsOpen}
+        onToggleSettings={() => setSettingsOpen((v) => !v)}
+        onOpenReview={() => setReviewOpen(true)}
+        onOpenSubmit={() => setConfirmOpen(true)}
+        sceneSwitcher={
           <WanderingSceneChrome
             currentScene="simulation"
             onNavigate={onNavigate}
@@ -253,262 +326,180 @@ export const ExamSimulationWorkspace: React.FC<
             onToggleTheme={onToggleTheme}
             minimalSimulationMode
           />
-        </div>
-      </header>
+        }
+      />
 
-      {/* Secondary Action Bar: Question Count & Mark for Review */}
-      <div className="px-6 py-2 bg-white dark:bg-[#11131A] border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-        <div className="font-mono-tabular text-xs font-medium text-slate-600 dark:text-slate-300">
-          Question {currentQuestion.number} of {EXAM_QUESTIONS.length}
+      {/* Atom E2 — Floating Liquid Glass Settings Popover (Inter / Anthropic Serif) */}
+      {settingsOpen && (
+        <div className="fixed top-[68px] right-4 sm:right-6 z-40 w-[340px] max-w-[calc(100vw-2rem)]">
+          <ExamTypographySettingsPanel
+            fontFamily={fontFamily}
+            fontSize={fontSize}
+            theme={theme}
+            onChangeFontFamily={setFontFamily}
+            onChangeFontSize={setFontSize}
+            onToggleTheme={onToggleTheme}
+            onClose={() => setSettingsOpen(false)}
+          />
         </div>
+      )}
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setMarked((prev) => ({
-                ...prev,
-                [currentQuestion.id]: !prev[currentQuestion.id],
-              }))
-            }
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded border text-xs font-medium transition-colors cursor-pointer ${
-              marked[currentQuestion.id]
-                ? 'border-amber-600 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-            <span>{marked[currentQuestion.id] ? 'Marked for Review' : 'Mark for Review'}</span>
-          </button>
-        </div>
-      </div>
+      {/* Main Split Monochrome Liquid Glass Exam Stage */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 relative">
+        {/* Left: Liquid Glass Passage Surface */}
+        <section
+          ref={passageGlass.ref}
+          {...passageGlass.handlers}
+          aria-label="Exam Reading Passage"
+          className="lg:col-span-6 h-full min-h-0 sim-liquid-glass relative overflow-hidden rounded-2xl flex flex-col"
+        >
+          <span aria-hidden="true" className="sim-mono-fresnel" />
 
-      {/* Main Split CBT Viewport */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
-        {/* Left: Exam Passage Panel */}
-        <div className="lg:col-span-6 h-full overflow-y-auto bg-white dark:bg-[#0F1117] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 p-8">
-          <div className="max-w-[60ch] mx-auto space-y-5">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 pb-3 border-b border-slate-200 dark:border-slate-800">
-              {currentQuestion.passageTitle}
-            </h2>
-            {currentQuestion.passageExcerpt.map((para, idx) => (
-              <p
-                key={idx}
-                className="text-[15px] leading-[1.8] text-slate-800 dark:text-slate-200"
-              >
-                {para}
-              </p>
-            ))}
+          <div className="relative z-[1] px-6 sm:px-8 py-3 border-b border-zinc-950/8 dark:border-white/[0.08] flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 shrink-0">
+            <span className="font-mono-tabular font-medium text-zinc-800 dark:text-zinc-200">
+              Passage Excerpt · Section {currentQuestion.sectionIndex}
+            </span>
+            <span className="font-mono-tabular">
+              {fontFamily === 'inter' ? 'Inter' : 'Anthropic Serif'}
+            </span>
           </div>
-        </div>
 
-        {/* Right: Single-Focus Exam Question Panel */}
-        <div className="lg:col-span-6 h-full overflow-y-auto bg-slate-50 dark:bg-[#0A0B0F] p-8 flex flex-col justify-between">
-          <div className="max-w-xl mx-auto w-full space-y-6">
-            <h3 className="text-base font-medium leading-relaxed text-slate-900 dark:text-slate-100">
-              {currentQuestion.questionPrompt}
-            </h3>
+          <div className="relative z-[1] flex-1 overflow-y-auto px-6 sm:px-10 py-8 pb-20">
+            <div className="max-w-[58ch] mx-auto space-y-5">
+              <h2
+                className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white pb-3 border-b border-zinc-950/10 dark:border-white/[0.1]"
+                style={{ textWrap: 'balance' }}
+              >
+                {currentQuestion.passageTitle}
+              </h2>
+              {currentQuestion.passageExcerpt.map((para, idx) => (
+                <p
+                  key={idx}
+                  className={`${passageProseSize} text-zinc-800 dark:text-zinc-200`}
+                >
+                  {para}
+                </p>
+              ))}
+            </div>
+          </div>
+        </section>
 
-            <div className="space-y-3" role="radiogroup" aria-label="Exam options">
-              {currentQuestion.options.map((opt) => {
-                const selected = answers[currentQuestion.id] === opt.id;
-                return (
-                  <button
+        {/* Right: Liquid Glass Question & Monochrome Option Cards */}
+        <section
+          ref={questionGlass.ref}
+          {...questionGlass.handlers}
+          aria-label="Exam Question Panel"
+          className="lg:col-span-6 h-full min-h-0 sim-liquid-glass relative overflow-hidden rounded-2xl flex flex-col"
+        >
+          <span aria-hidden="true" className="sim-mono-fresnel" />
+
+          {/* Secondary Question Count & Mark Bar */}
+          <div className="relative z-[1] px-6 sm:px-8 py-3 border-b border-zinc-950/8 dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+            <span className="font-mono-tabular text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              Question {currentQuestion.number} of {EXAM_QUESTIONS.length}
+            </span>
+
+            <button
+              type="button"
+              onClick={() =>
+                setMarked((prev) => ({
+                  ...prev,
+                  [currentQuestion.id]: !prev[currentQuestion.id],
+                }))
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                marked[currentQuestion.id]
+                  ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 border-zinc-950 dark:border-white'
+                  : 'border-zinc-950/14 dark:border-white/[0.15] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-950/[0.05] dark:hover:bg-white/[0.08]'
+              }`}
+            >
+              <Bookmark
+                className={`w-3.5 h-3.5 ${
+                  marked[currentQuestion.id] ? 'fill-current' : ''
+                }`}
+              />
+              <span>
+                {marked[currentQuestion.id]
+                  ? 'Marked for Review'
+                  : 'Mark for Review'}
+              </span>
+            </button>
+          </div>
+
+          <div className="relative z-[1] flex-1 overflow-y-auto px-6 sm:px-10 py-8 pb-24">
+            <div className="max-w-xl mx-auto w-full space-y-6">
+              <h3
+                className={`${promptProseSize} font-medium text-zinc-950 dark:text-white`}
+              >
+                {currentQuestion.questionPrompt}
+              </h3>
+
+              <div
+                className="space-y-3"
+                role="radiogroup"
+                aria-label="Exam options"
+              >
+                {currentQuestion.options.map((opt) => (
+                  <MonochromeLiquidOptionCard
                     key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() =>
+                    optionId={opt.id}
+                    text={opt.text}
+                    selected={answers[currentQuestion.id] === opt.id}
+                    onSelect={() =>
                       setAnswers((prev) => ({
                         ...prev,
                         [currentQuestion.id]: opt.id,
                       }))
                     }
-                    className={`w-full text-left p-4 rounded border transition-colors flex items-start gap-3 cursor-pointer ${
-                      selected
-                        ? 'border-slate-900 dark:border-slate-100 bg-white dark:bg-[#171923]'
-                        : 'border-slate-300 dark:border-slate-800 bg-white/80 dark:bg-[#11131A] hover:border-slate-400 dark:hover:border-slate-600'
-                    }`}
-                  >
-                    <span
-                      className={`mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center font-mono-tabular text-[11px] font-semibold shrink-0 ${
-                        selected
-                          ? 'bg-slate-900 dark:bg-slate-100 border-slate-900 dark:border-slate-100 text-white dark:text-slate-950'
-                          : 'border-slate-400 dark:border-slate-600 text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      {opt.id}
-                    </span>
-                    <span className="text-sm leading-relaxed text-slate-800 dark:text-slate-200">
-                      {opt.text}
-                    </span>
-                  </button>
-                );
-              })}
+                  />
+                ))}
+              </div>
             </div>
           </div>
+        </section>
 
-          {/* Bottom CBT Controls */}
-          <div className="max-w-xl mx-auto w-full pt-8 flex items-center justify-between border-t border-slate-200 dark:border-slate-800 mt-8">
-            <button
-              type="button"
-              disabled={currentIdx === 0}
-              onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#11131A] text-xs font-medium disabled:opacity-35 cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Previous</span>
-            </button>
-
-            <div className="flex items-center gap-1.5">
-              {EXAM_QUESTIONS.map((q, idx) => {
-                const isAns = Boolean(answers[q.id]);
-                const isFlag = Boolean(marked[q.id]);
-                return (
-                  <button
-                    key={q.id}
-                    type="button"
-                    onClick={() => setCurrentIdx(idx)}
-                    className={`w-7 h-7 rounded text-xs font-mono-tabular border cursor-pointer ${
-                      idx === currentIdx
-                        ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 border-slate-900 dark:border-slate-100 font-semibold'
-                        : isFlag
-                          ? 'border-amber-500 text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30'
-                          : isAns
-                            ? 'bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100'
-                            : 'border-slate-300 dark:border-slate-800 text-slate-500 dark:text-slate-500'
-                    }`}
-                  >
-                    {q.number}
-                  </button>
-                );
-              })}
-            </div>
-
-            {currentIdx < EXAM_QUESTIONS.length - 1 ? (
-              <button
-                type="button"
-                onClick={() => setCurrentIdx((i) => i + 1)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer"
-              >
-                <span>Next</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer"
-              >
-                <span>Finish</span>
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            )}
+        {/* Atom E4 — Floating Liquid Glass Stepper Capsule */}
+        <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-20">
+          <div className="pointer-events-auto">
+            <ExamLiquidStepperDock
+              questions={EXAM_QUESTIONS}
+              currentIdx={currentIdx}
+              answers={answers}
+              marked={marked}
+              onSelectIndex={setCurrentIdx}
+              onFinish={() => setConfirmOpen(true)}
+            />
           </div>
         </div>
       </div>
 
       {/* Question Navigator Modal */}
       {reviewOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="w-full max-w-xl rounded-lg bg-white dark:bg-[#12141C] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <span className="text-sm font-semibold">Exam Question Navigator</span>
-              <button
-                type="button"
-                onClick={() => setReviewOpen(false)}
-                className="text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-            <div className="divide-y divide-slate-200 dark:divide-slate-800 max-h-96 overflow-y-auto">
-              {EXAM_QUESTIONS.map((q, idx) => (
-                <button
-                  key={q.id}
-                  type="button"
-                  onClick={() => {
-                    setCurrentIdx(idx);
-                    setReviewOpen(false);
-                  }}
-                  className="w-full px-5 py-3 text-left flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-xs cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <div className="font-mono-tabular font-semibold">
-                      Q{q.number} · Section {q.sectionIndex}
-                    </div>
-                    <div className="text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      {q.questionPrompt}
-                    </div>
-                  </div>
-                  <div className="font-mono-tabular shrink-0 flex items-center gap-3">
-                    {marked[q.id] && (
-                      <span className="text-amber-600 dark:text-amber-400">Marked</span>
-                    )}
-                    <span
-                      className={
-                        answers[q.id]
-                          ? 'text-emerald-700 dark:text-emerald-400'
-                          : 'text-slate-400'
-                      }
-                    >
-                      {answers[q.id] ? `Answered (${answers[q.id]})` : 'Unanswered'}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <ExamNavigatorModal
+          questions={EXAM_QUESTIONS}
+          answers={answers}
+          marked={marked}
+          onJump={(idx) => {
+            setCurrentIdx(idx);
+            setReviewOpen(false);
+          }}
+          onClose={() => setReviewOpen(false)}
+        />
       )}
 
       {/* Pre-Submission Confirmation Modal */}
       {confirmOpen && (
-        <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-lg bg-white dark:bg-[#12141C] border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <h3 className="text-base font-semibold">Submit Examination?</h3>
-                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  You have answered{' '}
-                  <span className="font-mono-tabular font-semibold">
-                    {stats.answeredCount}
-                  </span>{' '}
-                  of {EXAM_QUESTIONS.length} questions (
-                  <span className="font-mono-tabular font-semibold">
-                    {stats.unansweredCount}
-                  </span>{' '}
-                  unanswered,{' '}
-                  <span className="font-mono-tabular font-semibold">
-                    {stats.markedCount}
-                  </span>{' '}
-                  marked for review). Once submitted, answers cannot be altered.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmOpen(false)}
-                className="px-4 py-2 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium cursor-pointer"
-              >
-                Return to Exam
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmOpen(false);
-                  setSubmitted(true);
-                }}
-                className="px-4 py-2 rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer"
-              >
-                Confirm Submit
-              </button>
-            </div>
-          </div>
-        </div>
+        <ExamSubmitModal
+          answeredCount={stats.answeredCount}
+          unansweredCount={stats.unansweredCount}
+          markedCount={stats.markedCount}
+          totalQuestions={EXAM_QUESTIONS.length}
+          onCancel={() => setConfirmOpen(false)}
+          onConfirm={() => {
+            setConfirmOpen(false);
+            setSubmitted(true);
+          }}
+        />
       )}
     </div>
   );

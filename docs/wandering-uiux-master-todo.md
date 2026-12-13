@@ -45,9 +45,12 @@
 - [ ] **S2 · `AcousticWaveformStrip`**：录音实时声波柱与回放进度拖拽标尺
 - [ ] **S3 · `SyncedTranscriptStream`**：逐句跟读高亮与停顿/语速标尺（WPM）
 
-### A5 · 严格考场纪律原子（后续：P04 精修）
-- [ ] **E1 · `ProctoredExamHeader`**：高对比机构级顶部栏（章节、倒计时、Review 面板、无任何 AI 干扰）
-- [ ] **E2 · `ExamPaletteModal`**：全卷作答/标记/未答状态矩阵与交卷前二次门禁弹窗
+### A5 · 严格考场纪律原子（已落地 · 黑白 Liquid Glass）
+- [x] **E1 · `ProctoredExamHeader`**：高对比黑白 Liquid Glass 顶部栏（章节、倒计时、Settings 入口、Review 面板、提交门禁）
+- [x] **E2 · `ExamTypographySettingsPanel`**：设置面板支持实时切换 **Inter / Anthropic Serif** 字体、字号与黑白表面极性
+- [x] **E3 · `MonochromeLiquidOptionCard`**：黑白液态玻璃 Q 弹选项卡与纯黑白高反差选中态
+- [x] **E4 · `ExamLiquidStepperDock`**：底部液态玻璃题号步进胶囊（作答与标记纯黑白状态点）
+- [x] **E5 · `ExamNavigatorModal` & `ExamSubmitModal`**：液态玻璃全卷导航矩阵与交卷门禁弹窗
 
 ### A6 · 诊断复盘与知识探索原子（后续：P05 & P06 精修）
 - [ ] **D1 · `SkillBottleneckRow`**：带状态文本标签与直接跳转行动按钮的能力诊断行
@@ -62,6 +65,6 @@
 | **01** | **Agent 生成式托福 Reading 界面** | `/wandering/assessment` | **本轮重点完成** | 采用 R1–R5 原子重构，呈现高质感「Agent 即时排版生成的托福阅读工作室」，支持 5 种真实托福阅读题型、选项排除划线、句子 `[■]` 原文实时预览插入、三档 Agent 在场度调节与模拟重新生成。 |
 | **02** | **Vocabulary Recall Canvas** | `/wandering/recall` | 已有初版 · 待原子精修 | 接入 V1–V3 原子、优化卡片翻面微动效与 Agent 聚合动画 |
 | **03** | **Speaking Studio** | `/wandering/production` | 已有初版 · 待原子精修 | 接入 S1–S3 原子、加入托福 Task 1–4 声学节奏对比与句级停留标记 |
-| **04** | **Exam Simulation** | `/wandering/simulation` | 已有初版 · 待原子精修 | 接入 E1–E2 原子、强化机构级 CBT 阅读排版与断网/超时容错态 |
+| **04** | **Exam Simulation** | `/wandering/simulation` | **已完成本轮精修** | 黑白单色（Monochrome B&W）+ Liquid Glass 材质重构；顶部设置面板支持 **Inter / Anthropic Serif** 字体与字号实时切换。 |
 | **05** | **Performance Review** | `/wandering/review` | 已有初版 · 待原子精修 | 接入 D1 原子、打通模考真实作答记录流向复盘报告 |
 | **06** | **Knowledge Exploration Canvas** | `/wandering/exploration` | 已有初版 · 待原子精修 | 接入 K1 原子、支持双指缩放与 Agent 自动生成对立论点桥接块 |

@@ -27,6 +27,16 @@ import {
   TOEFL_READING_SETS,
   type AgentPresenceLevel,
 } from './toeflReadingData';
+import { EXAM_QUESTIONS, EXAM_SIMULATION_INFO } from './suiteData';
+import {
+  ExamLiquidStepperDock,
+  ExamTypographySettingsPanel,
+  MonochromeLiquidOptionCard,
+  ProctoredExamHeader,
+  getExamFontClass,
+  type ExamFontFamily,
+  type ExamFontSize,
+} from './atoms/SimulationAtoms';
 import type { ThemeMode } from '../../components/onboarding/LeftRail';
 
 interface AtomicPreviewWorkbenchProps {
@@ -53,6 +63,10 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
     R3: 'Subtle Hints',
     R4: 'Negative Factual',
     R5: 'Obsidian Glass',
+    E1: 'Black Glass',
+    E2: 'Anthropic Serif',
+    E3: 'Selected Inversion',
+    E4: 'Marked Flags Active',
   });
 
   // Live sandbox state for atoms R1–R5
@@ -74,6 +88,12 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
   const [r5Index, setR5Index] = useState(1);
   const [r5FontScale, setR5FontScale] = useState<PassageFontScale>('md');
   const [r5Ink, setR5Ink] = useState<PassageInkColor | null>('amber');
+
+  // Live sandbox state for Simulation atoms E1–E4
+  const [e2Font, setE2Font] = useState<ExamFontFamily>('anthropic-serif');
+  const [e2Size, setE2Size] = useState<ExamFontSize>('md');
+  const [e3Selected, setE3Selected] = useState<string>('B');
+  const [e4Idx, setE4Idx] = useState<number>(1);
 
   const passage = TOEFL_READING_SETS[r3PassageIdx];
   const sampleQuestion =
@@ -156,14 +176,18 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
           </button>
 
           <a
-            href="/wandering/assessment"
+            href={activeAtom.routeTarget}
             onClick={(e) => {
               e.preventDefault();
-              onNavigate('/wandering/assessment');
+              onNavigate(activeAtom.routeTarget);
             }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] text-xs font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
           >
-            <span>Open TOEFL Reading</span>
+            <span>
+              {activeAtom.routeTarget === '/wandering/simulation'
+                ? 'Open Exam Simulation'
+                : 'Open TOEFL Reading'}
+            </span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
         </div>
@@ -457,6 +481,48 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
                     Hover & press the floating dock below to inspect Fresnel edge & Q-elastic squish.
                   </span>
                 )}
+
+                {selectedAtomId === 'E1' && (
+                  <span className="text-xs text-stone-500 dark:text-zinc-400">
+                    Click Settings inside the monochrome glass header or use the theme toggle to inspect White/Black Liquid Glass.
+                  </span>
+                )}
+
+                {selectedAtomId === 'E2' &&
+                  (
+                    [
+                      { id: 'inter', label: 'Inter' },
+                      { id: 'anthropic-serif', label: 'Anthropic Serif' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        setE2Font(f.id);
+                        recordVariantChoice('E2', f.label);
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
+                        e2Font === f.id
+                          ? 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 border-zinc-950 dark:border-white'
+                          : 'border-stone-900/12 dark:border-white/[0.12] text-stone-600 dark:text-zinc-300'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+
+                {selectedAtomId === 'E3' && (
+                  <span className="text-xs text-stone-500 dark:text-zinc-400">
+                    Click either monochrome liquid glass radio card to test selection inversion & Q-elastic recoil.
+                  </span>
+                )}
+
+                {selectedAtomId === 'E4' && (
+                  <span className="text-xs text-stone-500 dark:text-zinc-400">
+                    Step through Q1–Q6 to inspect monochrome answered/marked indicators inside the glass capsule.
+                  </span>
+                )}
               </div>
 
               {/* Isolated Live Preview Frame */}
@@ -581,6 +647,106 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
                       onToggleInk={(ink) =>
                         setR5Ink((cur) => (cur === ink ? null : ink))
                       }
+                    />
+                  </div>
+                )}
+
+                {selectedAtomId === 'E1' && (
+                  <div className="sim-monochrome-ambient p-6 rounded-xl">
+                    <ProctoredExamHeader
+                      testCode={EXAM_SIMULATION_INFO.testCode}
+                      sectionIndex={1}
+                      totalSections={2}
+                      sectionTitle="Section 1 · Academic Reading"
+                      secondsLeft={1042}
+                      answeredCount={2}
+                      totalQuestions={6}
+                      settingsOpen={false}
+                      onToggleSettings={() => onToggleTheme()}
+                      onOpenReview={() => {}}
+                      onOpenSubmit={() => {}}
+                    />
+                  </div>
+                )}
+
+                {selectedAtomId === 'E2' && (
+                  <div
+                    className={`sim-monochrome-ambient p-8 rounded-xl flex flex-col md:flex-row items-start gap-6 justify-center ${getExamFontClass(e2Font)}`}
+                  >
+                    <ExamTypographySettingsPanel
+                      fontFamily={e2Font}
+                      fontSize={e2Size}
+                      theme={theme}
+                      onChangeFontFamily={(f) => {
+                        setE2Font(f);
+                        recordVariantChoice(
+                          'E2',
+                          f === 'inter' ? 'Inter' : 'Anthropic Serif'
+                        );
+                      }}
+                      onChangeFontSize={setE2Size}
+                      onToggleTheme={onToggleTheme}
+                    />
+                    <div className="sim-liquid-glass rounded-2xl p-5 flex-1 space-y-2 max-w-sm">
+                      <div className="font-mono-tabular text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Live Specimen · {e2Font === 'inter' ? 'Inter' : 'Anthropic Serif'}
+                      </div>
+                      <p
+                        className={`text-zinc-900 dark:text-zinc-100 ${
+                          e2Size === 'sm'
+                            ? 'text-sm leading-relaxed'
+                            : e2Size === 'lg'
+                              ? 'text-[17px] leading-[1.82]'
+                              : 'text-[15.5px] leading-[1.78]'
+                        }`}
+                      >
+                        Estuarine salt marshes maintain elevation against rising sea levels through a tight feedback loop between tidal inundation and halophytic cordgrass.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {selectedAtomId === 'E3' && (
+                  <div className="sim-monochrome-ambient p-8 rounded-xl space-y-3 sim-font-anthropic-serif">
+                    {[
+                      {
+                        id: 'A',
+                        text: 'By pumping fresh groundwater upward into intertidal sandbars',
+                      },
+                      {
+                        id: 'B',
+                        text: 'By slowing floodwaters so suspended mineral particles settle out of suspension',
+                      },
+                    ].map((opt) => (
+                      <MonochromeLiquidOptionCard
+                        key={opt.id}
+                        optionId={opt.id}
+                        text={opt.text}
+                        selected={e3Selected === opt.id}
+                        onSelect={() => {
+                          setE3Selected(opt.id);
+                          recordVariantChoice(
+                            'E3',
+                            opt.id === 'B' ? 'Selected Inversion' : 'Unselected Glass'
+                          );
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {selectedAtomId === 'E4' && (
+                  <div className="sim-monochrome-ambient p-10 rounded-xl flex items-center justify-center">
+                    <ExamLiquidStepperDock
+                      questions={EXAM_QUESTIONS}
+                      currentIdx={e4Idx}
+                      answers={{ 'ex-1': 'B', 'ex-2': 'A' }}
+                      marked={{ 'ex-2': true, 'ex-5': true }}
+                      onSelectIndex={(idx) => {
+                        setE4Idx(idx);
+                        recordVariantChoice('E4', `Q${idx + 1} Active`);
+                      }}
+                      onFinish={() => {}}
                     />
                   </div>
                 )}

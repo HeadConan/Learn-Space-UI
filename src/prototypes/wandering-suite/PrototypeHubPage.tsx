@@ -152,21 +152,21 @@ const ScenePreviewSchematic: React.FC<{ id: WanderingSceneId }> = ({ id }) => {
 
     case 'simulation':
       return (
-        <div className="h-36 rounded-lg border border-stone-900/15 dark:border-white/[0.12] bg-stone-100 dark:bg-[#0D0E12] overflow-hidden flex flex-col">
-          <div className="px-3 py-1.5 bg-stone-900 dark:bg-[#181A22] text-white flex items-center justify-between text-[9px] font-mono-tabular">
+        <div className="h-36 rounded-lg border border-zinc-950/15 dark:border-white/[0.14] sim-monochrome-ambient p-2.5 overflow-hidden flex flex-col gap-2">
+          <div className="sim-liquid-glass rounded-lg px-2.5 py-1 flex items-center justify-between text-[9px] font-mono-tabular text-zinc-950 dark:text-white">
             <span>SECTION 1 OF 2</span>
             <span>TIME 17:42</span>
           </div>
-          <div className="p-3 flex-1 grid grid-cols-12 gap-2">
-            <div className="col-span-6 border-r border-stone-900/10 dark:border-white/10 pr-2 space-y-1">
-              <div className="h-1.5 w-3/4 bg-stone-900/15 dark:bg-white/15" />
-              <div className="h-1.5 w-full bg-stone-900/10 dark:bg-white/10" />
-              <div className="h-1.5 w-5/6 bg-stone-900/10 dark:bg-white/10" />
+          <div className="flex-1 grid grid-cols-12 gap-2">
+            <div className="col-span-6 sim-liquid-glass-card rounded-lg p-2 space-y-1.5">
+              <div className="h-1.5 w-3/4 rounded-full bg-zinc-950/25 dark:bg-white/30" />
+              <div className="h-1.5 w-full rounded-full bg-zinc-950/12 dark:bg-white/15" />
+              <div className="h-1.5 w-5/6 rounded-full bg-zinc-950/12 dark:bg-white/15" />
             </div>
-            <div className="col-span-6 space-y-1.5">
-              <div className="h-2.5 rounded-sm border border-stone-900/20 dark:border-white/20 bg-stone-900/10 dark:bg-white/10" />
-              <div className="h-2.5 rounded-sm border border-stone-900/12 dark:border-white/10" />
-              <div className="h-2.5 rounded-sm border border-stone-900/12 dark:border-white/10" />
+            <div className="col-span-6 sim-liquid-glass-card rounded-lg p-2 space-y-1.5">
+              <div className="h-2.5 rounded bg-zinc-950 dark:bg-white" />
+              <div className="h-2.5 rounded border border-zinc-950/15 dark:border-white/20" />
+              <div className="h-2.5 rounded border border-zinc-950/15 dark:border-white/20" />
             </div>
           </div>
         </div>
