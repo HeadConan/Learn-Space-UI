@@ -57,6 +57,7 @@ const VIEW_BADGE_TEXT: Record<LearnSpaceView, string> = {
   grid: 'Grid 概览与文件',
   canvas: 'Canvas 认知画布',
   notes: 'Notes 笔记工作室',
+  agent: 'Global Agent 主页',
 };
 
 export const GlobalAgentDrawer: React.FC<GlobalAgentDrawerProps> = ({

@@ -67,13 +67,13 @@ export const CuratorialDrawer: React.FC<CuratorialDrawerProps> = ({
     <AnimatePresence>
       {open && (
         <motion.aside
-          initial={{ opacity: 0, x: 28 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: 28 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 0, x: 24, scale: 0.985 }}
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          exit={{ opacity: 0, x: 24, scale: 0.985 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           aria-label="Canvas 策展检视抽屉"
-          className={`absolute top-0 bottom-0 z-30 w-full max-w-[420px] bg-[#FAF8F4]/96 dark:bg-[#0D0D12]/96 backdrop-blur-xl border-l border-stone-900/10 dark:border-white/[0.09] shadow-[-20px_0_48px_-24px_rgba(20,20,19,0.22)] dark:shadow-[-24px_0_60px_-20px_rgba(0,0,0,0.85)] flex flex-col transition-all duration-200 ${
-            rightDrawerOpen ? 'right-0 md:right-[440px]' : 'right-0'
+          className={`absolute top-3 bottom-3 z-30 w-[calc(100%-24px)] max-w-[408px] rounded-[22px] canvas-glass-drawer overflow-hidden flex flex-col transition-[right] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            rightDrawerOpen ? 'right-3 md:right-[452px]' : 'right-3'
           }`}
         >
           {/* Editorial Drawer Header & Mode Tabs */}
@@ -181,31 +181,47 @@ export const CuratorialDrawer: React.FC<CuratorialDrawerProps> = ({
                       </p>
                     </header>
 
-                    {/* Verbatim Cognitive Shift (Past vs Now) */}
+                    {/* Verbatim Cognitive Shift Timeline (Past -> Now) */}
                     {cognitiveShift && (
                       <section className="pt-5 border-t border-stone-900/8 dark:border-white/[0.08]">
-                        <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-zinc-400 mb-3">
+                        <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-zinc-400 mb-3.5">
                           <span className="font-semibold text-[#141413] dark:text-[#F3F2EE]">
-                            认知变化 · 原话对照
+                            认知跃迁 · 原话演化
                           </span>
-                          <span>{cognitiveShift.sourceNote}</span>
+                          <span className="truncate max-w-[180px] text-right">
+                            {cognitiveShift.sourceNote}
+                          </span>
                         </div>
 
-                        <div className="space-y-3.5">
-                          <div>
-                            <div className="font-mono-tabular text-[11px] text-stone-400 dark:text-zinc-500">
-                              {cognitiveShift.thenLabel}
+                        <div className="relative pl-5 space-y-4">
+                          {/* Vertical Evolution Gradient Stem */}
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-[5px] top-2 bottom-2 w-[1.5px] rounded-full bg-gradient-to-b from-slate-400/55 via-stone-400/35 to-[#D97757] dark:from-slate-400/55 dark:via-white/20 dark:to-[#E89373]"
+                          />
+
+                          <div className="relative">
+                            <span
+                              aria-hidden="true"
+                              className="absolute -left-[19px] top-[5px] w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-500 ring-2 ring-[#FAF8F4] dark:ring-[#14141A]"
+                            />
+                            <div className="font-mono-tabular text-[10.5px] text-slate-500 dark:text-slate-400">
+                              {cognitiveShift.thenLabel} · 过去
                             </div>
-                            <p className="mt-1 font-display italic text-[14.5px] text-stone-600 dark:text-zinc-400 leading-relaxed">
+                            <p className="mt-1 font-display italic text-[14px] text-stone-600 dark:text-zinc-400 leading-relaxed">
                               “{cognitiveShift.thenQuote}”
                             </p>
                           </div>
 
-                          <div className="pt-3 border-t border-stone-900/6 dark:border-white/[0.06]">
-                            <div className="font-mono-tabular text-[11px] font-medium text-[#B85435] dark:text-[#E28564]">
-                              {cognitiveShift.nowLabel}
+                          <div className="relative">
+                            <span
+                              aria-hidden="true"
+                              className="absolute -left-[19px] top-[5px] w-2.5 h-2.5 rounded-full bg-[#D97757] dark:bg-[#E89373] ring-2 ring-[#FAF8F4] dark:ring-[#14141A] shadow-[0_0_8px_rgba(232,147,115,0.65)]"
+                            />
+                            <div className="font-mono-tabular text-[10.5px] font-medium text-[#B85435] dark:text-[#E89373]">
+                              {cognitiveShift.nowLabel} · 现在
                             </div>
-                            <p className="mt-1 font-display text-[15.5px] font-medium text-[#141413] dark:text-[#F3F2EE] leading-relaxed">
+                            <p className="mt-1 font-display text-[15px] font-medium text-[#141413] dark:text-[#F3F2EE] leading-relaxed">
                               “{cognitiveShift.nowQuote}”
                             </p>
                           </div>
@@ -247,7 +263,7 @@ export const CuratorialDrawer: React.FC<CuratorialDrawerProps> = ({
                         <div className="text-xs font-semibold text-[#141413] dark:text-[#F3F2EE] mb-2.5">
                           它改变了哪些理解（点击飞镜定位）
                         </div>
-                        <div className="divide-y divide-stone-900/8 dark:divide-white/[0.07]">
+                        <div className="flex flex-col gap-1.5">
                           {nodeEdges.map((edge) => {
                             const peerId =
                               edge.sourceId === activeNode.id
@@ -255,28 +271,41 @@ export const CuratorialDrawer: React.FC<CuratorialDrawerProps> = ({
                                 : edge.sourceId;
                             const peer = nodeMap.get(peerId);
                             if (!peer) return null;
+                            const kindLabel =
+                              edge.bridgeKind === 'cross-domain'
+                                ? '跨域'
+                                : edge.bridgeKind === 'tension'
+                                  ? '张力'
+                                  : '演化';
                             return (
                               <button
                                 key={edge.id}
                                 type="button"
                                 onClick={() => onInspectPeerNode(peer.id)}
-                                className="w-full text-left py-3 first:pt-1 last:pb-0 group transition-colors cursor-pointer"
+                                className="w-full text-left px-3 py-2.5 rounded-xl bg-stone-900/[0.025] dark:bg-white/[0.03] hover:bg-stone-900/[0.055] dark:hover:bg-white/[0.065] border border-stone-900/[0.06] dark:border-white/[0.07] group transition-colors cursor-pointer"
                               >
                                 <div className="flex items-center justify-between gap-2 text-xs">
-                                  <span
-                                    className={`font-semibold ${
-                                      edge.bridgeKind === 'cross-domain'
-                                        ? 'text-[#B85435] dark:text-[#E28564]'
-                                        : 'text-[#1F3A5F] dark:text-[#7CB3FA]'
-                                    }`}
-                                  >
-                                    “{edge.label}”
+                                  <span className="flex items-center gap-1.5 min-w-0">
+                                    <span
+                                      className={`font-mono-tabular text-[9.5px] px-1.5 py-0.5 rounded-md shrink-0 ${
+                                        edge.bridgeKind === 'cross-domain'
+                                          ? 'bg-[#D97757]/15 text-[#9E462A] dark:text-[#E89373]'
+                                          : edge.bridgeKind === 'tension'
+                                            ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                                            : 'bg-sky-500/15 text-sky-800 dark:text-sky-300'
+                                      }`}
+                                    >
+                                      {kindLabel}
+                                    </span>
+                                    <span className="font-medium text-[#141413] dark:text-[#F3F2EE] truncate">
+                                      {edge.label}
+                                    </span>
                                   </span>
-                                  <span className="text-stone-500 dark:text-zinc-400 group-hover:text-[#141413] dark:group-hover:text-white truncate">
+                                  <span className="text-[11px] text-stone-500 dark:text-zinc-400 group-hover:text-[#141413] dark:group-hover:text-white truncate shrink-0 max-w-[140px]">
                                     → {peer.title}
                                   </span>
                                 </div>
-                                <p className="mt-1 text-xs text-stone-600 dark:text-zinc-400 leading-relaxed">
+                                <p className="mt-1.5 text-[11.5px] text-stone-600 dark:text-zinc-400 leading-relaxed">
                                   {edge.rationale}
                                 </p>
                               </button>
@@ -290,11 +319,11 @@ export const CuratorialDrawer: React.FC<CuratorialDrawerProps> = ({
               </div>
 
               {/* Single Primary Escape Hatch to Wandering */}
-              <footer className="px-6 py-4 border-t border-stone-900/8 dark:border-white/[0.08] bg-[#F4F1EA]/90 dark:bg-[#09090C]/92 flex flex-col gap-2 shrink-0">
+              <footer className="px-5 py-4 border-t border-stone-900/8 dark:border-white/[0.08] bg-stone-900/[0.025] dark:bg-white/[0.02] flex flex-col gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => onJumpToWandering(activeNode)}
-                  className="w-full px-4 py-2.5 rounded-lg bg-[#141413] dark:bg-[#F3F2EE] hover:bg-[#2A2926] dark:hover:bg-white text-[#FAF8F4] dark:text-[#0B0B0E] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#141413] dark:bg-[#F3F2EE] hover:bg-[#2A2926] dark:hover:bg-white text-[#FAF8F4] dark:text-[#0B0B0E] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer shadow-sm"
                 >
                   <Compass className="w-3.5 h-3.5" />
                   <span>在 Wandering 中继续此主题</span>
@@ -305,7 +334,7 @@ export const CuratorialDrawer: React.FC<CuratorialDrawerProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenNoteFromCanvas(activeNode)}
-                    className="w-full px-4 py-2 rounded-lg text-stone-700 dark:text-zinc-300 hover:text-[#141413] dark:hover:text-white hover:bg-stone-900/5 dark:hover:bg-white/[0.06] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                    className="w-full px-4 py-2 rounded-xl text-stone-700 dark:text-zinc-300 hover:text-[#141413] dark:hover:text-white hover:bg-stone-900/5 dark:hover:bg-white/[0.06] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>打开对应 Notes 笔记补充记录</span>

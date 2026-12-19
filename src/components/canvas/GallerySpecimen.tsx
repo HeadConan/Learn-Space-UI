@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeftRight, ArrowUpRight, FileText, HelpCircle } from 'lucide-react';
+import { ArrowUpRight, FileText, HelpCircle } from 'lucide-react';
 import {
   CANVAS_ORIGIN_LABELS,
   type CanvasCognitiveShiftPair,
@@ -38,6 +38,7 @@ interface GallerySpecimenProps {
   onOpenQuestion: (nodeId: string) => void;
   onJumpToWandering: (node: CanvasNode) => void;
   onOpenNote?: (node: CanvasNode) => void;
+  onShiftModeChange?: (nodeId: string, mode: 'now' | 'then') => void;
 }
 
 /**
@@ -217,9 +218,15 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
     onOpenQuestion,
     onJumpToWandering,
     onOpenNote,
+    onShiftModeChange,
   }) => {
     const [shiftMode, setShiftMode] = useState<'now' | 'then'>('now');
     const [imgFailed, setImgFailed] = useState(false);
+
+    const handleSetShiftMode = (nextMode: 'now' | 'then') => {
+      setShiftMode(nextMode);
+      onShiftModeChange?.(node.id, nextMode);
+    };
 
     const isDark = theme === 'dark';
     const isHero = specimen.salience === 'hero';
@@ -242,12 +249,14 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
     const tetherPath = `M 0 0 C 0 ${Math.round(targetRelY * 0.52)}, ${Math.round(targetRelX)} ${Math.round(targetRelY * 0.48)}, ${Math.round(targetRelX)} ${Math.round(targetRelY)}`;
 
     const opacityClass = dimmedBySpotlight
-      ? 'opacity-25'
+      ? 'opacity-[0.22] saturate-[0.55]'
       : isL0Compact
-        ? 'opacity-85 hover:opacity-100'
+        ? 'opacity-88 hover:opacity-100'
         : isFadedAtL0 && !isSelected && !isHovered
-          ? 'opacity-55'
+          ? 'opacity-60'
           : 'opacity-100';
+
+    const depthScale = dimmedBySpotlight ? 0.97 : 1;
 
     const tetherStroke =
       isSelected || isHovered
@@ -335,7 +344,7 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
         <div
           data-canvas-node="true"
           data-node-id={node.id}
-          className={`transition-opacity duration-200 ${opacityClass}`}
+          className={`transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${opacityClass}`}
           onMouseEnter={() => onHoverChange(true)}
           onMouseLeave={() => onHoverChange(false)}
         >
@@ -346,10 +355,10 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
               left: cardX,
               top: cardY,
               width: boxW,
-              transform: 'translate(-50%, -50%)',
+              transform: `translate(-50%, -50%) scale(${depthScale})`,
               zIndex: isConnectedToActive ? 17 : 9,
             }}
-            className="absolute select-none"
+            className="absolute select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
           >
             <button
               type="button"
@@ -358,16 +367,31 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                 e.stopPropagation();
                 onInspectNode(node.id);
               }}
-              className="w-full px-2 py-1 text-left border-b border-[#141413]/18 dark:border-white/[0.14] bg-[#F5F0E4]/88 dark:bg-[#131318]/90 hover:bg-[#FCF9F2] dark:hover:bg-[#1A1A22] transition-colors cursor-pointer"
+              className="w-full px-2.5 py-1.5 rounded-2xl text-left canvas-glass-milestone hover:brightness-[1.03] transition-all cursor-pointer"
             >
-              <div className="font-mono-tabular text-[8.5px] tracking-[0.07em] text-stone-500 dark:text-zinc-400 truncate">
-                <span style={{ color: accentHex }} className="font-semibold">
-                  {specimen.accessionCode}
-                </span>
-                <span className="mx-1 text-stone-300 dark:text-zinc-700">·</span>
-                <span>{dateTag}</span>
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5 min-w-0 font-mono-tabular text-[8.5px] tracking-[0.06em] text-stone-500 dark:text-zinc-400">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: accentHex,
+                      boxShadow: `0 0 6px ${accentHex}88`,
+                    }}
+                  />
+                  <span className="truncate font-semibold" style={{ color: accentHex }}>
+                    {specimen.accessionCode}
+                  </span>
+                  <span className="text-stone-300 dark:text-zinc-700">·</span>
+                  <span className="truncate">{dateTag}</span>
+                </div>
+                {cognitiveShift && (
+                  <span
+                    aria-label="包含认知跃迁记录"
+                    className="w-1.5 h-1.5 rounded-full bg-[#D97757] dark:bg-[#E89373] shrink-0"
+                  />
+                )}
               </div>
-              <div className="font-display text-[11.5px] font-medium text-[#141413] dark:text-[#F3F2EE] truncate">
+              <div className="mt-0.5 font-display text-[11.5px] font-medium text-[#141413] dark:text-[#F3F2EE] truncate">
                 {node.title}
               </div>
             </button>
@@ -380,40 +404,44 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
 
     const archetypeFrameClass =
       specimen.kind === 'art-plate'
-        ? 'bg-[#FCF9F2] dark:bg-[#131318] p-3 pb-3.5 rounded-[2px] border border-[#141413]/13 dark:border-white/[0.11]'
+        ? 'canvas-glass-node p-3 pb-3.5 rounded-[16px]'
         : specimen.kind === 'pdf-facsimile'
-          ? 'bg-[#FBF9F3] dark:bg-[#141419] px-3.5 py-3 rounded-none border-t-2 border-t-[#141413]/75 dark:border-t-[#E28564]/80 border-x border-b border-[#141413]/14 dark:border-white/[0.1]'
+          ? 'canvas-glass-node px-3.5 py-3 rounded-[16px]'
           : specimen.kind === 'manuscript-folio'
-            ? `px-1.5 py-2 rounded-[2px] transition-colors duration-200 ${
-                isSelected || isHovered
-                  ? 'bg-[#FAF6ED]/88 dark:bg-[#14141A]/90 ring-1 ring-[#141413]/18 dark:ring-white/[0.18]'
-                  : 'bg-transparent'
+            ? `px-2.5 py-2.5 rounded-[14px] transition-all duration-200 ${
+                isSelected || isHovered || isConnectedToActive
+                  ? 'canvas-glass-node'
+                  : 'bg-transparent border border-transparent'
               }`
-            : 'bg-[#EAE2D3]/62 dark:bg-[#181820]/88 px-3.5 py-2.5 rounded-[1px] border border-[#141413]/14 dark:border-white/[0.1]';
+            : 'canvas-glass-node-slip px-3.5 py-3 rounded-[15px]';
 
     const frameShadow = isUnboxedMarginalia
       ? isSelected
         ? isDark
-          ? '0 16px 36px -14px rgba(0,0,0,0.85)'
-          : '0 14px 32px -18px rgba(20,20,19,0.22)'
-        : 'none'
-      : isSelected
-        ? isDark
-          ? '0 24px 52px -16px rgba(0,0,0,0.92), 0 0 0 1.5px rgba(243,242,238,0.75)'
-          : '0 22px 46px -18px rgba(20,20,19,0.28), 0 0 0 1.5px rgba(20,20,19,0.72)'
+          ? 'inset 0 1px 0 rgba(255,255,255,0.2), 0 20px 44px -16px rgba(0,0,0,0.86), 0 0 0 1px rgba(243,242,238,0.45)'
+          : 'inset 0 1px 0 rgba(255,255,255,0.95), 0 18px 40px -18px rgba(20,20,19,0.22), 0 0 0 1px rgba(20,20,19,0.3)'
         : isHovered || isConnectedToActive
           ? isDark
-            ? '0 18px 38px -14px rgba(0,0,0,0.86), 0 0 0 1px rgba(255,255,255,0.24)'
-            : '0 16px 34px -16px rgba(20,20,19,0.20), 0 0 0 1px rgba(20,20,19,0.24)'
+            ? 'inset 0 1px 0 rgba(255,255,255,0.14), 0 14px 32px -14px rgba(0,0,0,0.72)'
+            : 'inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -16px rgba(20,20,19,0.16)'
+          : 'none'
+      : isSelected
+        ? isDark
+          ? `inset 0 1px 0 rgba(255,255,255,0.24), 0 26px 56px -16px rgba(0,0,0,0.92), 0 0 0 1.25px ${shiftMode === 'then' && cognitiveShift ? 'rgba(148,163,184,0.65)' : 'rgba(243,242,238,0.62)'}`
+          : `inset 0 1px 0 rgba(255,255,255,1), 0 24px 48px -18px rgba(20,20,19,0.26), 0 0 0 1.25px ${shiftMode === 'then' && cognitiveShift ? 'rgba(100,116,139,0.55)' : 'rgba(20,20,19,0.55)'}`
+        : isHovered || isConnectedToActive
+          ? isDark
+            ? `inset 0 1px 0 rgba(255,255,255,0.2), 0 20px 42px -14px rgba(0,0,0,0.86), 0 0 0 1px ${accentHex}55`
+            : `inset 0 1px 0 rgba(255,255,255,0.98), 0 18px 36px -16px rgba(20,20,19,0.2), 0 0 0 1px ${accentHex}44`
           : isDark
-            ? '0 12px 28px -14px rgba(0,0,0,0.78), inset 0 1px 0 rgba(255,255,255,0.05)'
-            : '0 10px 24px -16px rgba(20,20,19,0.13), 0 1px 2px rgba(20,20,19,0.05)';
+            ? 'inset 0 1px 0 rgba(255,255,255,0.12), 0 14px 32px -16px rgba(0,0,0,0.78)'
+            : 'inset 0 1px 0 rgba(255,255,255,0.92), 0 12px 28px -16px rgba(20,20,19,0.14), 0 2px 6px -2px rgba(20,20,19,0.05)';
 
     return (
       <div
         data-canvas-node="true"
         data-node-id={node.id}
-        className={`transition-opacity duration-200 ${opacityClass}`}
+        className={`transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${opacityClass}`}
         onMouseEnter={() => onHoverChange(true)}
         onMouseLeave={() => onHoverChange(false)}
       >
@@ -424,10 +452,10 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
             left: cardX,
             top: cardY,
             width: boxW,
-            transform: 'translate(-50%, -50%)',
+            transform: `translate(-50%, -50%) scale(${depthScale})`,
             zIndex: isSelected ? 26 : isHovered ? 24 : isConnectedToActive ? 18 : 12,
           }}
-          className="absolute select-none"
+          className="absolute select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         >
           <motion.article
             data-canvas-interactive="true"
@@ -435,11 +463,21 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
               e.stopPropagation();
               onInspectNode(node.id);
             }}
-            whileHover={{ y: -2 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ y: -2.5 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             style={{ boxShadow: frameShadow }}
-            className={`w-full cursor-pointer ${archetypeFrameClass}`}
+            className={`relative w-full cursor-pointer overflow-hidden ${archetypeFrameClass}`}
           >
+            {/* Subtle top hairline accent for PDF facsimiles */}
+            {specimen.kind === 'pdf-facsimile' && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 right-3.5 top-0 h-[1.5px] rounded-full opacity-75"
+                style={{
+                  background: `linear-gradient(90deg, ${accentHex} 0%, ${accentHex}33 65%, transparent 100%)`,
+                }}
+              />
+            )}
             {/* Top Accession Header */}
             <div
               className={`flex items-center justify-between gap-2 text-[9.5px] font-mono-tabular tracking-[0.07em] text-stone-500 dark:text-zinc-400 ${
@@ -481,7 +519,7 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
             {/* ARCHETYPE 1: ART PLATE */}
             {specimen.kind === 'art-plate' && (
               <div className="mt-2">
-                <div className="p-1 bg-[#EFE8DA] dark:bg-[#0B0B0F] border border-[#141413]/12 dark:border-white/[0.08]">
+                <div className="rounded-[10px] overflow-hidden border border-[#141413]/10 dark:border-white/[0.08] bg-[#EFE8DA]/70 dark:bg-[#0B0B0F]">
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#EAE2D2] dark:bg-[#070709]">
                     {showImage ? (
                       <img
@@ -581,11 +619,16 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                         className="text-[11.5px] leading-relaxed text-[#141413] dark:text-zinc-100"
                       >
                         <mark
-                          className="px-1 py-0.5 text-[#141413] dark:text-[#F3F2EE]"
+                          className="px-1 py-0.5 rounded-[4px] text-[#141413] dark:text-[#F3F2EE] transition-colors duration-200"
                           style={{
-                            backgroundColor: isDark
-                              ? 'rgba(217, 119, 87, 0.28)'
-                              : 'rgba(217, 119, 87, 0.20)',
+                            backgroundColor:
+                              shiftMode === 'then' && cognitiveShift
+                                ? isDark
+                                  ? 'rgba(148, 163, 184, 0.24)'
+                                  : 'rgba(100, 116, 139, 0.16)'
+                                : isDark
+                                  ? 'rgba(217, 119, 87, 0.28)'
+                                  : 'rgba(217, 119, 87, 0.20)',
                           }}
                         >
                           {activeQuote}
@@ -714,25 +757,76 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
               </div>
             )}
 
-            {/* Playable Inline Micro-Interaction: Past ⇄ Now Cognitive Shift Toggle */}
+            {/* Playable Inline Micro-Interaction: Optical Segmented Past ⇄ Now Cognitive Shift */}
             {lod !== 'L0' && cognitiveShift && (
-              <div className="mt-2.5 pt-2 border-t border-[#141413]/10 dark:border-white/[0.08] flex items-center justify-between gap-2">
-                <span className="font-mono-tabular text-[9.5px] text-stone-500 dark:text-zinc-400 truncate">
-                  {shiftMode === 'then' ? '半年前视角' : '当前理解'}
-                </span>
-                <button
-                  type="button"
+              <div className="mt-2.5 pt-2 border-t border-[#141413]/8 dark:border-white/[0.08] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-200 ${
+                      shiftMode === 'then'
+                        ? 'bg-slate-400 dark:bg-slate-400'
+                        : 'bg-[#D97757] dark:bg-[#E89373] shadow-[0_0_6px_rgba(232,147,115,0.65)]'
+                    }`}
+                  />
+                  <span
+                    className={`font-mono-tabular text-[9.5px] truncate transition-colors duration-200 ${
+                      shiftMode === 'then'
+                        ? 'text-slate-500 dark:text-slate-400'
+                        : 'text-[#9E462A] dark:text-[#E89373]'
+                    }`}
+                  >
+                    {shiftMode === 'then' ? cognitiveShift.thenLabel : cognitiveShift.nowLabel}
+                  </span>
+                </div>
+
+                <div
+                  role="tablist"
+                  aria-label="切换过去与现在理解"
                   data-canvas-interactive="true"
                   onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShiftMode((prev) => (prev === 'now' ? 'then' : 'now'));
-                  }}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] text-[10px] font-medium text-[#141413] dark:text-zinc-200 hover:bg-stone-900/6 dark:hover:bg-white/[0.08] border border-[#141413]/18 dark:border-white/[0.14] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="relative inline-flex items-center p-0.5 rounded-full bg-stone-900/[0.06] dark:bg-white/[0.06] border border-stone-900/[0.06] dark:border-white/[0.08] shrink-0"
                 >
-                  <ArrowLeftRight className="w-2.5 h-2.5 text-[#B85435] dark:text-[#E28564]" />
-                  <span>{shiftMode === 'now' ? '过去 ⇄ 现在' : '切回现在'}</span>
-                </button>
+                  {(['then', 'now'] as const).map((mode) => {
+                    const active = shiftMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        data-canvas-interactive="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSetShiftMode(mode);
+                        }}
+                        className={`relative z-10 px-2 py-0.5 rounded-full text-[9.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? mode === 'then'
+                              ? 'text-slate-900 dark:text-slate-100'
+                              : 'text-[#8A3B22] dark:text-[#FFD8C8]'
+                            : 'text-stone-500 dark:text-zinc-400 hover:text-stone-800 dark:hover:text-zinc-200'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId={`shift-pill-${node.id}`}
+                            transition={{
+                              type: 'spring',
+                              stiffness: 460,
+                              damping: 32,
+                            }}
+                            className={`absolute inset-0 rounded-full -z-10 ${
+                              mode === 'then'
+                                ? 'bg-white/95 dark:bg-slate-500/35 shadow-xs'
+                                : 'bg-[#FDECE4] dark:bg-[#D97757]/32 shadow-xs'
+                            }`}
+                          />
+                        )}
+                        {mode === 'then' ? '过去' : '现在'}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

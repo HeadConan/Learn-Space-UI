@@ -89,6 +89,12 @@ export const GLOBAL_STARTERS_BY_VIEW: Record<LearnSpaceView, string[]> = {
     '结合当前笔记与 Ream 论文，补全一段批判性对比段落',
     '梳理我所有笔记标签之间尚未被意识到的跨界结构桥',
   ],
+  agent: [
+    '模拟一段马德里咖啡馆的西语 B1 虚拟式对话',
+    '用几何直觉解释特征向量，并与《百年孤独》建立类比',
+    '对比 Ream 论文与 Learn Space 方案草稿里的核心张力',
+    '从我最近的桌面碎片里提炼一个值得深入研究的问题',
+  ],
 };
 
 export const RECENT_GLOBAL_THREAD: AgentMessage[] = [

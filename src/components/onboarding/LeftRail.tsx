@@ -50,6 +50,7 @@ interface LeftRailProps {
   onToggleFilter: (mode: RailFilterMode) => void;
   onOpenCommandPalette: () => void;
   onToggleAgentDrawer: () => void;
+  onOpenAgentPage?: () => void;
   onOpenArtifactWorkspace: () => void;
   onTidyDesktop: () => void;
   onQuickSwitchNote: () => void;
@@ -87,6 +88,41 @@ function readInitialWidth(): number {
   }
 }
 
+const LemmaLogoMark: React.FC<{ className?: string }> = ({
+  className = 'w-[18px] h-[18px]',
+}) => (
+  <span
+    className={`relative inline-flex items-center justify-center shrink-0 ${className}`}
+  >
+    {/* Light mode: warm terracotta mark blended cleanly onto vellum glass */}
+    <span className="relative block w-full h-full isolate mix-blend-multiply dark:hidden">
+      <img
+        src="/assets/aistudio/lemma_logo_848be642.png"
+        alt="Lemma AI"
+        draggable={false}
+        className="w-full h-full object-contain brightness-105 contrast-125"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#D97757] to-[#B85739] mix-blend-screen"
+      />
+    </span>
+    {/* Dark mode: luminous warm coral-pearl mark floating on obsidian glass */}
+    <span className="relative hidden w-full h-full isolate mix-blend-screen dark:block">
+      <img
+        src="/assets/aistudio/lemma_logo_848be642.png"
+        alt="Lemma AI"
+        draggable={false}
+        className="w-full h-full object-contain brightness-105 contrast-125 invert"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#F6CDB9] via-[#E89373] to-[#D97757] mix-blend-multiply"
+      />
+    </span>
+  </span>
+);
+
 interface FloatingTipProps {
   visible: boolean;
   label: string;
@@ -123,6 +159,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
   onToggleFilter,
   onOpenCommandPalette,
   onToggleAgentDrawer,
+  onOpenAgentPage,
   onOpenArtifactWorkspace,
   onTidyDesktop,
   onQuickSwitchNote,
@@ -370,24 +407,40 @@ export const LeftRail: React.FC<LeftRailProps> = ({
 
         {/* Top Cluster */}
         <div className="flex flex-col gap-2 px-2">
-          {/* Header Row: Brand mark (expanded) + Expand/Collapse toggle */}
+          {/* Header Row: Lemma AI Logo + Expand/Collapse toggle */}
           <div
-            className={`flex items-center h-9 ${
-              collapsed ? 'justify-center' : 'justify-between px-1'
+            className={`flex ${
+              collapsed
+                ? 'flex-col items-center gap-1.5'
+                : 'items-center justify-between h-9 px-1'
             }`}
           >
-            {!collapsed && (
+            <div
+              className="relative"
+              onMouseEnter={() => setHoveredKey('brand')}
+              onMouseLeave={() => setHoveredKey(null)}
+            >
               <button
                 type="button"
+                aria-label="Lemma AI"
                 onClick={() => onChangeView('grid')}
-                className="flex items-center gap-2 min-w-0 cursor-pointer group"
+                className={`flex items-center cursor-pointer group ${
+                  collapsed
+                    ? 'w-9 h-9 rounded-xl justify-center hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors'
+                    : 'gap-2 min-w-0'
+                }`}
               >
-                <span className="w-2 h-2 rounded-full bg-gradient-to-br from-[#F2A98E] via-[#D97757] to-[#A84D30] shadow-[0_0_8px_rgba(217,119,87,0.45)] shrink-0" />
-                <span className="font-display text-[17px] font-semibold tracking-tight text-stone-900 dark:text-[#F3F2EE] truncate group-hover:opacity-80 transition-opacity">
-                  Lemma
-                </span>
+                <LemmaLogoMark
+                  className={collapsed ? 'w-[18px] h-[18px]' : 'w-[17px] h-[17px]'}
+                />
+                {!collapsed && (
+                  <span className="font-display text-[17px] font-semibold tracking-tight text-stone-900 dark:text-[#F3F2EE] truncate group-hover:opacity-80 transition-opacity">
+                    Lemma
+                  </span>
+                )}
               </button>
-            )}
+              <FloatingTip visible={showTip('brand')} label="lemma" />
+            </div>
 
             <div
               className="relative"
@@ -409,7 +462,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
               </button>
               <FloatingTip
                 visible={showTip('toggle')}
-                label="展开侧栏"
+                label="expand"
                 shortcut="⌘\"
               />
             </div>
@@ -445,7 +498,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
             </button>
             <FloatingTip
               visible={showTip('search')}
-              label="全局检索"
+              label="search"
               shortcut="⌘K"
             />
           </div>
@@ -534,7 +587,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
 
                   <FloatingTip
                     visible={showTip(id)}
-                    label={`${label} · ${subtitle}`}
+                    label={label.toLowerCase()}
                   />
                 </div>
               );
@@ -556,33 +609,77 @@ export const LeftRail: React.FC<LeftRailProps> = ({
               onMouseEnter={() => setHoveredKey('agent')}
               onMouseLeave={() => setHoveredKey(null)}
             >
-              <button
-                type="button"
-                aria-label="Global Agent"
-                onClick={onToggleAgentDrawer}
-                className={`h-9 rounded-xl flex items-center transition-colors cursor-pointer text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.06] ${
-                  collapsed
-                    ? 'w-9 mx-auto justify-center'
-                    : 'w-full px-2.5 justify-between gap-2'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <MessageSquareText className="w-4 h-4 stroke-[1.75] text-[#D97757] dark:text-[#E89373] shrink-0" />
-                  {!collapsed && (
-                    <span className="text-[13px] font-medium truncate">
-                      Global Agent
+              {(() => {
+                const agentActive = activeView === 'agent';
+                return (
+                  <button
+                    type="button"
+                    aria-label="Global Agent"
+                    aria-current={agentActive ? 'page' : undefined}
+                    onClick={() => {
+                      if (onOpenAgentPage) {
+                        onOpenAgentPage();
+                      } else {
+                        onToggleAgentDrawer();
+                      }
+                    }}
+                    className={`relative h-9 rounded-xl flex items-center transition-colors cursor-pointer ${
+                      collapsed
+                        ? 'w-9 mx-auto justify-center'
+                        : 'w-full px-2.5 justify-between gap-2'
+                    } ${
+                      agentActive
+                        ? 'text-stone-950 dark:text-[#F6F5F1]'
+                        : 'text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    {agentActive && (
+                      <motion.span
+                        layoutId="sidebar-active-lens"
+                        transition={LENS_SPRING}
+                        className="absolute inset-0 rounded-xl sidebar-optical-lens pointer-events-none"
+                      />
+                    )}
+
+                    {agentActive && (
+                      <motion.span
+                        layoutId="sidebar-active-dot"
+                        transition={LENS_SPRING}
+                        className={`pointer-events-none absolute w-[3px] h-3.5 rounded-full bg-gradient-to-b from-[#F2A98E] to-[#D97757] shadow-[0_0_8px_rgba(232,147,115,0.65)] ${
+                          collapsed ? '-left-[6px]' : 'left-1'
+                        }`}
+                      />
+                    )}
+
+                    <span
+                      className={`relative z-10 flex items-center gap-2.5 min-w-0 ${
+                        collapsed ? '' : 'pl-1'
+                      }`}
+                    >
+                      <MessageSquareText
+                        className={`w-4 h-4 shrink-0 ${
+                          agentActive
+                            ? 'stroke-[2] text-[#D97757] dark:text-[#F0A487]'
+                            : 'stroke-[1.75] text-[#D97757] dark:text-[#E89373]'
+                        }`}
+                      />
+                      {!collapsed && (
+                        <span className="text-[13px] font-medium truncate">
+                          Global Agent
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
-                {!collapsed && (
-                  <kbd className="font-mono-tabular text-[10px] text-stone-400 dark:text-white/35 shrink-0">
-                    ⌘J
-                  </kbd>
-                )}
-              </button>
+                    {!collapsed && (
+                      <kbd className="relative z-10 font-mono-tabular text-[10px] text-stone-400 dark:text-white/35 shrink-0">
+                        ⌘J
+                      </kbd>
+                    )}
+                  </button>
+                );
+              })()}
               <FloatingTip
                 visible={showTip('agent')}
-                label="Global Agent"
+                label="agent"
                 shortcut="⌘J"
               />
             </div>
@@ -656,7 +753,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
               )}
             </button>
 
-            <FloatingTip visible={showTip('profile')} label="Ceaser · 设置" />
+            <FloatingTip visible={showTip('profile')} label="ceaser" />
           </div>
 
           <AnimatePresence>

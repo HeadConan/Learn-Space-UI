@@ -897,41 +897,38 @@
   background:
     radial-gradient(
       220px circle at var(--rail-mx) var(--rail-my),
-      rgba(255, 255, 255, calc(0.46 + var(--rail-hover) * 0.28)) 0%,
-      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, calc(0.36 + var(--rail-hover) * 0.24)) 0%,
+      rgba(255, 255, 255, 0.05) 52%,
       transparent 76%
     ),
     linear-gradient(
       172deg,
-      rgba(255, 254, 250, 0.8) 0%,
-      rgba(247, 244, 238, 0.66) 54%,
-      rgba(252, 250, 246, 0.74) 100%
+      rgba(255, 254, 250, 0.86) 0%,
+      rgba(247, 244, 238, 0.74) 56%,
+      rgba(252, 250, 246, 0.8) 100%
     );
-  backdrop-filter: blur(28px) saturate(190%) brightness(1.02);
-  -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.02);
-  border: 1px solid rgba(24, 23, 21, 0.1);
+  backdrop-filter: blur(28px) saturate(180%) brightness(1.01);
+  -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.01);
+  border: 1px solid rgba(24, 23, 21, 0.12);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(24, 23, 21, 0.05),
-    inset 1px 0 0 rgba(255, 255, 255, 0.72),
-    inset -1px 0 0 rgba(24, 23, 21, 0.04),
-    0 20px 44px -18px rgba(24, 23, 21, 0.16),
-    0 4px 12px -4px rgba(24, 23, 21, 0.07);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(24, 23, 21, 0.04),
+    0 18px 42px -18px rgba(24, 23, 21, 0.16),
+    0 4px 12px -4px rgba(24, 23, 21, 0.06);
 }
 
 .sidebar-optical-rail::before {
   content: '';
   pointer-events: none;
   position: absolute;
-  inset: 0;
+  inset: -1px;
   border-radius: inherit;
   padding: 1px;
   background: radial-gradient(
-    200px circle at var(--rail-mx) var(--rail-my),
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(56, 189, 248, 0.24) 36%,
-    rgba(217, 119, 87, 0.2) 62%,
-    transparent 86%
+    180px circle at var(--rail-mx) var(--rail-my),
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(24, 23, 21, 0.16) 44%,
+    transparent 78%
   );
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
@@ -941,45 +938,42 @@
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  opacity: calc(0.28 + var(--rail-hover) * 0.62);
-  transition: opacity 200ms ease;
+  opacity: calc(var(--rail-hover) * 0.75);
+  transition: opacity 220ms ease;
 }
 
 .dark .sidebar-optical-rail {
   background:
     radial-gradient(
       230px circle at var(--rail-mx) var(--rail-my),
-      rgba(255, 255, 255, calc(0.055 + var(--rail-hover) * 0.095)) 0%,
-      rgba(232, 147, 115, calc(0.015 + var(--rail-hover) * 0.04)) 42%,
+      rgba(255, 255, 255, calc(0.05 + var(--rail-hover) * 0.085)) 0%,
+      rgba(232, 147, 115, calc(0.012 + var(--rail-hover) * 0.032)) 44%,
       transparent 76%
     ),
     linear-gradient(
       172deg,
-      rgba(26, 26, 33, 0.78) 0%,
-      rgba(13, 13, 18, 0.74) 56%,
-      rgba(19, 19, 25, 0.8) 100%
+      rgba(26, 26, 33, 0.8) 0%,
+      rgba(13, 13, 18, 0.76) 56%,
+      rgba(19, 19, 25, 0.82) 100%
     );
-  backdrop-filter: blur(30px) saturate(170%) brightness(1.06);
-  -webkit-backdrop-filter: blur(30px) saturate(170%) brightness(1.06);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(30px) saturate(168%) brightness(1.05);
+  -webkit-backdrop-filter: blur(30px) saturate(168%) brightness(1.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
     inset 0 -1px 0 rgba(255, 255, 255, 0.04),
-    inset 1px 0 0 rgba(255, 255, 255, 0.07),
-    inset -1px 0 0 rgba(255, 255, 255, 0.03),
-    0 24px 56px -18px rgba(0, 0, 0, 0.8),
+    0 24px 56px -18px rgba(0, 0, 0, 0.82),
     0 4px 16px -4px rgba(0, 0, 0, 0.5);
 }
 
 .dark .sidebar-optical-rail::before {
   background: radial-gradient(
-    210px circle at var(--rail-mx) var(--rail-my),
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(125, 211, 252, 0.34) 36%,
-    rgba(232, 147, 115, 0.32) 64%,
-    transparent 88%
+    200px circle at var(--rail-mx) var(--rail-my),
+    rgba(255, 255, 255, 0.6) 0%,
+    rgba(232, 147, 115, 0.24) 44%,
+    transparent 80%
   );
-  opacity: calc(0.2 + var(--rail-hover) * 0.65);
+  opacity: calc(var(--rail-hover) * 0.72);
 }
 
 .sidebar-optical-lens {
@@ -1071,6 +1065,151 @@
   .dark .sidebar-optical-rail,
   .dark .sidebar-optical-tooltip,
   .dark .sidebar-optical-menu {
+    background: #14151a !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+  }
+}
+
+/* ============================================================================
+   Canvas Trajectory Nodes · Optical Liquid Glass + Archival Micro-Texture
+   ============================================================================ */
+
+.canvas-glass-node {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 253, 248, 0.88) 0%,
+    rgba(246, 242, 234, 0.78) 100%
+  );
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(24, 23, 21, 0.1);
+}
+
+.dark .canvas-glass-node {
+  background: linear-gradient(
+    165deg,
+    rgba(24, 24, 31, 0.84) 0%,
+    rgba(13, 13, 18, 0.8) 100%
+  );
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.canvas-glass-node-slip {
+  background: linear-gradient(
+    165deg,
+    rgba(244, 238, 226, 0.84) 0%,
+    rgba(235, 227, 212, 0.74) 100%
+  );
+  backdrop-filter: blur(20px) saturate(155%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  border: 1px solid rgba(24, 23, 21, 0.1);
+}
+
+.dark .canvas-glass-node-slip {
+  background: linear-gradient(
+    165deg,
+    rgba(29, 27, 34, 0.84) 0%,
+    rgba(17, 16, 22, 0.8) 100%
+  );
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.canvas-glass-milestone {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 253, 248, 0.9) 0%,
+    rgba(245, 240, 232, 0.82) 100%
+  );
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(24, 23, 21, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 10px 24px -12px rgba(24, 23, 21, 0.18);
+}
+
+.dark .canvas-glass-milestone {
+  background: linear-gradient(
+    180deg,
+    rgba(25, 25, 33, 0.88) 0%,
+    rgba(14, 14, 20, 0.82) 100%
+  );
+  backdrop-filter: blur(20px) saturate(155%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 14px 30px -12px rgba(0, 0, 0, 0.72);
+}
+
+.canvas-glass-drawer {
+  background: linear-gradient(
+    172deg,
+    rgba(255, 253, 249, 0.92) 0%,
+    rgba(247, 243, 236, 0.88) 100%
+  );
+  backdrop-filter: blur(30px) saturate(185%);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  border: 1px solid rgba(24, 23, 21, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    -20px 18px 54px -22px rgba(20, 20, 19, 0.22),
+    0 4px 16px -4px rgba(20, 20, 19, 0.08);
+}
+
+.dark .canvas-glass-drawer {
+  background: linear-gradient(
+    172deg,
+    rgba(24, 24, 31, 0.89) 0%,
+    rgba(12, 12, 17, 0.88) 100%
+  );
+  backdrop-filter: blur(32px) saturate(170%);
+  -webkit-backdrop-filter: blur(32px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    -24px 20px 64px -20px rgba(0, 0, 0, 0.85),
+    0 4px 18px -4px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes edge-optical-pulse {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.canvas-edge-pulse {
+  animation: edge-optical-pulse 1.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-edge-pulse {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .canvas-glass-node,
+  .canvas-glass-node-slip,
+  .canvas-glass-milestone,
+  .canvas-glass-drawer {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: #faf8f3 !important;
+    border-color: rgba(24, 23, 21, 0.16) !important;
+  }
+
+  .dark .canvas-glass-node,
+  .dark .canvas-glass-node-slip,
+  .dark .canvas-glass-milestone,
+  .dark .canvas-glass-drawer {
     background: #14151a !important;
     border-color: rgba(255, 255, 255, 0.18) !important;
   }

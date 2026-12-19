@@ -58,7 +58,7 @@ export interface VoiceCanvasContextSnapshot {
 
 interface UseVoiceCompanionOptions {
   enabled: boolean;
-  activeView: 'wandering' | 'grid' | 'canvas' | 'notes';
+  activeView: 'wandering' | 'grid' | 'canvas' | 'notes' | 'agent';
   gridOrientation: GridOrientation;
   agentTone: AgentTone;
   topicTitle: string;

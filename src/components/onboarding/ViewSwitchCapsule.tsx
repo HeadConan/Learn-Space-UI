@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { LayoutGrid, Waypoints, Compass, BookText } from 'lucide-react';
 import { useLiquidJelly } from './useLiquidJelly';
 
-export type LearnSpaceView = 'grid' | 'canvas' | 'wandering' | 'notes';
+export type LearnSpaceView = 'grid' | 'canvas' | 'wandering' | 'notes' | 'agent';
 
 interface ViewSwitchCapsuleProps {
   activeView: LearnSpaceView;

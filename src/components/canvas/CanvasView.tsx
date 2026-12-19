@@ -134,6 +134,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
   const [onlyOpenQuestions, setOnlyOpenQuestions] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
+  const [pastModeNodeId, setPastModeNodeId] = useState<string | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<CuratorialDrawerTab>('evidence');
@@ -1267,6 +1268,19 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                         ? 0.36
                         : 0.28;
 
+              const isPastRecallEdge =
+                pastModeNodeId !== null &&
+                (edge.sourceId === pastModeNodeId ||
+                  edge.targetId === pastModeNodeId);
+
+              const edgeColor = isPastRecallEdge
+                ? isDark
+                  ? '#CBD5E1'
+                  : '#64748B'
+                : strokeColor;
+
+              const labelWidth = Math.max(46, edge.label.length * 11.5 + 18);
+
               return (
                 <g
                   key={edge.id}
@@ -1278,8 +1292,8 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                     handleInspectNode(edge.targetId);
                   }}
                   style={{
-                    opacity: edgeOpacity,
-                    transition: 'opacity 200ms ease',
+                    opacity: isPastRecallEdge ? 0.94 : edgeOpacity,
+                    transition: 'opacity 220ms ease',
                   }}
                   className="cursor-pointer"
                 >
@@ -1287,13 +1301,32 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                     d={pathD}
                     fill="none"
                     stroke="transparent"
-                    strokeWidth={16}
+                    strokeWidth={18}
                   />
+
+                  {/* Soft luminous optical halo underlay for spotlighted edges */}
+                  {(isDirectHighlight || isPastRecallEdge) && (
+                    <path
+                      d={pathD}
+                      fill="none"
+                      stroke={edgeColor}
+                      strokeWidth={6}
+                      strokeOpacity={isDark ? 0.2 : 0.14}
+                      strokeLinecap="round"
+                    />
+                  )}
+
                   <path
                     d={pathD}
                     fill="none"
-                    stroke={strokeColor}
-                    strokeWidth={isDirectHighlight ? 2.05 : isSecondHop ? 1.35 : 1.05}
+                    stroke={edgeColor}
+                    strokeWidth={
+                      isDirectHighlight || isPastRecallEdge
+                        ? 1.9
+                        : isSecondHop
+                          ? 1.3
+                          : 1.05
+                    }
                     strokeDasharray={
                       isCross ? '5 4' : isTension ? '2 3' : undefined
                     }
@@ -1306,35 +1339,66 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                     }
                   />
 
-                  {/* Zero-Box Unboxed Haloed Typography Annotation */}
-                  {showLabel && (
-                    <text
-                      x={midX}
-                      y={midY - 5}
-                      textAnchor="middle"
-                      fill={
-                        isCross
-                          ? isDark
-                            ? '#E89373'
-                            : '#8A452A'
-                          : isTension
+                  {/* Animated optical pulse flowing along highlighted or past-recall edges */}
+                  {(isDirectHighlight || isPastRecallEdge) && (
+                    <path
+                      d={pathD}
+                      fill="none"
+                      stroke={isPastRecallEdge ? '#E2E8F0' : '#FFFFFF'}
+                      strokeOpacity={isDark ? 0.72 : 0.65}
+                      strokeWidth={1.6}
+                      strokeDasharray="6 30"
+                      strokeLinecap="round"
+                      className="canvas-edge-pulse pointer-events-none"
+                    />
+                  )}
+
+                  {/* Translucent Rounded Glass Label Chip */}
+                  {(showLabel || isPastRecallEdge) && (
+                    <g className="pointer-events-none">
+                      <rect
+                        x={midX - labelWidth / 2}
+                        y={midY - 19}
+                        width={labelWidth}
+                        height={19}
+                        rx={9.5}
+                        fill={
+                          isDark
+                            ? 'rgba(15, 15, 21, 0.88)'
+                            : 'rgba(255, 253, 248, 0.92)'
+                        }
+                        stroke={edgeColor}
+                        strokeOpacity={isDark ? 0.35 : 0.28}
+                        strokeWidth={0.9}
+                      />
+                      <text
+                        x={midX}
+                        y={midY - 6.2}
+                        textAnchor="middle"
+                        fill={
+                          isPastRecallEdge
                             ? isDark
-                              ? '#C4B5FD'
-                              : '#463E5E'
-                            : isDark
-                              ? '#93C5FD'
-                              : '#1F3A5F'
-                      }
-                      fontSize="10.5"
-                      fontWeight={isDirectHighlight ? '600' : '500'}
-                      fontFamily="Plus Jakarta Sans, PingFang SC, sans-serif"
-                      style={{ paintOrder: 'stroke' }}
-                      stroke={isDark ? '#09090D' : '#F3ECE0'}
-                      strokeWidth={5.5}
-                      strokeLinejoin="round"
-                    >
-                      {edge.label}
-                    </text>
+                              ? '#E2E8F0'
+                              : '#334155'
+                            : isCross
+                              ? isDark
+                                ? '#F2B097'
+                                : '#8A452A'
+                              : isTension
+                                ? isDark
+                                  ? '#DDD6FE'
+                                  : '#463E5E'
+                                : isDark
+                                  ? '#BFDBFE'
+                                  : '#1F3A5F'
+                        }
+                        fontSize="10"
+                        fontWeight="600"
+                        fontFamily="Plus Jakarta Sans, PingFang SC, sans-serif"
+                      >
+                        {edge.label}
+                      </text>
+                    </g>
                   )}
                 </g>
               );
@@ -1425,6 +1489,12 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                 onOpenQuestion={handleOpenQuestionForNode}
                 onJumpToWandering={onJumpToWandering}
                 onOpenNote={onOpenNoteFromCanvas}
+                onShiftModeChange={(nodeId, mode) => {
+                  setPastModeNodeId((cur) => {
+                    if (mode === 'then') return nodeId;
+                    return cur === nodeId ? null : cur;
+                  });
+                }}
               />
             );
           })}

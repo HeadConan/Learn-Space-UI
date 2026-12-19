@@ -49,6 +49,7 @@ import type {
   VoiceCanvasContextSnapshot,
 } from './components/voice/useVoiceCompanion';
 import { GlobalAgentDrawer } from './components/agent/GlobalAgentDrawer';
+import { GlobalAgentPage } from './components/agent/GlobalAgentPage';
 import {
   RECENT_GLOBAL_THREAD,
   RYM_PERSONAS,
@@ -2044,6 +2045,12 @@ export default function App() {
             setAgentDrawerOpen((v) => !v);
           }
         }}
+        onOpenAgentPage={() => {
+          setWorkspaceEntry(null);
+          setArtifactWorkspaceEntry(null);
+          setAgentDrawerOpen(false);
+          handleViewChange('agent');
+        }}
         onOpenArtifactWorkspace={() => {
           setWorkspaceEntry(null);
           setArtifactWorkspaceEntry({ initialArtifactId: 'art-paper-pdf' });
@@ -2395,6 +2402,53 @@ export default function App() {
                   }
                 />
               </motion.div>
+            ) : activeView === 'agent' ? (
+              <motion.div
+                key="view-agent"
+                initial={{ opacity: 0, scale: 0.99 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.99 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-0"
+              >
+                <GlobalAgentPage
+                  messages={agentMessages}
+                  inputText={agentInputText}
+                  onChangeInput={setAgentInputText}
+                  onSend={(overridePrompt) => handleSendAgentMessage(overridePrompt)}
+                  onRetryLast={handleRetryAgentMessage}
+                  loading={agentLoading}
+                  error={agentError}
+                  personaMode={agentPersona}
+                  onChangePersonaMode={setAgentPersona}
+                  autoContext={autoActiveContext}
+                  autoContextIncluded={autoContextIncluded}
+                  onToggleAutoContext={() => setAutoContextIncluded((v) => !v)}
+                  pinnedContexts={pinnedContexts}
+                  onTogglePinContext={handleTogglePinContext}
+                  availableContexts={availableContexts}
+                  quotedExcerpt={quotedExcerpt}
+                  onClearQuotedExcerpt={() => setQuotedExcerpt(null)}
+                  onLoadRecent={() => handleLoadRecentThread()}
+                  onResetThread={handleResetAgentThread}
+                  onCrystallizeToWandering={handleCrystallizeMessageToWandering}
+                  onCrystallizeToCanvas={handleCrystallizeMessageToCanvas}
+                  onJumpToSource={handleJumpToSource}
+                  spaceFiles={allSpaceFiles}
+                  canvasNodes={canvasNodes}
+                  notes={noteVault}
+                  onBrowseGrid={() => handleViewChange('grid')}
+                  onBrowseCanvas={() => handleViewChange('canvas')}
+                  onOpenNote={(noteId) => {
+                    setActiveNoteId(noteId);
+                    handleViewChange('notes');
+                  }}
+                  onOpenCanvasNode={(nodeId) => {
+                    setSelectedCanvasNodeId(nodeId);
+                    handleViewChange('canvas');
+                  }}
+                />
+              </motion.div>
             ) : (
               <motion.div
                 key="view-canvas"
@@ -2505,7 +2559,12 @@ export default function App() {
 
           {/* Global Cross-View Liquid Glass Right Drawer (Wandering / Grid / Canvas) */}
           <GlobalAgentDrawer
-            open={agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry}
+            open={
+              agentDrawerOpen &&
+              !workspaceEntry &&
+              !artifactWorkspaceEntry &&
+              activeView !== 'agent'
+            }
             activeView={activeView}
             messages={agentMessages}
             inputText={agentInputText}
@@ -2539,7 +2598,10 @@ export default function App() {
             gridOrientation={gridOrientation}
             isWorkspaceOpen={Boolean(workspaceEntry)}
             workspaceSplitMode={voiceWorkspaceCtx.splitMode}
-            rightDrawerOpen={agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry}
+            rightDrawerOpen={
+              activeView === 'agent' ||
+              (agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry)
+            }
             agentTone={agentTone}
             topicTitle={
               activeView === 'grid'
