@@ -1,14 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  RotateCcw,
   Send,
   X,
   Sparkles,
-  MessageSquareText,
   Check,
-  Command,
-  Layers,
 } from 'lucide-react';
 import {
   INITIAL_ONBOARDING_ITEMS,
@@ -26,6 +22,13 @@ import {
 } from './data/trajectoryLog';
 import { useJellyPhysics, type BodyRect } from './components/onboarding/useJellyPhysics';
 import { OnboardingCard } from './components/onboarding/OnboardingCard';
+import { FolderBrowserView } from './components/onboarding/FolderBrowserView';
+import {
+  INITIAL_FOLDER_BROWSER_NODES,
+  loadUserFolderNodes,
+  saveUserFolderNodes,
+  type FolderBrowserNode,
+} from './data/folderBrowserData';
 import {
   LeftRail,
   type RailFilterMode,
@@ -112,6 +115,16 @@ export default function App() {
   const [scheme, setScheme] = useState<VisualScheme>('gouache');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
+  const [userFolderNodes, setUserFolderNodes] = useState<FolderBrowserNode[]>(() =>
+    loadUserFolderNodes()
+  );
+  const allFolderNodes = useMemo(
+    () => [...userFolderNodes, ...INITIAL_FOLDER_BROWSER_NODES],
+    [userFolderNodes]
+  );
+  useEffect(() => {
+    saveUserFolderNodes(userFolderNodes);
+  }, [userFolderNodes]);
   const [filterMode, setFilterMode] = useState<RailFilterMode>('all');
   const [agentTone, setAgentTone] = useState<AgentTone>('poetic');
   const [trajectory, setTrajectory] = useState<TrajectoryConceptRecord[]>(
@@ -582,6 +595,7 @@ export default function App() {
   const handleViewChange = useCallback((nextView: LearnSpaceView) => {
     setArtifactWorkspaceEntry(null);
     setWorkspaceEntry(null);
+    setExpandedFolderId(null);
     setActiveView(nextView);
     if (nextView === 'canvas') {
       setTrajectory((prev) =>
@@ -2013,25 +2027,36 @@ export default function App() {
     ]
   );
 
-  const viewTitle =
-    activeView === 'wandering'
-      ? 'Wandering Onboarding 空间桌面'
-      : activeView === 'grid'
-        ? 'Grid View 空间概览'
-        : activeView === 'notes'
-          ? 'Notes 双向笔记工作室'
-          : 'Canvas View 认知轨迹';
-
   return (
     <div className="h-screen w-screen flex studio-ambient-bg overflow-hidden text-stone-900 dark:text-zinc-100">
       {/* Persistent Slim Left Rail */}
       <LeftRail
         activeView={activeView}
         onChangeView={handleViewChange}
-        filterMode={filterMode}
         onToggleFilter={setFilterMode}
-        onFocusQuickThought={handleOpenThoughtCapture}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        onToggleAgentDrawer={() => {
+          if (workspaceEntry || artifactWorkspaceEntry) {
+            setWorkspaceEntry(null);
+            setArtifactWorkspaceEntry(null);
+            setAgentDrawerOpen(true);
+          } else {
+            setAgentDrawerOpen((v) => !v);
+          }
+        }}
+        onOpenArtifactWorkspace={() => {
+          setWorkspaceEntry(null);
+          setArtifactWorkspaceEntry({ initialArtifactId: 'art-paper-pdf' });
+        }}
+        onTidyDesktop={() => {
+          setExpandedFolderId(null);
+          triggerTidyArrange();
+        }}
+        onQuickSwitchNote={() =>
+          window.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'o', metaKey: true })
+          )
+        }
         agentTone={agentTone}
         onChangeAgentTone={setAgentTone}
         scheme={scheme}
@@ -2042,122 +2067,6 @@ export default function App() {
 
       {/* Main Learn Space Column */}
       <div className="flex-1 h-full flex flex-col min-w-0 relative">
-        {/* Precision Studio Top Bar */}
-        <header className="relative z-20 h-12 px-5 flex items-center justify-between gap-6 border-b border-stone-900/10 dark:border-white/[0.08] bg-[#FAF8F4]/78 dark:bg-[#0B0B0E]/88 backdrop-blur-xl shrink-0 transition-colors">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="font-display text-[16px] font-semibold tracking-tight text-stone-900 dark:text-[#F3F2EE] whitespace-nowrap shrink-0">
-              Learn Space
-            </span>
-            <span aria-hidden="true" className="text-stone-300 dark:text-zinc-700">
-              /
-            </span>
-            <span className="text-xs font-medium text-stone-600 dark:text-zinc-300 whitespace-nowrap shrink-0">
-              {viewTitle}
-            </span>
-            {activeView === 'wandering' && (
-              <>
-                <span aria-hidden="true" className="hidden lg:inline text-stone-300 dark:text-zinc-700">
-                  ·
-                </span>
-                <span className="hidden lg:inline text-[11.5px] text-stone-500 dark:text-zinc-500 truncate">
-                  拖拽触发物理碰撞 · 单击文件夹展开 · 双击任意块潜入
-                </span>
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setCommandPaletteOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-stone-700 dark:text-zinc-300 bg-white/80 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] border border-stone-900/10 dark:border-white/[0.1] transition-colors whitespace-nowrap shrink-0"
-              title="全局指令与跨视图检索 (⌘K)"
-            >
-              <Command className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400" />
-              <span>全局检索</span>
-              <kbd className="hidden sm:inline font-mono-tabular text-[10px] px-1 py-0.2 rounded bg-stone-900/6 dark:bg-white/[0.07] text-stone-500 dark:text-zinc-400">
-                ⌘K
-              </kbd>
-            </button>
-
-            {activeView === 'wandering' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWorkspaceEntry(null);
-                    setArtifactWorkspaceEntry({ initialArtifactId: 'art-paper-pdf' });
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    artifactWorkspaceEntry
-                      ? 'bg-stone-900 text-white dark:bg-[#F3F2EE] dark:text-[#0B0B0E] shadow-sm'
-                      : 'text-stone-800 dark:text-zinc-200 bg-white/85 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] border border-stone-900/12 dark:border-white/[0.1]'
-                  }`}
-                >
-                  <Layers className="w-3.5 h-3.5 text-[#D97757]" />
-                  <span>Artifact Workspace</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExpandedFolderId(null);
-                    triggerTidyArrange();
-                  }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-stone-700 dark:text-zinc-300 bg-white/80 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] border border-stone-900/10 dark:border-white/[0.1] transition-colors whitespace-nowrap shrink-0"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  整理桌面
-                </button>
-              </>
-            )}
-
-            {activeView === 'notes' && (
-              <button
-                type="button"
-                onClick={() =>
-                  window.dispatchEvent(
-                    new KeyboardEvent('keydown', { key: 'o', metaKey: true })
-                  )
-                }
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-stone-700 dark:text-zinc-300 bg-white/80 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] border border-stone-900/10 dark:border-white/[0.1] transition-colors whitespace-nowrap shrink-0"
-                title="快速切换笔记 (⌘O)"
-              >
-                <Command className="w-3.5 h-3.5 text-[#D97757]" />
-                <span>快速切换</span>
-                <kbd className="hidden sm:inline font-mono-tabular text-[10px] px-1 rounded bg-stone-900/6 dark:bg-white/[0.07] text-stone-500 dark:text-zinc-400">
-                  ⌘O
-                </kbd>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                if (workspaceEntry || artifactWorkspaceEntry) {
-                  setWorkspaceEntry(null);
-                  setArtifactWorkspaceEntry(null);
-                  setAgentDrawerOpen(true);
-                } else {
-                  setAgentDrawerOpen((v) => !v);
-                }
-              }}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                agentDrawerOpen && !workspaceEntry && !artifactWorkspaceEntry
-                  ? 'bg-stone-900 text-white dark:bg-[#F3F2EE] dark:text-[#0B0B0E] shadow-sm'
-                  : 'bg-white/85 dark:bg-[#141419] hover:bg-white dark:hover:bg-[#1B1B22] text-stone-800 dark:text-zinc-200 border border-stone-900/12 dark:border-white/[0.1]'
-              }`}
-              title="呼出或收起全局 Global Agent 抽屉 (⌘J)"
-            >
-              <MessageSquareText className="w-3.5 h-3.5 text-[#D97757]" />
-              <span>Global Agent</span>
-              <kbd className="hidden sm:inline font-mono-tabular text-[10px] px-1 rounded bg-stone-900/6 dark:bg-white/[0.07] text-stone-500 dark:text-zinc-400">
-                ⌘J
-              </kbd>
-            </button>
-          </div>
-        </header>
-
         {/* Spatial View Stage */}
         <main
           ref={stageRef}
@@ -2313,6 +2222,92 @@ export default function App() {
                     )}
                   </AnimatePresence>
                 </div>
+
+                {/* Full-Viewport Visual Folder Browser Overlay */}
+                <AnimatePresence>
+                  {expandedFolderId && (() => {
+                    const activeFolder = items.find(
+                      (i) => i.id === expandedFolderId && i.kind === 'glass-folder'
+                    );
+                    if (!activeFolder) return null;
+                    return (
+                      <FolderBrowserView
+                        rootFolder={activeFolder}
+                        nodes={allFolderNodes}
+                        spaceFiles={allSpaceFiles}
+                        pdfAnnotations={pdfAnnotations}
+                        canvasNodes={canvasNodes}
+                        canvasEdges={canvasEdges}
+                        onClose={() => setExpandedFolderId(null)}
+                        onAddNode={(newNode) => {
+                          setUserFolderNodes((prev) => [newNode, ...prev]);
+                          if (newNode.kind === 'markdown' && newNode.isUserCreated && !newNode.linkedSpaceFileId) {
+                            const title = newNode.name.replace(/\.md$/i, '').trim();
+                            handleCreateNote({
+                              title,
+                              folder: activeFolder.title,
+                              content: newNode.textContent || `# ${title}\n\n`,
+                              silent: true,
+                            });
+                          }
+                        }}
+                        onAddUploadedFiles={handleAddUploadedSpaceFiles}
+                        onOpenNoteByNode={(node, folderTitle) => {
+                          const cleanTitle = node.name.replace(/\.(md|docx)$/i, '').trim();
+                          const matched = noteVault.find(
+                            (n) =>
+                              (node.linkedNoteId && n.id === node.linkedNoteId) ||
+                              n.title.trim().toLowerCase() === cleanTitle.toLowerCase()
+                          );
+                          const noteToOpen =
+                            matched ||
+                            handleCreateNote({
+                              title: cleanTitle,
+                              folder: folderTitle,
+                              content:
+                                node.textContent ||
+                                `# ${cleanTitle}\n\n> 源自资料夹「${folderTitle}」\n\n${
+                                  (node.previewLines || []).map((l) => `- ${l}`).join('\n')
+                                }\n`,
+                              silent: true,
+                            });
+                          setExpandedFolderId(null);
+                          openNoteInNotesView(noteToOpen.id, {
+                            returnFrom: 'wandering',
+                            returnLabel: activeFolder.title,
+                          });
+                        }}
+                        onOpenPdfByNode={(node, root) => {
+                          setExpandedFolderId(null);
+                          setArtifactWorkspaceEntry(null);
+                          setWorkspaceEntry({
+                            item: root,
+                            subfile: {
+                              id: node.linkedPdfDocId || node.id,
+                              name: node.name,
+                              meta: node.metaLabel,
+                              kindLabel: 'PDF',
+                            },
+                            rect: getBodyRect(root.id),
+                          });
+                        }}
+                        onOpenCanvasByNode={(node) => {
+                          setExpandedFolderId(null);
+                          if (node.linkedCanvasNodeId) {
+                            setSelectedCanvasNodeId(node.linkedCanvasNodeId);
+                          }
+                          handleViewChange('canvas');
+                        }}
+                        onOpenArtifactByNode={(artifactId) => {
+                          setExpandedFolderId(null);
+                          setWorkspaceEntry(null);
+                          setArtifactWorkspaceEntry({ initialArtifactId: artifactId });
+                        }}
+                        onToast={showGlobalToast}
+                      />
+                    );
+                  })()}
+                </AnimatePresence>
               </motion.div>
             ) : activeView === 'grid' ? (
               <motion.div
@@ -2539,7 +2534,7 @@ export default function App() {
 
           {/* Persistent Morphing Liquid Glass Voice System Prototype (Grid Light / Canvas Medium / Wandering Heavy) */}
           <FloatingVoiceCapsule
-            enabled={activeView !== 'notes' && !artifactWorkspaceEntry}
+            enabled={activeView !== 'notes' && !artifactWorkspaceEntry && !expandedFolderId}
             activeView={activeView}
             gridOrientation={gridOrientation}
             isWorkspaceOpen={Boolean(workspaceEntry)}

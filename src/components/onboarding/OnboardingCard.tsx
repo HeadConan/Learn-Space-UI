@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Compass,
   ArrowUpRight,
-  ChevronDown,
 } from 'lucide-react';
 import type { OnboardingItem, VisualScheme, FolderChildFile } from '../../data/onboardingItems';
 import { KIND_LABELS } from '../../data/onboardingItems';
@@ -184,18 +183,15 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
             {isFolder ? (
               <button
                 type="button"
-                aria-label="展开文件夹"
+                aria-label="打开资料夹"
+                title="打开资料夹"
                 onClick={(e) => {
                   e.stopPropagation();
                   onToggleFolder(item.id);
                 }}
                 className="liquid-glass-subpill w-7 h-7 rounded-full flex items-center justify-center text-stone-700 dark:text-zinc-200 hover:bg-white/80 dark:hover:bg-white/15 transition-colors shrink-0"
               >
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    isFolderExpanded ? 'rotate-180' : ''
-                  }`}
-                />
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             ) : (
               <button
@@ -231,49 +227,6 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
             )}
           </div>
         </div>
-
-        {/* Inline Liquid Glass Drawer when Folder is single-clicked */}
-        {isFolder && isFolderExpanded && item.childrenFiles && (
-          <div
-            onPointerDown={(e) => e.stopPropagation()}
-            className="liquid-glass-surface absolute left-0 right-0 top-[calc(100%+10px)] rounded-[20px] p-2.5 z-40 shadow-2xl overflow-hidden"
-          >
-            <span aria-hidden="true" className="jelly-fresnel-rim" />
-            <span aria-hidden="true" className="jelly-chromatic-rim" />
-            <div className="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-stone-900/8 dark:border-white/[0.08]">
-              <span className="text-[11px] font-medium text-stone-600 dark:text-zinc-400">
-                文件夹内容 · 点击直达工作区
-              </span>
-              <button
-                type="button"
-                onClick={() => onOpenWorkspace(item)}
-                className="text-[11px] font-semibold text-stone-800 dark:text-[#F3F2EE] hover:underline whitespace-nowrap shrink-0"
-              >
-                整包进入
-              </button>
-            </div>
-            <div className="space-y-1">
-              {item.childrenFiles.map((file) => (
-                <button
-                  key={file.id}
-                  type="button"
-                  onClick={() => onOpenWorkspace(item, file)}
-                  className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl hover:bg-white/75 dark:hover:bg-white/[0.08] text-left transition-colors group/file"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FileIcon kind={file.kindLabel} />
-                    <span className="text-xs font-medium text-stone-800 dark:text-zinc-200 truncate">
-                      {file.name}
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-mono-tabular text-stone-500 dark:text-zinc-500 whitespace-nowrap shrink-0">
-                    {file.meta}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     );
   }

@@ -16,31 +16,61 @@ interface PrototypeHubPageProps {
 
 const ScenePreviewSchematic: React.FC<{ id: WanderingSceneId }> = ({ id }) => {
   switch (id) {
-    case 'recall':
+    case 'vocabulary':
       return (
-        <div className="h-36 rounded-lg border border-stone-900/10 dark:border-white/[0.08] bg-[#F1EDE4] dark:bg-[#101015] p-3 relative overflow-hidden">
-          <div className="grid grid-cols-3 gap-2 h-full">
-            <div className="rounded border border-emerald-600/25 dark:border-emerald-400/20 bg-white/80 dark:bg-white/[0.04] p-2 flex flex-col justify-between">
-              <div className="text-[10px] font-semibold text-stone-900 dark:text-zinc-100">mitigate</div>
-              <div className="text-[9px] text-emerald-700 dark:text-emerald-300">Known</div>
+        <div className="h-36 rounded-lg border border-stone-900/10 dark:border-white/[0.08] studio-ambient-bg p-3.5 relative overflow-hidden flex flex-col justify-between">
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="border-t border-stone-900/12 dark:border-white/[0.12] pt-1.5">
+              <div className="text-[8px] font-mono-tabular text-stone-400 dark:text-zinc-500">
+                01 · Systems
+              </div>
+              <div className="mt-1.5 liquid-glass-surface rounded-lg px-2 py-1.5">
+                <div className="font-display text-[10.5px] font-semibold text-stone-900 dark:text-zinc-100 leading-none">
+                  mitigate
+                </div>
+                <div className="mt-1 text-[8px] font-mono-tabular text-stone-500 dark:text-zinc-400">
+                  /ˈmɪt.ɪ.ɡeɪt/
+                </div>
+              </div>
             </div>
-            <div className="rounded border border-sky-600/25 dark:border-sky-400/25 bg-white/90 dark:bg-white/[0.05] p-2 flex flex-col justify-between translate-y-2 shadow-sm">
-              <div className="text-[10px] font-semibold text-stone-900 dark:text-zinc-100">corroborate</div>
-              <div className="text-[9px] text-amber-700 dark:text-amber-300">Uncertain</div>
+            <div className="border-t border-stone-900/12 dark:border-white/[0.12] pt-1.5">
+              <div className="text-[8px] font-mono-tabular text-stone-400 dark:text-zinc-500">
+                02 · Reasoning
+              </div>
+              <div className="mt-3 liquid-glass-surface rounded-lg px-2 py-1.5">
+                <div className="font-display text-[10.5px] font-semibold text-stone-900 dark:text-zinc-100 leading-none">
+                  anomalous
+                </div>
+                <div className="mt-1 text-[8px] font-mono-tabular text-[#B85435] dark:text-[#E28564]">
+                  Practice
+                </div>
+              </div>
             </div>
-            <div className="rounded border border-[#B85435]/30 dark:border-[#E28564]/30 bg-white/80 dark:bg-white/[0.04] p-2 flex flex-col justify-between">
-              <div className="text-[10px] font-semibold text-stone-900 dark:text-zinc-100">ephemeral</div>
-              <div className="text-[9px] text-[#B85435] dark:text-[#E28564]">Practice</div>
+            <div className="border-t border-stone-900/12 dark:border-white/[0.12] pt-1.5">
+              <div className="text-[8px] font-mono-tabular text-stone-400 dark:text-zinc-500">
+                03 · Nuance
+              </div>
+              <div className="mt-1.5 liquid-glass-surface rounded-lg px-2 py-1.5">
+                <div className="font-display text-[10.5px] font-semibold text-stone-900 dark:text-zinc-100 leading-none">
+                  ephemeral
+                </div>
+                <div className="mt-1 text-[8px] font-mono-tabular text-stone-500 dark:text-zinc-400">
+                  /ɪˈfem.ər.əl/
+                </div>
+              </div>
             </div>
           </div>
-          <div className="absolute inset-x-3 bottom-2 h-5 rounded bg-stone-900/90 dark:bg-[#F3F2EE]/90 text-[9px] text-white dark:text-[#0B0B0E] px-2 flex items-center justify-between">
-            <span>Review Staging Tray</span>
-            <span className="font-mono-tabular">3 words</span>
+          <div className="mx-auto liquid-glass-surface rounded-full px-3 py-1 text-[8.5px] text-stone-700 dark:text-zinc-200 flex items-center gap-2">
+            <span className="font-medium text-stone-950 dark:text-white">Semantic</span>
+            <span className="opacity-50">·</span>
+            <span>Mastery</span>
+            <span className="opacity-50">·</span>
+            <span className="font-mono-tabular">3</span>
           </div>
         </div>
       );
 
-    case 'exploration':
+    case 'concept-map':
       return (
         <div className="h-36 rounded-lg border border-stone-900/10 dark:border-white/[0.08] bg-[#F1EDE4] dark:bg-[#101015] p-3 relative overflow-hidden">
           <svg
@@ -100,7 +130,7 @@ const ScenePreviewSchematic: React.FC<{ id: WanderingSceneId }> = ({ id }) => {
         </div>
       );
 
-    case 'assessment':
+    case 'reading':
       return (
         <div className="h-36 rounded-lg border border-stone-900/10 dark:border-white/[0.08] bg-[#F1EDE4] dark:bg-[#101015] p-3 grid grid-cols-12 gap-2.5">
           <div className="col-span-7 rounded bg-white/90 dark:bg-[#17171D] border border-stone-900/8 dark:border-white/[0.06] p-2.5 space-y-1.5">
@@ -122,7 +152,41 @@ const ScenePreviewSchematic: React.FC<{ id: WanderingSceneId }> = ({ id }) => {
         </div>
       );
 
-    case 'production':
+    case 'writing':
+      return (
+        <div className="h-36 rounded-lg border border-zinc-950/15 dark:border-white/[0.14] sim-monochrome-ambient p-2.5 grid grid-cols-12 gap-2">
+          <div className="col-span-5 sim-liquid-glass-card rounded-lg p-2 flex flex-col justify-between">
+            <div className="text-[8.5px] font-mono-tabular text-zinc-700 dark:text-zinc-200">
+              Lecture Audio
+            </div>
+            <div className="flex items-center gap-0.5 h-6">
+              {[40, 75, 55, 90, 62, 48, 82, 50, 70, 44].map((h, i) => (
+                <span
+                  key={i}
+                  style={{ height: `${Math.round(h * 0.22)}px` }}
+                  className={`flex-1 rounded-full ${
+                    i < 6 ? 'bg-zinc-950 dark:bg-white' : 'bg-zinc-950/20 dark:bg-white/20'
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="h-1.5 w-4/5 rounded-full bg-zinc-950/15 dark:bg-white/15" />
+          </div>
+          <div className="col-span-7 sim-liquid-glass-card rounded-lg p-2 flex flex-col justify-between">
+            <div className="flex justify-between text-[8px] font-mono-tabular text-zinc-500 dark:text-zinc-400">
+              <span>Cut · Copy · Paste</span>
+              <span>186 w</span>
+            </div>
+            <div className="space-y-1.5">
+              <div className="h-1.5 w-full rounded-full bg-zinc-950/25 dark:bg-white/25" />
+              <div className="h-1.5 w-11/12 rounded-full bg-zinc-950/15 dark:bg-white/15" />
+              <div className="h-1.5 w-4/5 rounded-full bg-zinc-950/15 dark:bg-white/15" />
+            </div>
+          </div>
+        </div>
+      );
+
+    case 'speaking':
       return (
         <div className="h-36 rounded-lg border border-stone-900/10 dark:border-white/[0.08] bg-[#F1EDE4] dark:bg-[#101015] p-3 flex flex-col justify-between">
           <div className="flex items-center justify-between text-[10px] text-stone-600 dark:text-zinc-400">
@@ -150,7 +214,7 @@ const ScenePreviewSchematic: React.FC<{ id: WanderingSceneId }> = ({ id }) => {
         </div>
       );
 
-    case 'simulation':
+    case 'mock-exam':
       return (
         <div className="h-36 rounded-lg border border-zinc-950/15 dark:border-white/[0.14] sim-monochrome-ambient p-2.5 overflow-hidden flex flex-col gap-2">
           <div className="sim-liquid-glass rounded-lg px-2.5 py-1 flex items-center justify-between text-[9px] font-mono-tabular text-zinc-950 dark:text-white">
@@ -172,7 +236,7 @@ const ScenePreviewSchematic: React.FC<{ id: WanderingSceneId }> = ({ id }) => {
         </div>
       );
 
-    case 'review':
+    case 'report':
       return (
         <div className="h-36 rounded-lg border border-stone-900/10 dark:border-white/[0.08] bg-[#F1EDE4] dark:bg-[#101015] p-3 flex flex-col justify-between">
           <div className="flex items-baseline justify-between">
@@ -180,7 +244,7 @@ const ScenePreviewSchematic: React.FC<{ id: WanderingSceneId }> = ({ id }) => {
               25 / 30
             </span>
             <span className="text-[9px] text-stone-500 dark:text-zinc-400">
-              Diagnostic Brief
+              Diagnostic Report
             </span>
           </div>
           <div className="space-y-1.5">
@@ -260,10 +324,10 @@ export const PrototypeHubPage: React.FC<PrototypeHubPageProps> = ({
       {/* Strict 3-zone top navigation bar */}
       <header className="max-w-6xl mx-auto px-6 sm:px-10 py-5 flex items-center justify-between gap-8 border-b border-stone-900/8 dark:border-white/[0.08]">
         <a
-          href="/index"
+          href="/toefl"
           onClick={(e) => {
             e.preventDefault();
-            onNavigate('/index');
+            onNavigate('/toefl');
           }}
           className="font-display text-lg font-semibold tracking-tight text-stone-900 dark:text-[#F3F2EE] whitespace-nowrap shrink-0"
         >
@@ -290,14 +354,14 @@ export const PrototypeHubPage: React.FC<PrototypeHubPageProps> = ({
             Evaluation
           </a>
           <a
-            href="/preview"
+            href="/toefl/components"
             onClick={(e) => {
               e.preventDefault();
-              onNavigate('/preview');
+              onNavigate('/toefl/components');
             }}
             className="hover:text-stone-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
-            Atomic Workbench
+            Component Library
           </a>
           <button
             type="button"
@@ -361,25 +425,25 @@ export const PrototypeHubPage: React.FC<PrototypeHubPageProps> = ({
             <span>Active Thread: TOEFL iBT · 92 → 108 Sprint</span>
             <span aria-hidden="true">·</span>
             <a
-              href="/wandering/assessment"
+              href="/toefl/reading"
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate('/wandering/assessment');
+                onNavigate('/toefl/reading');
               }}
               className="text-[#B85435] dark:text-[#E28564] font-medium hover:underline"
             >
-              Start with Reading Assessment →
+              Open TOEFL Reading (/toefl/reading) →
             </a>
             <span aria-hidden="true">·</span>
             <a
-              href="/preview"
+              href="/toefl/components"
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate('/preview');
+                onNavigate('/toefl/components');
               }}
               className="text-stone-700 dark:text-zinc-200 font-medium hover:underline"
             >
-              Open Atomic Workbench (/preview) →
+              UI Component Library (/toefl/components) →
             </a>
           </div>
         </section>

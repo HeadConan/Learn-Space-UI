@@ -2,17 +2,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronLeft,
-  SquarePen,
+  ChevronRight,
+  Check,
   Search,
-  Pin,
   LayoutGrid,
   Compass,
   Waypoints,
-  Settings2,
   Palette,
   Sparkles,
   Moon,
   Sun,
+  Layers,
+  RotateCcw,
+  MessageSquareText,
+  Command,
 } from 'lucide-react';
 
 import type { LearnSpaceView } from './ViewSwitchCapsule';
@@ -22,13 +25,17 @@ export type RailFilterMode = 'all' | 'glass-only' | 'priority';
 export type AgentTone = 'poetic' | 'crisp';
 export type ThemeMode = 'dark' | 'light';
 
+type SubmenuKey = 'theme' | 'scheme' | 'tone' | null;
+
 interface LeftRailProps {
   activeView: LearnSpaceView;
   onChangeView: (view: LearnSpaceView) => void;
-  filterMode: RailFilterMode;
   onToggleFilter: (mode: RailFilterMode) => void;
-  onFocusQuickThought: () => void;
   onOpenCommandPalette: () => void;
+  onToggleAgentDrawer: () => void;
+  onOpenArtifactWorkspace: () => void;
+  onTidyDesktop: () => void;
+  onQuickSwitchNote: () => void;
   agentTone: AgentTone;
   onChangeAgentTone: (tone: AgentTone) => void;
   scheme: VisualScheme;
@@ -40,10 +47,12 @@ interface LeftRailProps {
 export const LeftRail: React.FC<LeftRailProps> = ({
   activeView,
   onChangeView,
-  filterMode,
   onToggleFilter,
-  onFocusQuickThought,
   onOpenCommandPalette,
+  onToggleAgentDrawer,
+  onOpenArtifactWorkspace,
+  onTidyDesktop,
+  onQuickSwitchNote,
   agentTone,
   onChangeAgentTone,
   scheme,
@@ -51,24 +60,32 @@ export const LeftRail: React.FC<LeftRailProps> = ({
   theme,
   onChangeTheme,
 }) => {
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openSubmenu, setOpenSubmenu] = useState<SubmenuKey>(null);
   const avatarContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!settingsOpen) return;
+    if (!menuOpen) {
+      setOpenSubmenu(null);
+      return;
+    }
 
     const handleClickOutside = (e: MouseEvent) => {
       if (
         avatarContainerRef.current &&
         !avatarContainerRef.current.contains(e.target as Node)
       ) {
-        setSettingsOpen(false);
+        setMenuOpen(false);
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setSettingsOpen(false);
+        if (openSubmenu) {
+          setOpenSubmenu(null);
+        } else {
+          setMenuOpen(false);
+        }
       }
     };
 
@@ -78,12 +95,17 @@ export const LeftRail: React.FC<LeftRailProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [settingsOpen]);
+  }, [menuOpen, openSubmenu]);
+
+  const closeMenu = () => {
+    setOpenSubmenu(null);
+    setMenuOpen(false);
+  };
 
   return (
     <aside
       aria-label="Learn Space 导航导轨"
-      className="relative z-30 w-14 h-full bg-[#FAF8F4]/88 dark:bg-[#0B0B0E]/92 backdrop-blur-xl border-r border-stone-900/10 dark:border-white/[0.08] flex flex-col items-center justify-between py-4 shrink-0 select-none transition-colors"
+      className="relative z-[45] w-14 h-full bg-[#FAF8F4]/88 dark:bg-[#0B0B0E]/92 backdrop-blur-xl border-r border-stone-900/10 dark:border-white/[0.08] flex flex-col items-center justify-between py-4 shrink-0 select-none transition-colors"
     >
       {/* Top cluster */}
       <div className="flex flex-col items-center gap-2">
@@ -100,39 +122,11 @@ export const LeftRail: React.FC<LeftRailProps> = ({
 
         <button
           type="button"
-          title="在想些什么？(快速记下想法)"
-          onClick={() => {
-            if (activeView !== 'wandering') onChangeView('wandering');
-            onFocusQuickThought();
-          }}
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-100 hover:bg-stone-900/6 dark:hover:bg-white/[0.07] transition-colors"
-        >
-          <SquarePen className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
           title="全局指令与检索 (⌘K)"
           onClick={onOpenCommandPalette}
           className="w-9 h-9 rounded-xl flex items-center justify-center text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-100 hover:bg-stone-900/6 dark:hover:bg-white/[0.07] transition-colors"
         >
           <Search className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          title="聚焦核心焦点块"
-          onClick={() => {
-            if (activeView !== 'wandering') onChangeView('wandering');
-            onToggleFilter(filterMode === 'priority' ? 'all' : 'priority');
-          }}
-          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-            filterMode === 'priority' && activeView === 'wandering'
-              ? 'bg-[#D97757]/18 text-[#B45309] dark:bg-[#D97757]/20 dark:text-[#F2A98E] border border-[#D97757]/30'
-              : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-100 hover:bg-stone-900/6 dark:hover:bg-white/[0.07]'
-          }`}
-        >
-          <Pin className="w-4 h-4" />
         </button>
 
         <div className="w-5 h-px bg-stone-900/10 dark:bg-white/[0.08] my-1" />
@@ -181,16 +175,17 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         </button>
       </div>
 
-      {/* Bottom Avatar & Settings Popover */}
+      {/* Bottom Avatar & Submenu */}
       <div ref={avatarContainerRef} className="relative flex flex-col items-center">
         <button
           type="button"
-          title="Ceaser · Settings"
-          aria-expanded={settingsOpen}
-          onClick={() => setSettingsOpen((v) => !v)}
+          title="Ceaser"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
           className={`w-9 h-9 rounded-full bg-gradient-to-br from-[#E29578] via-[#D97757] to-[#A84D30] shadow-sm ring-1 flex items-center justify-center text-xs font-semibold text-white transition-transform hover:scale-105 active:scale-95 ${
-            settingsOpen
-              ? 'ring-stone-900/50 dark:ring-white/40'
+            menuOpen
+              ? 'ring-stone-900/45 dark:ring-white/45'
               : 'ring-white/80 dark:ring-white/15'
           }`}
         >
@@ -198,139 +193,351 @@ export const LeftRail: React.FC<LeftRailProps> = ({
         </button>
 
         <AnimatePresence>
-          {settingsOpen && (
+          {menuOpen && (
             <motion.div
-              initial={{ opacity: 0, x: -8, scale: 0.96 }}
+              role="menu"
+              aria-label="用户菜单"
+              initial={{ opacity: 0, x: -6, scale: 0.97 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: -8, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-              className="liquid-glass-surface absolute left-14 bottom-0 w-72 rounded-[22px] p-4 shadow-2xl text-left z-50"
+              exit={{ opacity: 0, x: -6, scale: 0.97 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute left-[calc(100%+12px)] bottom-0 w-60 rounded-[20px] p-1.5 bg-white/96 dark:bg-[#141416] border border-stone-900/10 dark:border-white/[0.08] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.2)] dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.72)] backdrop-blur-xl text-left z-50"
             >
-              {/* User header + Settings title */}
-              <div className="flex items-center justify-between pb-3 border-b border-stone-900/8 dark:border-white/[0.08]">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#E29578] via-[#D97757] to-[#A84D30] flex items-center justify-center text-xs font-semibold text-white shrink-0">
-                    C
+              {/* Profile Header */}
+              <div className="px-2.5 py-2.5 flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#E29578] via-[#D97757] to-[#A84D30] flex items-center justify-center text-xs font-semibold text-white shrink-0">
+                  C
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13px] font-medium text-stone-900 dark:text-[#F5F5F7] truncate leading-tight">
+                    Ceaser
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-stone-900 dark:text-zinc-100 truncate">
-                      Ceaser
-                    </div>
-                    <div className="text-[11px] text-stone-500 dark:text-zinc-400 truncate">
-                      Learn Space · 个人设置
-                    </div>
+                  <div className="text-[11.5px] text-stone-500 dark:text-white/45 truncate mt-0.5 leading-tight">
+                    Learn Space
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 dark:text-zinc-400 shrink-0">
-                  <Settings2 className="w-3.5 h-3.5" />
-                  Settings
-                </span>
               </div>
 
-              {/* Setting 0: Theme Mode (Obsidian Dark vs Archival Vellum) */}
-              <div className="mt-3.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-800 dark:text-zinc-200">
-                  {theme === 'dark' ? (
-                    <Moon className="w-3.5 h-3.5 text-[#D97757]" />
-                  ) : (
-                    <Sun className="w-3.5 h-3.5 text-amber-600" />
-                  )}
-                  <span>界面色调</span>
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-1.5 bg-stone-900/6 dark:bg-white/[0.05] p-1 rounded-xl border border-transparent dark:border-white/[0.06]">
+              <div className="my-1 mx-2 h-px bg-stone-900/8 dark:bg-white/[0.07]" />
+
+              {/* Workspace Quick Actions (moved from removed Topbar) */}
+              <div className="flex flex-col gap-0.5">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onMouseEnter={() => setOpenSubmenu(null)}
+                  onClick={() => {
+                    closeMenu();
+                    onOpenCommandPalette();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-[12px] flex items-center justify-between gap-2 text-[13px] text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Search className="w-4 h-4 stroke-[1.7] text-stone-500 dark:text-white/55 shrink-0" />
+                    <span className="truncate">全局检索</span>
+                  </span>
+                  <kbd className="font-mono-tabular text-[10.5px] text-stone-400 dark:text-white/35 shrink-0">
+                    ⌘K
+                  </kbd>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onMouseEnter={() => setOpenSubmenu(null)}
+                  onClick={() => {
+                    closeMenu();
+                    onToggleAgentDrawer();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-[12px] flex items-center justify-between gap-2 text-[13px] text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <MessageSquareText className="w-4 h-4 stroke-[1.7] text-[#D97757] shrink-0" />
+                    <span className="truncate">Global Agent</span>
+                  </span>
+                  <kbd className="font-mono-tabular text-[10.5px] text-stone-400 dark:text-white/35 shrink-0">
+                    ⌘J
+                  </kbd>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onMouseEnter={() => setOpenSubmenu(null)}
+                  onClick={() => {
+                    closeMenu();
+                    onOpenArtifactWorkspace();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-[12px] flex items-center justify-between gap-2 text-[13px] text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Layers className="w-4 h-4 stroke-[1.7] text-stone-500 dark:text-white/55 shrink-0" />
+                    <span className="truncate">Artifact Workspace</span>
+                  </span>
+                </button>
+
+                {activeView === 'wandering' && (
                   <button
                     type="button"
-                    onClick={() => onChangeTheme('dark')}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                      theme === 'dark'
-                        ? 'bg-white dark:bg-[#1E1E24] text-stone-900 dark:text-zinc-100 shadow-sm border border-transparent dark:border-white/10'
-                        : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
-                    }`}
+                    role="menuitem"
+                    onMouseEnter={() => setOpenSubmenu(null)}
+                    onClick={() => {
+                      closeMenu();
+                      onTidyDesktop();
+                    }}
+                    className="w-full px-2.5 py-2 rounded-[12px] flex items-center justify-between gap-2 text-[13px] text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors"
                   >
-                    <Moon className="w-3 h-3 shrink-0" />
-                    <span>Obsidian 暗曜</span>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <RotateCcw className="w-4 h-4 stroke-[1.7] text-stone-500 dark:text-white/55 shrink-0" />
+                      <span className="truncate">整理桌面</span>
+                    </span>
                   </button>
+                )}
+
+                {activeView === 'notes' && (
                   <button
                     type="button"
-                    onClick={() => onChangeTheme('light')}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                      theme === 'light'
-                        ? 'bg-white dark:bg-[#1E1E24] text-stone-900 dark:text-zinc-100 shadow-sm'
-                        : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
-                    }`}
+                    role="menuitem"
+                    onMouseEnter={() => setOpenSubmenu(null)}
+                    onClick={() => {
+                      closeMenu();
+                      onQuickSwitchNote();
+                    }}
+                    className="w-full px-2.5 py-2 rounded-[12px] flex items-center justify-between gap-2 text-[13px] text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors"
                   >
-                    <Sun className="w-3 h-3 shrink-0" />
-                    <span>Vellum 纸页</span>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Command className="w-4 h-4 stroke-[1.7] text-stone-500 dark:text-white/55 shrink-0" />
+                      <span className="truncate">快速切换笔记</span>
+                    </span>
+                    <kbd className="font-mono-tabular text-[10.5px] text-stone-400 dark:text-white/35 shrink-0">
+                      ⌘O
+                    </kbd>
                   </button>
-                </div>
+                )}
               </div>
 
-              {/* Setting 1: Wandering Onboarding Visual Style (Color Blocks vs WAX) */}
-              <div className="mt-3.5 pt-3.5 border-t border-stone-900/8 dark:border-white/[0.08]">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-800 dark:text-zinc-200">
-                  <Palette className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400" />
-                  <span>桌面视觉风格</span>
-                </div>
-                <p className="mt-0.5 text-[11px] text-stone-500 dark:text-zinc-400">
-                  选择矿物色卡或 Wax Pastel &amp; Gouache 场景插画
-                </p>
-                <div className="mt-2 grid grid-cols-2 gap-1.5 bg-stone-900/6 dark:bg-white/[0.05] p-1 rounded-xl border border-transparent dark:border-white/[0.06]">
-                  <button
-                    type="button"
-                    onClick={() => onChangeScheme('blocks')}
-                    className={`px-2.5 py-2 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                      scheme === 'blocks'
-                        ? 'bg-white dark:bg-[#1E1E24] text-stone-900 dark:text-zinc-100 shadow-sm border border-transparent dark:border-white/10'
-                        : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
-                    }`}
-                  >
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#D97757] shrink-0" />
-                    <span>矿物色卡</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeScheme('gouache')}
-                    className={`px-2.5 py-2 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                      scheme === 'gouache'
-                        ? 'bg-white dark:bg-[#1E1E24] text-stone-900 dark:text-zinc-100 shadow-sm border border-transparent dark:border-white/10'
-                        : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
-                    }`}
-                  >
-                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#D97757] to-[#60A5FA] shrink-0" />
-                    <span>WAX 插画</span>
-                  </button>
-                </div>
-              </div>
+              <div className="my-1 mx-2 h-px bg-stone-900/8 dark:bg-white/[0.07]" />
 
-              {/* Setting 2: Global Agent Tone */}
-              <div className="mt-3.5 pt-3.5 border-t border-stone-900/8 dark:border-white/[0.08]">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-800 dark:text-zinc-200">
-                  <Sparkles className="w-3.5 h-3.5 text-[#D97757]" />
-                  <span>Global Agent 同伴语气</span>
+              {/* Cascading Submenus */}
+              <div className="flex flex-col gap-0.5">
+                {/* Theme Submenu */}
+                <div
+                  className="relative"
+                  onMouseEnter={() => setOpenSubmenu('theme')}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-haspopup="menu"
+                    aria-expanded={openSubmenu === 'theme'}
+                    onClick={() =>
+                      setOpenSubmenu((cur) => (cur === 'theme' ? null : 'theme'))
+                    }
+                    className={`w-full px-2.5 py-2 rounded-[12px] flex items-center justify-between gap-2 text-[13px] transition-colors ${
+                      openSubmenu === 'theme'
+                        ? 'bg-stone-900/[0.06] dark:bg-white/[0.08] text-stone-950 dark:text-white'
+                        : 'text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      {theme === 'dark' ? (
+                        <Moon className="w-4 h-4 stroke-[1.7] text-stone-500 dark:text-white/55 shrink-0" />
+                      ) : (
+                        <Sun className="w-4 h-4 stroke-[1.7] text-stone-500 dark:text-white/55 shrink-0" />
+                      )}
+                      <span className="truncate">界面色调</span>
+                    </span>
+                    <span className="flex items-center gap-1 text-[12px] text-stone-400 dark:text-white/40 shrink-0">
+                      <span>{theme === 'dark' ? '暗曜' : '纸页'}</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  </button>
+
+                  <AnimatePresence>
+                    {openSubmenu === 'theme' && (
+                      <motion.div
+                        role="menu"
+                        aria-label="界面色调子菜单"
+                        initial={{ opacity: 0, x: -4, scale: 0.97 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: -4, scale: 0.97 }}
+                        transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                        className="absolute left-[calc(100%+8px)] bottom-0 w-44 rounded-[16px] p-1.5 bg-white/96 dark:bg-[#141416] border border-stone-900/10 dark:border-white/[0.08] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.2)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.72)] backdrop-blur-xl z-50"
+                      >
+                        {(
+                          [
+                            { id: 'dark', label: 'Obsidian 暗曜', Icon: Moon },
+                            { id: 'light', label: 'Vellum 纸页', Icon: Sun },
+                          ] as const
+                        ).map(({ id, label, Icon }) => {
+                          const active = theme === id;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={active}
+                              onClick={() => onChangeTheme(id)}
+                              className="w-full px-2.5 py-2 rounded-[10px] flex items-center justify-between gap-2 text-[13px] text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors"
+                            >
+                              <span className="flex items-center gap-2 whitespace-nowrap">
+                                <Icon className="w-3.5 h-3.5 stroke-[1.7] text-stone-500 dark:text-white/55 shrink-0" />
+                                <span>{label}</span>
+                              </span>
+                              {active && (
+                                <Check className="w-3.5 h-3.5 text-stone-900 dark:text-white shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
-                <div className="mt-2 grid grid-cols-2 gap-1.5 bg-stone-900/6 dark:bg-white/[0.05] p-1 rounded-xl border border-transparent dark:border-white/[0.06]">
+
+                {/* Desktop Visual Style Submenu */}
+                <div
+                  className="relative"
+                  onMouseEnter={() => setOpenSubmenu('scheme')}
+                >
                   <button
                     type="button"
-                    onClick={() => onChangeAgentTone('poetic')}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-                      agentTone === 'poetic'
-                        ? 'bg-white dark:bg-[#1E1E24] text-stone-900 dark:text-zinc-100 shadow-sm border border-transparent dark:border-white/10'
-                        : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
+                    role="menuitem"
+                    aria-haspopup="menu"
+                    aria-expanded={openSubmenu === 'scheme'}
+                    onClick={() =>
+                      setOpenSubmenu((cur) => (cur === 'scheme' ? null : 'scheme'))
+                    }
+                    className={`w-full px-2.5 py-2 rounded-[12px] flex items-center justify-between gap-2 text-[13px] transition-colors ${
+                      openSubmenu === 'scheme'
+                        ? 'bg-stone-900/[0.06] dark:bg-white/[0.08] text-stone-950 dark:text-white'
+                        : 'text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07]'
                     }`}
                   >
-                    诗意漫游
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Palette className="w-4 h-4 stroke-[1.7] text-stone-500 dark:text-white/55 shrink-0" />
+                      <span className="truncate">桌面视觉风格</span>
+                    </span>
+                    <span className="flex items-center gap-1 text-[12px] text-stone-400 dark:text-white/40 shrink-0">
+                      <span>{scheme === 'blocks' ? '色卡' : '插画'}</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
                   </button>
+
+                  <AnimatePresence>
+                    {openSubmenu === 'scheme' && (
+                      <motion.div
+                        role="menu"
+                        aria-label="桌面视觉风格子菜单"
+                        initial={{ opacity: 0, x: -4, scale: 0.97 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: -4, scale: 0.97 }}
+                        transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                        className="absolute left-[calc(100%+8px)] bottom-0 w-44 rounded-[16px] p-1.5 bg-white/96 dark:bg-[#141416] border border-stone-900/10 dark:border-white/[0.08] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.2)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.72)] backdrop-blur-xl z-50"
+                      >
+                        {(
+                          [
+                            { id: 'blocks', label: '矿物色卡' },
+                            { id: 'gouache', label: 'WAX 插画' },
+                          ] as const
+                        ).map(({ id, label }) => {
+                          const active = scheme === id;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={active}
+                              onClick={() => onChangeScheme(id)}
+                              className="w-full px-2.5 py-2 rounded-[10px] flex items-center justify-between gap-2 text-[13px] text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors"
+                            >
+                              <span className="flex items-center gap-2 whitespace-nowrap">
+                                <span
+                                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                                    id === 'blocks'
+                                      ? 'bg-[#D97757]'
+                                      : 'bg-gradient-to-br from-[#D97757] to-[#60A5FA]'
+                                  }`}
+                                />
+                                <span>{label}</span>
+                              </span>
+                              {active && (
+                                <Check className="w-3.5 h-3.5 text-stone-900 dark:text-white shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Agent Tone Submenu */}
+                <div
+                  className="relative"
+                  onMouseEnter={() => setOpenSubmenu('tone')}
+                >
                   <button
                     type="button"
-                    onClick={() => onChangeAgentTone('crisp')}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-                      agentTone === 'crisp'
-                        ? 'bg-white dark:bg-[#1E1E24] text-stone-900 dark:text-zinc-100 shadow-sm border border-transparent dark:border-white/10'
-                        : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
+                    role="menuitem"
+                    aria-haspopup="menu"
+                    aria-expanded={openSubmenu === 'tone'}
+                    onClick={() =>
+                      setOpenSubmenu((cur) => (cur === 'tone' ? null : 'tone'))
+                    }
+                    className={`w-full px-2.5 py-2 rounded-[12px] flex items-center justify-between gap-2 text-[13px] transition-colors ${
+                      openSubmenu === 'tone'
+                        ? 'bg-stone-900/[0.06] dark:bg-white/[0.08] text-stone-950 dark:text-white'
+                        : 'text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07]'
                     }`}
                   >
-                    克制聚焦
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Sparkles className="w-4 h-4 stroke-[1.7] text-stone-500 dark:text-white/55 shrink-0" />
+                      <span className="truncate">同伴语气</span>
+                    </span>
+                    <span className="flex items-center gap-1 text-[12px] text-stone-400 dark:text-white/40 shrink-0">
+                      <span>{agentTone === 'poetic' ? '诗意' : '克制'}</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
                   </button>
+
+                  <AnimatePresence>
+                    {openSubmenu === 'tone' && (
+                      <motion.div
+                        role="menu"
+                        aria-label="同伴语气子菜单"
+                        initial={{ opacity: 0, x: -4, scale: 0.97 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: -4, scale: 0.97 }}
+                        transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                        className="absolute left-[calc(100%+8px)] bottom-0 w-44 rounded-[16px] p-1.5 bg-white/96 dark:bg-[#141416] border border-stone-900/10 dark:border-white/[0.08] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.2)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.72)] backdrop-blur-xl z-50"
+                      >
+                        {(
+                          [
+                            { id: 'poetic', label: '诗意漫游' },
+                            { id: 'crisp', label: '克制聚焦' },
+                          ] as const
+                        ).map(({ id, label }) => {
+                          const active = agentTone === id;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={active}
+                              onClick={() => onChangeAgentTone(id)}
+                              className="w-full px-2.5 py-2 rounded-[10px] flex items-center justify-between gap-2 text-[13px] text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors"
+                            >
+                              <span className="whitespace-nowrap">{label}</span>
+                              {active && (
+                                <Check className="w-3.5 h-3.5 text-stone-900 dark:text-white shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
             </motion.div>

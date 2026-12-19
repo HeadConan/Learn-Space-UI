@@ -27,7 +27,12 @@ import {
   TOEFL_READING_SETS,
   type AgentPresenceLevel,
 } from './toeflReadingData';
-import { EXAM_QUESTIONS, EXAM_SIMULATION_INFO } from './suiteData';
+import {
+  EXAM_QUESTIONS,
+  EXAM_SIMULATION_INFO,
+  INITIAL_RECALL_WORDS,
+  type RecallMasteryStatus,
+} from './suiteData';
 import {
   ExamLiquidStepperDock,
   ExamTypographySettingsPanel,
@@ -37,6 +42,21 @@ import {
   type ExamFontFamily,
   type ExamFontSize,
 } from './atoms/SimulationAtoms';
+import {
+  AcademicDiscussionThread,
+  IntegratedSourceDeck,
+  MonochromeCbtEditor,
+  WritingEvaluationSheet,
+} from './atoms/WritingAtoms';
+import {
+  RecallWordTile,
+  SpatialClusterZone,
+  VocabularySpecimenSheet,
+} from './atoms/VocabularyAtoms';
+import {
+  TOEFL_DISCUSSION_WRITING_TASK,
+  TOEFL_INTEGRATED_WRITING_TASK,
+} from './toeflWritingData';
 import type { ThemeMode } from '../../components/onboarding/LeftRail';
 
 interface AtomicPreviewWorkbenchProps {
@@ -63,10 +83,17 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
     R3: 'Subtle Hints',
     R4: 'Negative Factual',
     R5: 'Obsidian Glass',
+    V1: 'Whisper (Word + IPA)',
+    V2: 'Semantic Domain',
+    V3: 'Meaning Revealed',
     E1: 'Black Glass',
     E2: 'Anthropic Serif',
     E3: 'Selected Inversion',
     E4: 'Marked Flags Active',
+    W1: 'Reading + Lecture Audio',
+    W2: 'Seminar Prompt + 2 Peers',
+    W3: 'Task 1 (150–225 words)',
+    W4: 'Integrated Check',
   });
 
   // Live sandbox state for atoms R1–R5
@@ -94,6 +121,15 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
   const [e2Size, setE2Size] = useState<ExamFontSize>('md');
   const [e3Selected, setE3Selected] = useState<string>('B');
   const [e4Idx, setE4Idx] = useState<number>(1);
+  const [w3Draft, setW3Draft] = useState<string>(
+    'The reading passage contends that ancient Polynesian navigators intentionally brought sweet potatoes from South America, whereas the lecturer casts doubt on all three claims.'
+  );
+
+  // Live sandbox state for Vocabulary atoms V1–V3
+  const [v1Variant, setV1Variant] = useState<'whisper' | 'gloss'>('whisper');
+  const [v3Revealed, setV3Revealed] = useState<boolean>(true);
+  const [v3Status, setV3Status] = useState<RecallMasteryStatus>('practice');
+  const [v3Staged, setV3Staged] = useState<boolean>(true);
 
   const passage = TOEFL_READING_SETS[r3PassageIdx];
   const sampleQuestion =
@@ -133,25 +169,25 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
       <header className="px-5 py-3 border-b border-stone-900/8 dark:border-white/[0.08] bg-[#FAF8F4]/90 dark:bg-[#0B0B0F]/92 flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <a
-            href="/index"
+            href="/toefl"
             onClick={(e) => {
               e.preventDefault();
-              onNavigate('/index');
+              onNavigate('/toefl');
             }}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Index</span>
+            <span>TOEFL Hub</span>
           </a>
           <span className="text-stone-300 dark:text-zinc-700" aria-hidden="true">
             /
           </span>
           <div className="flex items-baseline gap-2 min-w-0">
             <h1 className="font-display text-base font-semibold whitespace-nowrap">
-              Atomic UI/UX Workbench
+              UI Component Library
             </h1>
             <span className="hidden sm:inline font-mono-tabular text-xs text-stone-500 dark:text-zinc-400">
-              /preview · {implementedCount}/{ATOMIC_WORKBENCH_CATALOG.length} Atoms Ready
+              /toefl/components · {implementedCount}/{ATOMIC_WORKBENCH_CATALOG.length} Components Ready
             </span>
           </div>
         </div>
@@ -184,9 +220,11 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] text-xs font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
           >
             <span>
-              {activeAtom.routeTarget === '/wandering/simulation'
-                ? 'Open Exam Simulation'
-                : 'Open TOEFL Reading'}
+              {activeAtom.routeTarget === '/toefl/mock-exam'
+                ? 'Open Mock Exam'
+                : activeAtom.routeTarget === '/toefl/writing'
+                  ? 'Open TOEFL Writing'
+                  : 'Open TOEFL Reading'}
             </span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
@@ -523,6 +561,15 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
                     Step through Q1–Q6 to inspect monochrome answered/marked indicators inside the glass capsule.
                   </span>
                 )}
+
+                {(selectedAtomId === 'W1' ||
+                  selectedAtomId === 'W2' ||
+                  selectedAtomId === 'W3' ||
+                  selectedAtomId === 'W4') && (
+                  <span className="text-xs text-stone-500 dark:text-zinc-400">
+                    Rendered in Monochrome Liquid Glass · Typography follows E2 ({e2Font === 'inter' ? 'Inter' : 'Anthropic Serif'}).
+                  </span>
+                )}
               </div>
 
               {/* Isolated Live Preview Frame */}
@@ -747,6 +794,157 @@ export const AtomicPreviewWorkbench: React.FC<AtomicPreviewWorkbenchProps> = ({
                         recordVariantChoice('E4', `Q${idx + 1} Active`);
                       }}
                       onFinish={() => {}}
+                    />
+                  </div>
+                )}
+
+                {selectedAtomId === 'W1' && (
+                  <div
+                    className={`sim-monochrome-ambient p-6 rounded-xl h-[540px] ${getExamFontClass(e2Font)}`}
+                  >
+                    <IntegratedSourceDeck
+                      task={TOEFL_INTEGRATED_WRITING_TASK}
+                      fontSize={e2Size}
+                    />
+                  </div>
+                )}
+
+                {selectedAtomId === 'W2' && (
+                  <div
+                    className={`sim-monochrome-ambient p-6 rounded-xl h-[500px] ${getExamFontClass(e2Font)}`}
+                  >
+                    <AcademicDiscussionThread
+                      task={TOEFL_DISCUSSION_WRITING_TASK}
+                      fontSize={e2Size}
+                    />
+                  </div>
+                )}
+
+                {selectedAtomId === 'W3' && (
+                  <div
+                    className={`sim-monochrome-ambient p-6 rounded-xl h-[440px] ${getExamFontClass(e2Font)}`}
+                  >
+                    <MonochromeCbtEditor
+                      instruction={TOEFL_INTEGRATED_WRITING_TASK.instruction}
+                      value={w3Draft}
+                      onChange={setW3Draft}
+                      minWords={150}
+                      maxWords={225}
+                      fontSize={e2Size}
+                      onLoadSample={() =>
+                        setW3Draft(TOEFL_INTEGRATED_WRITING_TASK.sampleEssay)
+                      }
+                    />
+                  </div>
+                )}
+
+                {selectedAtomId === 'W4' && (
+                  <div
+                    className={`sim-monochrome-ambient p-6 rounded-xl ${getExamFontClass(e2Font)}`}
+                  >
+                    <WritingEvaluationSheet
+                      taskTitle={TOEFL_INTEGRATED_WRITING_TASK.title}
+                      taskLabel={TOEFL_INTEGRATED_WRITING_TASK.taskCode}
+                      essayText={TOEFL_INTEGRATED_WRITING_TASK.sampleEssay}
+                      elapsedSeconds={842}
+                      minWords={150}
+                      coverageChecks={TOEFL_INTEGRATED_WRITING_TASK.points.map(
+                        (pt) => ({
+                          id: pt.id,
+                          label: `Addresses ${pt.label} (${pt.lectureRebuttalTitle})`,
+                          matched: true,
+                        })
+                      )}
+                      sampleEssay={TOEFL_INTEGRATED_WRITING_TASK.sampleEssay}
+                      onRevise={() => {}}
+                    />
+                  </div>
+                )}
+
+                {selectedAtomId === 'V1' && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      {(
+                        [
+                          { id: 'whisper', label: 'Whisper (Word + IPA)' },
+                          { id: 'gloss', label: 'Gloss (Inline Meaning)' },
+                        ] as const
+                      ).map((mode) => (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          onClick={() => {
+                            setV1Variant(mode.id);
+                            recordVariantChoice('V1', mode.label);
+                          }}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
+                            v1Variant === mode.id
+                              ? 'bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E] border-stone-900 dark:border-[#F3F2EE]'
+                              : 'border-stone-900/12 dark:border-white/[0.12] text-stone-600 dark:text-zinc-300'
+                          }`}
+                        >
+                          {mode.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="studio-ambient-bg p-10 rounded-xl flex flex-wrap items-center gap-6">
+                      {INITIAL_RECALL_WORDS.slice(0, 3).map((word, idx) => (
+                        <RecallWordTile
+                          key={word.id}
+                          card={word}
+                          placement="static"
+                          variant={v1Variant}
+                          isSelected={idx === 1}
+                          isStaged={idx === 1}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {selectedAtomId === 'V2' && (
+                  <div className="studio-ambient-bg p-10 rounded-xl space-y-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                      <SpatialClusterZone
+                        placement="static"
+                        indexLabel="01"
+                        title="Ecological & Urban Systems"
+                        count={4}
+                        width={280}
+                      />
+                      <SpatialClusterZone
+                        placement="static"
+                        indexLabel="02"
+                        title="Empirical Reasoning"
+                        count={4}
+                        width={280}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {selectedAtomId === 'V3' && (
+                  <div className="studio-ambient-bg p-8 rounded-xl flex justify-center">
+                    <VocabularySpecimenSheet
+                      card={{
+                        ...INITIAL_RECALL_WORDS[3],
+                        status: v3Status,
+                      }}
+                      groupTitle="Ecological & Urban Systems"
+                      isRevealed={v3Revealed}
+                      isStaged={v3Staged}
+                      onToggleReveal={() => {
+                        const next = !v3Revealed;
+                        setV3Revealed(next);
+                        recordVariantChoice(
+                          'V3',
+                          next ? 'Meaning Revealed' : 'Optical Veil Masked'
+                        );
+                      }}
+                      onSetStatus={setV3Status}
+                      onToggleStage={() => setV3Staged((s) => !s)}
+                      onSpeak={() => {}}
+                      onClose={() => setV3Revealed((v) => !v)}
                     />
                   </div>
                 )}

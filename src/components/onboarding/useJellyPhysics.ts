@@ -67,10 +67,11 @@ interface UseJellyPhysicsOptions {
   onDoubleClick: (id: string, rect: BodyRect) => void;
 }
 
-const VIRTUAL_W = 1220;
-const VIRTUAL_H = 650;
-const STAGE_PADDING = 20;
-const COLLISION_GAP = 14;
+const VIRTUAL_W = 1200;
+const VIRTUAL_H = 600;
+const STAGE_PADDING = 14;
+const STAGE_TOP_PADDING = 18;
+const COLLISION_GAP = 12;
 
 function clamp(val: number, min: number, max: number) {
   return Math.max(min, Math.min(max, val));
@@ -88,6 +89,7 @@ export function useJellyPhysics({
   const topZRef = useRef<number>(20);
   const tidyUntilRef = useRef<number>(0);
   const stageSizeRef = useRef<{ w: number; h: number }>({ w: 1220, h: 650 });
+  const movedIdsRef = useRef<Set<string>>(new Set());
   const lastClickRef = useRef<{ id: string; time: number } | null>(null);
   const reducedMotionRef = useRef<boolean>(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -108,25 +110,46 @@ export function useJellyPhysics({
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  // Compute responsive coordinates & size for current stage bounds
+  // Map the normalized 1200x600 mosaic seamlessly across the entire stage viewport
   const computeScaledLayout = useCallback(
     (item: OnboardingItem, stageW: number, stageH: number) => {
-      const availW = Math.max(640, stageW - STAGE_PADDING * 2);
-      const availH = Math.max(460, stageH - STAGE_PADDING * 2);
-      const scale = Math.min(1, availW / VIRTUAL_W, availH / VIRTUAL_H);
+      const isDynamicSpawn =
+        item.id.startsWith('spark-live-') || item.id.startsWith('pdf-frag-');
 
-      const w = Math.round(item.w * Math.max(0.76, scale));
-      const h = Math.round(item.h * Math.max(0.78, scale));
-      const homeX = clamp(
-        Math.round(STAGE_PADDING + item.homeX * scale),
-        STAGE_PADDING,
-        Math.max(STAGE_PADDING, stageW - w - STAGE_PADDING)
-      );
-      const homeY = clamp(
-        Math.round(STAGE_PADDING + item.homeY * scale),
-        STAGE_PADDING,
-        Math.max(STAGE_PADDING, stageH - h - STAGE_PADDING)
-      );
+      if (isDynamicSpawn) {
+        const w = clamp(Math.round(item.w), 160, Math.max(160, stageW - STAGE_PADDING * 2));
+        const h = clamp(Math.round(item.h), 120, Math.max(120, stageH - STAGE_TOP_PADDING - STAGE_PADDING));
+        const homeX = clamp(
+          Math.round((item.homeX / VIRTUAL_W) * Math.max(400, stageW - STAGE_PADDING * 2) + STAGE_PADDING),
+          STAGE_PADDING,
+          Math.max(STAGE_PADDING, stageW - w - STAGE_PADDING)
+        );
+        const homeY = clamp(
+          Math.round((item.homeY / VIRTUAL_H) * Math.max(300, stageH - STAGE_TOP_PADDING - STAGE_PADDING) + STAGE_TOP_PADDING),
+          STAGE_TOP_PADDING,
+          Math.max(STAGE_TOP_PADDING, stageH - h - STAGE_PADDING)
+        );
+        return { homeX, homeY, w, h };
+      }
+
+      const availW = Math.max(640, stageW - STAGE_PADDING * 2);
+      const availH = Math.max(440, stageH - STAGE_TOP_PADDING - STAGE_PADDING);
+      const halfGap = COLLISION_GAP / 2;
+
+      const rawX0 = STAGE_PADDING + (item.homeX / VIRTUAL_W) * availW;
+      const rawX1 = STAGE_PADDING + ((item.homeX + item.w) / VIRTUAL_W) * availW;
+      const rawY0 = STAGE_TOP_PADDING + (item.homeY / VIRTUAL_H) * availH;
+      const rawY1 = STAGE_TOP_PADDING + ((item.homeY + item.h) / VIRTUAL_H) * availH;
+
+      const insetLeft = item.homeX <= 0 ? 0 : halfGap;
+      const insetRight = item.homeX + item.w >= VIRTUAL_W ? 0 : halfGap;
+      const insetTop = item.homeY <= 0 ? 0 : halfGap;
+      const insetBottom = item.homeY + item.h >= VIRTUAL_H ? 0 : halfGap;
+
+      const homeX = Math.round(rawX0 + insetLeft);
+      const homeY = Math.round(rawY0 + insetTop);
+      const w = Math.max(120, Math.round(rawX1 - insetRight) - homeX);
+      const h = Math.max(96, Math.round(rawY1 - insetBottom) - homeY);
       return { homeX, homeY, w, h };
     },
     []
@@ -224,8 +247,15 @@ export function useJellyPhysics({
           body.homeY = layout.homeY;
           body.w = layout.w;
           body.h = layout.h;
-          body.x = clamp(body.x, STAGE_PADDING, Math.max(STAGE_PADDING, width - body.w - STAGE_PADDING));
-          body.y = clamp(body.y, STAGE_PADDING, Math.max(STAGE_PADDING, height - body.h - STAGE_PADDING));
+          if (!movedIdsRef.current.has(item.id)) {
+            body.x = layout.homeX;
+            body.y = layout.homeY;
+            body.vx = 0;
+            body.vy = 0;
+          } else {
+            body.x = clamp(body.x, STAGE_PADDING, Math.max(STAGE_PADDING, width - body.w - STAGE_PADDING));
+            body.y = clamp(body.y, STAGE_TOP_PADDING, Math.max(STAGE_TOP_PADDING, height - body.h - STAGE_PADDING));
+          }
         });
       }
     });
@@ -391,8 +421,8 @@ export function useJellyPhysics({
       for (const b of bodies) {
         const minX = STAGE_PADDING;
         const maxX = Math.max(STAGE_PADDING, stageW - b.w - STAGE_PADDING);
-        const minY = STAGE_PADDING;
-        const maxY = Math.max(STAGE_PADDING, stageH - b.h - STAGE_PADDING);
+        const minY = STAGE_TOP_PADDING;
+        const maxY = Math.max(STAGE_TOP_PADDING, stageH - b.h - STAGE_PADDING);
 
         const isThisDragged = drag?.isDragging && drag.id === b.id;
 
@@ -685,6 +715,7 @@ export function useJellyPhysics({
         const dist = Math.hypot(px - drag.startX, py - drag.startY);
         if (dist >= 6) {
           drag.isDragging = true;
+          movedIdsRef.current.add(drag.id);
           setDraggingId(drag.id);
           if (body) {
             body.isPressed = false;
@@ -752,6 +783,7 @@ export function useJellyPhysics({
   }, []);
 
   const triggerTidyArrange = useCallback(() => {
+    movedIdsRef.current.clear();
     tidyUntilRef.current = performance.now() + 920;
     for (const b of bodiesRef.current.values()) {
       b.vsx += 0.032;

@@ -252,7 +252,7 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-stone-900 dark:bg-[#F3F2EE] hover:bg-stone-800 dark:hover:bg-white text-white dark:text-[#0B0B0E] text-xs font-medium transition-colors whitespace-nowrap shrink-0 shadow-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-stone-950 dark:bg-[#F3F2EE] hover:bg-stone-800 dark:hover:bg-white text-white dark:text-[#0B0B0E] text-xs font-medium transition-colors whitespace-nowrap shrink-0 shadow-sm"
           >
             <Upload className="w-3.5 h-3.5 text-[#D97757]" />
             导入多格式文件
@@ -261,7 +261,7 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
       </div>
 
       {/* Filter Bar + Search + View Switch */}
-      <div className="liquid-glass-surface rounded-[22px] p-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-[18px] bg-[#FAF8F4] dark:bg-[#13151B] border border-stone-900/10 dark:border-white/[0.085] shadow-[inset_0_1px_0_rgba(255,255,255,0.82)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.09)] p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="按文件格式筛选">
           {(
             [
@@ -371,7 +371,7 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
 
       {/* Empty State */}
       {filteredFiles.length === 0 ? (
-        <div className="rounded-[24px] bg-white/75 dark:bg-[#111115] border border-stone-900/8 dark:border-white/[0.08] p-12 text-center space-y-2">
+        <div className="rounded-[22px] bg-[#FAF8F4] dark:bg-[#13151B] border border-stone-900/10 dark:border-white/[0.085] shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_12px_30px_-16px_rgba(28,25,23,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_20px_44px_-20px_rgba(0,0,0,0.85)] p-12 text-center space-y-2">
           <div className="text-sm font-semibold text-stone-900 dark:text-zinc-100">
             没有匹配当前筛选条件的文件
           </div>
@@ -381,15 +381,15 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
         </div>
       ) : layoutMode === 'list' ? (
         /* Editorial List Table */
-        <div className="rounded-[24px] bg-white/85 dark:bg-[#111115] border border-stone-900/8 dark:border-white/[0.09] shadow-xs overflow-hidden">
-          <div className="divide-y divide-stone-900/6 dark:divide-white/[0.06]">
+        <div className="rounded-[22px] bg-[#FAF8F4] dark:bg-[#13151B] border border-stone-900/10 dark:border-white/[0.085] shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_12px_30px_-16px_rgba(28,25,23,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_20px_44px_-20px_rgba(0,0,0,0.85)] overflow-hidden">
+          <div className="divide-y divide-stone-900/7 dark:divide-white/[0.06]">
             {filteredFiles.map((file) => {
               const meta = FORMAT_META[file.format];
               return (
                 <div
                   key={file.id}
                   onClick={() => setPreviewFile(file)}
-                  className="group px-5 py-3.5 hover:bg-[#FAF9F7] dark:hover:bg-[#16161B] transition-colors cursor-pointer flex flex-wrap md:flex-nowrap items-center justify-between gap-4"
+                  className="group px-5 py-3.5 hover:bg-stone-900/[0.03] dark:hover:bg-white/[0.03] transition-colors cursor-pointer flex flex-wrap md:flex-nowrap items-center justify-between gap-4"
                 >
                   <div className="flex items-start gap-3.5 min-w-0 flex-1">
                     <span
@@ -456,10 +456,10 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
               <div
                 key={file.id}
                 onClick={() => setPreviewFile(file)}
-                className="group cursor-pointer rounded-[22px] bg-white/88 dark:bg-[#111115] hover:bg-white dark:hover:bg-[#16161B] border border-stone-900/8 dark:border-white/[0.09] hover:border-stone-900/18 dark:hover:border-white/[0.16] p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                className="group cursor-pointer rounded-[22px] bg-[#FAF8F4] dark:bg-[#13151B] hover:bg-white dark:hover:bg-[#171922] border border-stone-900/10 dark:border-white/[0.085] hover:border-stone-900/20 dark:hover:border-white/[0.18] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_12px_28px_-16px_rgba(28,25,23,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_18px_40px_-20px_rgba(0,0,0,0.85)] transition-all flex flex-col justify-between gap-4"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular text-stone-500 dark:text-zinc-400">
+                  <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-stone-500 dark:text-zinc-400">
                     <span className="font-semibold" style={{ color: meta.accent }}>
                       {meta.short} · {file.folderLabel}
                     </span>
@@ -486,7 +486,7 @@ export const SpaceFilesLibrary: React.FC<SpaceFilesLibraryProps> = ({
                 </div>
 
                 <div className="pt-3 border-t border-stone-900/8 dark:border-white/[0.07] flex items-center justify-between text-xs">
-                  <span className="font-mono-tabular text-stone-500 dark:text-zinc-400">
+                  <span className="tabular-nums text-stone-500 dark:text-zinc-400">
                     {file.sizeLabel}
                   </span>
                   <span className="inline-flex items-center gap-1 font-semibold text-stone-900 dark:text-[#F3F2EE] group-hover:translate-x-0.5 transition-transform">

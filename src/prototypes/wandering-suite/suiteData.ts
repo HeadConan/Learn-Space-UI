@@ -1,17 +1,18 @@
 export type PrototypeGroupId = 'knowledge' | 'practice' | 'evaluation';
 
 export type WanderingSceneId =
-  | 'recall'
-  | 'assessment'
-  | 'production'
-  | 'simulation'
-  | 'review'
-  | 'exploration';
+  | 'vocabulary'
+  | 'reading'
+  | 'writing'
+  | 'speaking'
+  | 'mock-exam'
+  | 'report'
+  | 'concept-map';
 
 export interface PrototypeEntryMeta {
   id: WanderingSceneId;
   code: string;
-  route: `/wandering/${WanderingSceneId}`;
+  route: `/toefl/${WanderingSceneId}`;
   name: string;
   sceneType: string;
   group: PrototypeGroupId;
@@ -29,57 +30,69 @@ export const PROTOTYPE_GROUPS: { id: PrototypeGroupId; label: string; subtitle: 
   {
     id: 'practice',
     label: 'Practice',
-    subtitle: 'Active comprehension, annotation, and timed oral production',
+    subtitle: 'Active reading, academic writing, and timed speaking studios',
   },
   {
     id: 'evaluation',
     label: 'Evaluation',
-    subtitle: 'Proctored test discipline and diagnostic next-step routing',
+    subtitle: 'Proctored mock exam discipline and diagnostic score reporting',
   },
 ];
 
 export const PROTOTYPE_CATALOG: PrototypeEntryMeta[] = [
   {
-    id: 'recall',
+    id: 'vocabulary',
     code: 'P01',
-    route: '/wandering/recall',
-    name: 'Vocabulary Recall Canvas',
-    sceneType: 'Spatial Recall Surface',
+    route: '/toefl/vocabulary',
+    name: 'Vocabulary Canvas',
+    sceneType: 'Spatial Word Table',
     group: 'knowledge',
     shortDescription:
-      'A freeform vocabulary table where cards can be grouped, revealed, staged for review, and reorganized by the agent by meaning or recall urgency.',
+      'A freeform vocabulary table where cards can be grouped, revealed, staged for review, and reorganized by the agent by meaning or mastery.',
     surfacePrimitive: 'Draggable Spatial Cards + Staging Tray',
     accentHex: '#D97757',
   },
   {
-    id: 'exploration',
+    id: 'concept-map',
     code: 'P06',
-    route: '/wandering/exploration',
-    name: 'Knowledge Exploration Canvas',
-    sceneType: 'Agent-Steered Concept Map',
+    route: '/toefl/concept-map',
+    name: 'Concept Map Canvas',
+    sceneType: 'Agent-Steered Graph',
     group: 'knowledge',
     shortDescription:
-      'An interactive argument and concept canvas with live topic direction, editable nodes, semantic links, and agent synthesis blocks.',
+      'An interactive argument and concept map with live topic direction, editable nodes, semantic links, and agent synthesis blocks.',
     surfacePrimitive: 'Connected Node Graph + Region Frames',
     accentHex: '#60A5FA',
   },
   {
-    id: 'assessment',
+    id: 'reading',
     code: 'P02',
-    route: '/wandering/assessment',
-    name: 'Reading Assessment',
-    sceneType: 'Reusable Source & Question Workspace',
+    route: '/toefl/reading',
+    name: 'TOEFL Reading Workspace',
+    sceneType: 'Editorial Source & Question Lab',
     group: 'practice',
     shortDescription:
-      'An exam-agnostic split reading workspace supporting passage highlighting, margin notes, evidence linking, and six distinct item mechanics.',
-    surfacePrimitive: 'Dual-Pane Document + Multi-Type Engine',
+      'An Agent-generated academic reading workspace supporting ink highlights, margin notes, [■] sentence insertion, and strike-through elimination.',
+    surfacePrimitive: 'Dual-Pane Document + Adaptive Engine',
     accentHex: '#34D399',
   },
   {
-    id: 'production',
+    id: 'writing',
+    code: 'P07',
+    route: '/toefl/writing',
+    name: 'TOEFL Writing Studio',
+    sceneType: 'Monochrome Liquid Glass Composer',
+    group: 'practice',
+    shortDescription:
+      'Integrated Writing (reading + simulated lecture audio) and Academic Discussion studio rendered in monochrome Liquid Glass with Inter / Anthropic Serif toggle.',
+    surfacePrimitive: 'Audio/Thread Deck + CBT Essay Editor',
+    accentHex: '#18181B',
+  },
+  {
+    id: 'speaking',
     code: 'P03',
-    route: '/wandering/production',
-    name: 'Speaking Studio',
+    route: '/toefl/speaking',
+    name: 'TOEFL Speaking Studio',
     sceneType: 'Timed Oral Production Booth',
     group: 'practice',
     shortDescription:
@@ -88,26 +101,26 @@ export const PROTOTYPE_CATALOG: PrototypeEntryMeta[] = [
     accentHex: '#F59E0B',
   },
   {
-    id: 'simulation',
+    id: 'mock-exam',
     code: 'P04',
-    route: '/wandering/simulation',
-    name: 'Exam Simulation',
-    sceneType: 'Proctored CBT Environment',
+    route: '/toefl/mock-exam',
+    name: 'Mock Exam (CBT)',
+    sceneType: 'Proctored Monochrome Exam Runner',
     group: 'evaluation',
     shortDescription:
-      'A high-discipline, distraction-free computer-based test interface with section state, review flags, countdown clock, and submission gates.',
-    surfacePrimitive: 'Strict Split Test Runner',
+      'A distraction-free black-and-white Liquid Glass computer-based exam environment uniting Reading CBT and TOEFL Writing with customizable typography.',
+    surfacePrimitive: 'Strict Split CBT Runner',
     accentHex: '#94A3B8',
   },
   {
-    id: 'review',
+    id: 'report',
     code: 'P05',
-    route: '/wandering/review',
-    name: 'Performance Review',
-    sceneType: 'Diagnostic Action Brief',
+    route: '/toefl/report',
+    name: 'Diagnostic Score Report',
+    sceneType: 'Actionable Skill Brief',
     group: 'evaluation',
     shortDescription:
-      'Turns test outcomes into concrete skill diagnostics, answer explanations, and one-click launches back into targeted Wandering scenes.',
+      'Turns test outcomes into concrete skill diagnostics, answer explanations, and direct launches back into targeted study workspaces.',
     surfacePrimitive: 'Analytical Brief + Drill Router',
     accentHex: '#E879F9',
   },
@@ -911,7 +924,7 @@ export interface SkillMetric {
   statusText: string;
   deltaLabel: string;
   summary: string;
-  targetRoute: `/wandering/${WanderingSceneId}`;
+  targetRoute: `/toefl/${WanderingSceneId}`;
   targetActionLabel: string;
 }
 
@@ -923,7 +936,7 @@ export interface MissedQuestionBrief {
   yourChoice: string;
   correctChoice: string;
   diagnosis: string;
-  actionRoute: `/wandering/${WanderingSceneId}`;
+  actionRoute: `/toefl/${WanderingSceneId}`;
   actionLabel: string;
 }
 
@@ -942,7 +955,7 @@ export const PERFORMANCE_REVIEW_DATA = {
       statusText: 'Solid Anchor',
       deltaLabel: '+6% vs last week',
       summary: 'Accurately tracks primary feedback loops and authorial function.',
-      targetRoute: '/wandering/exploration' as const,
+      targetRoute: '/toefl/concept-map' as const,
       targetActionLabel: 'Map Contrast Signals',
     },
     {
@@ -952,7 +965,7 @@ export const PERFORMANCE_REVIEW_DATA = {
       statusText: 'Needs Precision',
       deltaLabel: '2 misses on caveats',
       summary: 'Occasionally picks general topic sentences instead of the exact empirical proof sentence.',
-      targetRoute: '/wandering/assessment' as const,
+      targetRoute: '/toefl/reading' as const,
       targetActionLabel: 'Drill Evidence Selection',
     },
     {
@@ -962,8 +975,8 @@ export const PERFORMANCE_REVIEW_DATA = {
       statusText: 'Priority Gap',
       deltaLabel: '3 words flagged',
       summary: 'Slow retrieval on precision modifiers (“ephemeral”, “anomalous”, “ubiquitous”).',
-      targetRoute: '/wandering/recall' as const,
-      targetActionLabel: 'Open Recall Tray',
+      targetRoute: '/toefl/vocabulary' as const,
+      targetActionLabel: 'Open Vocabulary Canvas',
     },
     {
       id: 'sk-speaking',
@@ -972,7 +985,7 @@ export const PERFORMANCE_REVIEW_DATA = {
       statusText: 'Improving',
       deltaLabel: '134 WPM steady',
       summary: 'Strong stance openings; concession transitions soften under time pressure.',
-      targetRoute: '/wandering/production' as const,
+      targetRoute: '/toefl/speaking' as const,
       targetActionLabel: 'Record Task 1 Take',
     },
   ] satisfies SkillMetric[],
@@ -987,49 +1000,49 @@ export const PERFORMANCE_REVIEW_DATA = {
   missedItems: [
     {
       id: 'mi-1',
-      questionLabel: 'Assessment Q2 · Evidence Grounding',
+      questionLabel: 'Reading Q2 · Evidence Grounding',
       sourceLabel: 'Urban Heat Islands (P02)',
       skill: 'Empirical Proof Pinpointing',
       yourChoice: 'Selected P02 Sentence 1 (policy background)',
       correctChoice: 'P02 Sentence 2 (Phoenix & Madrid radiometry paradox)',
       diagnosis:
         'Sentence 1 introduces the reflective pavement idea, whereas Sentence 2 supplies the actual field evidence showing pedestrian heat stress rose.',
-      actionRoute: '/wandering/assessment',
-      actionLabel: 'Revisit Passage in Assessment',
+      actionRoute: '/toefl/reading',
+      actionLabel: 'Revisit Passage in Reading Workspace',
     },
     {
       id: 'mi-2',
-      questionLabel: 'Mock 04 · Q2 Rhetorical Purpose',
+      questionLabel: 'Mock Exam · Q2 Rhetorical Purpose',
       sourceLabel: 'Estuarine Sediment Equilibrium',
       skill: 'Counter-Factor Function',
       yourChoice: 'Dams prove halophytic plants fail near freshwater',
       correctChoice: 'Illustrate an external bottleneck disabling accretion',
       diagnosis:
         'Notice the “However” transition: the example introduces an upstream constraint on sediment supply rather than biological intolerance to freshwater.',
-      actionRoute: '/wandering/exploration',
-      actionLabel: 'Inspect Causal Loop on Canvas',
+      actionRoute: '/toefl/concept-map',
+      actionLabel: 'Inspect Causal Loop on Concept Map',
     },
   ] satisfies MissedQuestionBrief[],
   recommendedNextDrills: [
     {
       step: '01',
-      title: 'Clear 3 flagged words in Recall Canvas',
+      title: 'Clear 3 flagged words in Vocabulary Canvas',
       detail: 'Focus on “ubiquitous”, “anomalous”, and “ephemeral” inside the review tray.',
-      route: '/wandering/recall' as const,
-      cta: 'Launch Recall Canvas',
+      route: '/toefl/vocabulary' as const,
+      cta: 'Launch Vocabulary Canvas',
     },
     {
       step: '02',
       title: 'Re-run Evidence Highlighting on Urban Heat Islands',
       detail: 'Practice separating background claims from measured radiometry evidence.',
-      route: '/wandering/assessment' as const,
-      cta: 'Open Reading Assessment',
+      route: '/toefl/reading' as const,
+      cta: 'Open Reading Workspace',
     },
     {
       step: '03',
       title: 'Record a 45s Concession Drill in Speaking Studio',
       detail: 'Use “Admittedly…” + one precision modifier without mid-turn pauses.',
-      route: '/wandering/production' as const,
+      route: '/toefl/speaking' as const,
       cta: 'Enter Speaking Studio',
     },
   ],

@@ -16,7 +16,23 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
+function resolvePort(): number {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg.startsWith('--port=')) {
+      const parsed = Number(arg.slice('--port='.length));
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    } else if (arg === '--port' && i + 1 < args.length) {
+      const parsed = Number(args[i + 1]);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+  }
+  const envPort = Number(process.env.PORT);
+  return Number.isFinite(envPort) && envPort > 0 ? envPort : 3000;
+}
+
+const PORT = resolvePort();
 
 interface TrajectoryEntryInput {
   id: string;
@@ -810,13 +826,52 @@ ${JSON.stringify(existingPairs)}
     }
   });
 
+  type ViteHandler = (
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => void;
+
+  let cachedViteHandler: ViteHandler | null = null;
+  let viteInitError: unknown = null;
+
+  const viteReady: Promise<ViteHandler | null> =
+    process.env.NODE_ENV !== 'production'
+      ? import('vite')
+          .then(({ createServer: createViteServer }) =>
+            createViteServer({
+              server: { middlewareMode: true },
+              appType: 'spa',
+            })
+          )
+          .then((vite) => {
+            cachedViteHandler = vite.middlewares as ViteHandler;
+            return cachedViteHandler;
+          })
+          .catch((err) => {
+            viteInitError = err;
+            console.error('Failed to initialize Vite dev middleware:', err);
+            return null;
+          })
+      : Promise.resolve(null);
+
   if (process.env.NODE_ENV !== 'production') {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
+    app.use(async (req, res, next) => {
+      if (cachedViteHandler) {
+        cachedViteHandler(req, res, next);
+        return;
+      }
+      const handler = await viteReady;
+      if (viteInitError) {
+        next(viteInitError);
+        return;
+      }
+      if (handler) {
+        handler(req, res, next);
+        return;
+      }
+      next();
     });
-    app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));

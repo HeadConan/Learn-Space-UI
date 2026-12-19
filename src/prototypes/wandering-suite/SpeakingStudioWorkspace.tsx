@@ -185,7 +185,7 @@ export const SpeakingStudioWorkspace: React.FC<
   return (
     <div className="h-screen w-screen flex flex-col overflow-hidden studio-ambient-bg text-stone-900 dark:text-[#F3F2EE]">
       <WanderingSceneChrome
-        currentScene="production"
+        currentScene="speaking"
         onNavigate={onNavigate}
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -546,10 +546,10 @@ export const SpeakingStudioWorkspace: React.FC<
           <div className="pt-4 border-t border-stone-900/8 dark:border-white/[0.08]">
             <button
               type="button"
-              onClick={() => onNavigate('/wandering/review')}
+              onClick={() => onNavigate('/toefl/report')}
               className="w-full py-2.5 rounded-xl border border-stone-900/15 dark:border-white/[0.14] text-xs font-medium text-stone-800 dark:text-zinc-200 hover:bg-stone-900/5 dark:hover:bg-white/[0.06] cursor-pointer"
             >
-              Send Latest Take to Performance Review →
+              Send Latest Take to Diagnostic Report →
             </button>
           </div>
         </aside>

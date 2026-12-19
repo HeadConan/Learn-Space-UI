@@ -1,16 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  ArrowRight,
-  BookText,
-  Compass,
-  FileText,
-  FolderOpen,
-  Layers,
-  LayoutGrid,
-  Search,
-  Waypoints,
-} from 'lucide-react';
+import { FileText, Folder, Image as ImageIcon, MessageCircle, X } from 'lucide-react';
 import {
   INITIAL_ARTIFACTS,
   ARTIFACT_TYPE_LABELS,
@@ -21,11 +11,15 @@ import type { CanvasNode } from '../../data/canvasGraph';
 import type { SpaceFileItem } from '../../data/spaceFiles';
 import type { LearnSpaceView } from '../onboarding/ViewSwitchCapsule';
 
+export type SearchCategory = 'all' | 'chat' | 'image' | 'doc' | 'project';
+
 export interface CommandPaletteItem {
   id: string;
-  group: 'Workspace' | 'Artifact Workspace' | 'Notes' | 'Wandering' | 'Canvas' | 'Files';
+  category: Exclude<SearchCategory, 'all'>;
   title: string;
-  subtitle: string;
+  snippet: string;
+  searchText: string;
+  dateLabel: string;
   action: () => void;
 }
 
@@ -44,6 +38,94 @@ interface CommandPaletteModalProps {
   onFocusGridFile: (fileId: string) => void;
 }
 
+const FILTER_TABS: { id: SearchCategory; label: string }[] = [
+  { id: 'all', label: '全部' },
+  { id: 'chat', label: '聊天' },
+  { id: 'image', label: '图像' },
+  { id: 'doc', label: '文档' },
+  { id: 'project', label: '项目' },
+];
+
+/** Clean Markdown syntax characters into calm single-line prose for search previews */
+function stripMarkdown(raw: string): string {
+  return raw
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/^#+\s*/gm, '')
+    .replace(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g, '$1')
+    .replace(/[`*_~>=-]{1,}/g, ' ')
+    .replace(/\[[x\s]\]/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Build a compact snippet centered around the first match occurrence */
+function buildMatchedSnippet(
+  preferredSnippet: string,
+  fullText: string,
+  query: string
+): string {
+  const q = query.trim().toLowerCase();
+  if (!q) return preferredSnippet;
+
+  const prefIdx = preferredSnippet.toLowerCase().indexOf(q);
+  if (prefIdx !== -1) {
+    if (prefIdx <= 34) return preferredSnippet;
+    const start = Math.max(0, prefIdx - 18);
+    return `...${preferredSnippet.slice(start)}`;
+  }
+
+  const fullIdx = fullText.toLowerCase().indexOf(q);
+  if (fullIdx === -1) return preferredSnippet;
+
+  const start = Math.max(0, fullIdx - 18);
+  const end = Math.min(fullText.length, fullIdx + q.length + 52);
+  const prefix = start > 0 ? '...' : '';
+  const suffix = end < fullText.length ? '...' : '';
+  return `${prefix}${fullText.slice(start, end).trim()}${suffix}`;
+}
+
+/** Highlight matching query terms in crisp high-contrast ink */
+function renderHighlightedText(
+  text: string,
+  query: string,
+  isTitle?: boolean
+): React.ReactNode {
+  const trimmed = query.trim();
+  if (!trimmed) return text;
+
+  const lowerText = text.toLowerCase();
+  const lowerQuery = trimmed.toLowerCase();
+  const parts: React.ReactNode[] = [];
+  let cursor = 0;
+
+  while (cursor < text.length) {
+    const idx = lowerText.indexOf(lowerQuery, cursor);
+    if (idx === -1) {
+      parts.push(text.slice(cursor));
+      break;
+    }
+    if (idx > cursor) {
+      parts.push(text.slice(cursor, idx));
+    }
+    const match = text.slice(idx, idx + trimmed.length);
+    parts.push(
+      <span
+        key={`${idx}-${cursor}`}
+        className={
+          isTitle
+            ? 'text-stone-950 dark:text-white underline decoration-stone-400/50 dark:decoration-white/35 underline-offset-2'
+            : 'text-stone-900 dark:text-white/92 font-medium'
+        }
+      >
+        {match}
+      </span>
+    );
+    cursor = idx + trimmed.length;
+  }
+
+  return parts;
+}
+
 export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   open,
   onClose,
@@ -59,101 +141,146 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onFocusGridFile,
 }) => {
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<SearchCategory>('all');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setQuery('');
+      setCategory('all');
       setActiveIndex(0);
-      window.setTimeout(() => inputRef.current?.focus(), 40);
+      window.setTimeout(() => inputRef.current?.focus(), 30);
     }
   }, [open]);
 
   const allEntries = useMemo<CommandPaletteItem[]>(() => {
-    const viewCommands: CommandPaletteItem[] = [
+    const wanderingEntries: CommandPaletteItem[] = wanderingItems.map((it) => {
+      const isFolder = it.kind === 'glass-folder';
+      const isFile = it.kind === 'glass-file';
+      const snippetBase = it.quote || it.subtitle || it.companionPrompt || it.metaLine;
+      const dateLabel = it.timeRange || (isFolder ? '文件夹' : isFile ? '阅读中' : '漫游');
+      return {
+        id: `cmd-wand-${it.id}`,
+        category: isFolder ? 'project' : isFile ? 'doc' : 'chat',
+        title: it.title,
+        snippet: snippetBase,
+        searchText: `${it.title} ${it.subtitle} ${it.metaLine} ${it.quote || ''} ${it.companionPrompt}`,
+        dateLabel,
+        action: () => onFocusWanderingCard(it.id),
+      };
+    });
+
+    const noteEntries: CommandPaletteItem[] = notes.map((n) => {
+      const plainBody = stripMarkdown(n.content);
+      const snippetBase = plainBody.replace(n.title, '').trim() || n.folder;
+      return {
+        id: `cmd-note-${n.id}`,
+        category: 'doc',
+        title: n.title,
+        snippet: snippetBase,
+        searchText: `${n.title} ${n.folder} ${n.tags.join(' ')} ${plainBody}`,
+        dateLabel: n.updatedAt,
+        action: () => onOpenNote(n.id),
+      };
+    });
+
+    const artifactEntries: CommandPaletteItem[] = INITIAL_ARTIFACTS.map((art) => {
+      const cat: Exclude<SearchCategory, 'all'> =
+        art.type === 'image'
+          ? 'image'
+          : art.type === 'presentation' || art.type === 'code'
+            ? 'project'
+            : 'doc';
+      return {
+        id: `cmd-art-${art.id}`,
+        category: cat,
+        title: art.displayTitle || art.name,
+        snippet: `${art.name} · ${ARTIFACT_TYPE_LABELS[art.type]}`,
+        searchText: `${art.name} ${art.displayTitle} ${ARTIFACT_TYPE_LABELS[art.type]} ${art.sizeLabel}`,
+        dateLabel: art.updatedAt || art.sizeLabel,
+        action: () => onOpenArtifactWorkspace(art.id),
+      };
+    });
+
+    const fileEntries: CommandPaletteItem[] = spaceFiles.map((f) => {
+      const cat: Exclude<SearchCategory, 'all'> =
+        f.format === 'image' || f.format === 'canvas' ? 'image' : 'doc';
+      return {
+        id: `cmd-file-${f.id}`,
+        category: cat,
+        title: f.name,
+        snippet: f.summary || f.folderLabel,
+        searchText: `${f.name} ${f.summary} ${f.folderLabel} ${f.extension}`,
+        dateLabel: f.updatedAt,
+        action: () => onFocusGridFile(f.id),
+      };
+    });
+
+    const canvasEntries: CommandPaletteItem[] = canvasNodes.map((n) => ({
+      id: `cmd-canvas-${n.id}`,
+      category: 'image',
+      title: n.title,
+      snippet: `${n.domain} · ${n.summary || '认知轨迹节点'}`,
+      searchText: `${n.title} ${n.domain} ${n.summary || ''}`,
+      dateLabel: n.timeLabel,
+      action: () => onFocusCanvasNode(n.id),
+    }));
+
+    const projectCommands: CommandPaletteItem[] = [
       {
         id: 'cmd-open-artifact-ws',
-        group: 'Workspace',
-        title: 'Open Artifact Workspace · Research Space',
-        subtitle: 'Paper.pdf, Notes.md, Diagram.png & Global Agent Intelligence',
+        category: 'project',
+        title: 'Research Space 多文档工作台',
+        snippet: 'Paper.pdf、Notes.md、Diagram.png 与共享推理空间',
+        searchText: 'Research Space Artifact Workspace Paper Notes Diagram 多文档 工作台',
+        dateLabel: '工作台',
         action: () => onOpenArtifactWorkspace('art-paper-pdf'),
       },
       {
         id: 'cmd-view-wandering',
-        group: 'Workspace',
-        title: 'Switch to Wandering Mode',
-        subtitle: 'Spatial exploration desktop',
+        category: 'project',
+        title: 'Wandering Mode 漫游桌面',
+        snippet: '自由拖拽色块、触发物理碰撞与灵感漫游',
+        searchText: 'Wandering Mode 漫游桌面 空间探索',
+        dateLabel: '视图',
         action: () => onSwitchView('wandering'),
       },
       {
+        id: 'cmd-view-grid',
+        category: 'project',
+        title: 'Grid View 空间概览',
+        snippet: '目标聚焦、跨领域探索、思考沉淀与资料库',
+        searchText: 'Grid View 网格 空间概览 资料库',
+        dateLabel: '视图',
+        action: () => onSwitchView('grid'),
+      },
+      {
         id: 'cmd-view-notes',
-        group: 'Workspace',
-        title: 'Switch to Notes Studio',
-        subtitle: 'Obsidian-style bidirectional Markdown notes',
+        category: 'project',
+        title: 'Notes 双向笔记工作室',
+        snippet: 'Markdown 双链笔记、反链索引与知识卡片',
+        searchText: 'Notes Studio 双向笔记 Markdown 双链',
+        dateLabel: '视图',
         action: () => onSwitchView('notes'),
       },
       {
         id: 'cmd-view-canvas',
-        group: 'Workspace',
-        title: 'Switch to Canvas View',
-        subtitle: 'Cross-domain knowledge evolution graph',
+        category: 'project',
+        title: 'Canvas View 认知轨迹',
+        snippet: '跨学科概念演化与思维关联图谱',
+        searchText: 'Canvas View 认知轨迹 图谱 演化',
+        dateLabel: '视图',
         action: () => onSwitchView('canvas'),
-      },
-      {
-        id: 'cmd-view-grid',
-        group: 'Workspace',
-        title: 'Switch to Grid View',
-        subtitle: 'Goal, Explore, Reflect & File Library',
-        action: () => onSwitchView('grid'),
       },
     ];
 
-    const artifactEntries: CommandPaletteItem[] = INITIAL_ARTIFACTS.map((art) => ({
-      id: `cmd-art-${art.id}`,
-      group: 'Artifact Workspace',
-      title: `${art.name} — ${art.displayTitle}`,
-      subtitle: `${ARTIFACT_TYPE_LABELS[art.type]} · ${art.sizeLabel}`,
-      action: () => onOpenArtifactWorkspace(art.id),
-    }));
-
-    const noteEntries: CommandPaletteItem[] = notes.map((n) => ({
-      id: `cmd-note-${n.id}`,
-      group: 'Notes',
-      title: n.title,
-      subtitle: `${n.folder} · ${n.updatedAt}`,
-      action: () => onOpenNote(n.id),
-    }));
-
-    const wanderingEntries: CommandPaletteItem[] = wanderingItems.map((it) => ({
-      id: `cmd-wand-${it.id}`,
-      group: 'Wandering',
-      title: it.title,
-      subtitle: it.subtitle || it.metaLine,
-      action: () => onFocusWanderingCard(it.id),
-    }));
-
-    const canvasEntries: CommandPaletteItem[] = canvasNodes.map((n) => ({
-      id: `cmd-canvas-${n.id}`,
-      group: 'Canvas',
-      title: n.title,
-      subtitle: `${n.domain} · ${n.timeLabel}`,
-      action: () => onFocusCanvasNode(n.id),
-    }));
-
-    const fileEntries: CommandPaletteItem[] = spaceFiles.slice(0, 12).map((f) => ({
-      id: `cmd-file-${f.id}`,
-      group: 'Files',
-      title: f.name,
-      subtitle: `${f.extension.toUpperCase()} · ${f.folderLabel}`,
-      action: () => onFocusGridFile(f.id),
-    }));
-
     return [
-      ...viewCommands,
-      ...artifactEntries,
-      ...noteEntries,
       ...wanderingEntries,
+      ...noteEntries,
+      ...projectCommands,
+      ...artifactEntries,
       ...canvasEntries,
       ...fileEntries,
     ];
@@ -171,32 +298,61 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   ]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return allEntries.slice(0, 14);
-    return allEntries
-      .filter(
-        (item) =>
-          item.title.toLowerCase().includes(q) ||
-          item.subtitle.toLowerCase().includes(q) ||
-          item.group.toLowerCase().includes(q)
-      )
-      .slice(0, 18);
-  }, [allEntries, query]);
+    const byCategory =
+      category === 'all'
+        ? allEntries
+        : allEntries.filter((item) => item.category === category);
 
-  const renderGroupIcon = (group: CommandPaletteItem['group']) => {
-    switch (group) {
-      case 'Artifact Workspace':
-        return <Layers className="w-3.5 h-3.5 text-stone-700 dark:text-[#D97757] shrink-0" />;
-      case 'Notes':
-        return <BookText className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400 shrink-0" />;
-      case 'Wandering':
-        return <Compass className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400 shrink-0" />;
-      case 'Canvas':
-        return <Waypoints className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400 shrink-0" />;
-      case 'Files':
-        return <FolderOpen className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400 shrink-0" />;
-      default:
-        return <LayoutGrid className="w-3.5 h-3.5 text-stone-600 dark:text-zinc-400 shrink-0" />;
+    const q = query.trim().toLowerCase();
+    if (!q) return byCategory.slice(0, 12);
+
+    return byCategory
+      .filter((item) => item.searchText.toLowerCase().includes(q))
+      .slice(0, 18);
+  }, [allEntries, category, query]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [category, query]);
+
+  useEffect(() => {
+    const el = listRef.current?.querySelector<HTMLElement>(
+      `[data-search-idx="${activeIndex}"]`
+    );
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex]);
+
+  const renderCategoryIcon = (cat: CommandPaletteItem['category']) => {
+    const cls = 'w-[18px] h-[18px] stroke-[1.6] text-stone-500 dark:text-white/68 shrink-0';
+    switch (cat) {
+      case 'chat':
+        return <MessageCircle className={cls} />;
+      case 'image':
+        return <ImageIcon className={cls} />;
+      case 'doc':
+        return <FileText className={cls} />;
+      case 'project':
+        return <Folder className={cls} />;
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((i) => Math.min(Math.max(0, filtered.length - 1), i + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((i) => Math.max(0, i - 1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const chosen = filtered[activeIndex];
+      if (chosen) {
+        chosen.action();
+        onClose();
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
     }
   };
 
@@ -207,103 +363,144 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.14 }}
+          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
           onClick={onClose}
-          className="fixed inset-0 z-50 bg-stone-950/28 dark:bg-black/65 backdrop-blur-[4px] flex items-start justify-center pt-20 px-4"
+          className="fixed inset-0 z-50 bg-stone-950/28 dark:bg-black/68 backdrop-blur-[6px] flex items-start justify-center pt-[12vh] px-4"
         >
           <motion.div
-            initial={{ opacity: 0, y: -6, scale: 0.99 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="全局搜索"
+            initial={{ opacity: 0, y: -10, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.99 }}
-            transition={{ duration: 0.14 }}
+            exit={{ opacity: 0, y: -8, scale: 0.985 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-2xl bg-white dark:bg-[#111115] border border-stone-900/15 dark:border-white/[0.12] shadow-2xl overflow-hidden"
+            className="w-full max-w-[680px] rounded-[24px] bg-white/96 dark:bg-[#121213] border border-stone-900/10 dark:border-white/[0.08] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.22)] dark:shadow-[0_32px_80px_-14px_rgba(0,0,0,0.72)] overflow-hidden"
           >
-            <div className="px-4 py-3 border-b border-stone-900/8 dark:border-white/[0.08] flex items-center gap-2.5">
-              <Search className="w-4 h-4 text-stone-400 dark:text-zinc-500 shrink-0" />
+            {/* Top Query Row */}
+            <div className="px-6 pt-5 pb-3.5 flex items-center gap-4">
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setActiveIndex(0);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    setActiveIndex((i) =>
-                      Math.min(Math.max(0, filtered.length - 1), i + 1)
-                    );
-                  } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    setActiveIndex((i) => Math.max(0, i - 1));
-                  } else if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const chosen = filtered[activeIndex];
-                    if (chosen) {
-                      chosen.action();
-                      onClose();
-                    }
-                  } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    onClose();
-                  }
-                }}
-                placeholder="Jump to artifact, note, card, canvas node, or view..."
-                className="flex-1 bg-transparent text-sm text-stone-950 dark:text-zinc-100 placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none"
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="搜索对话、笔记、文档或项目..."
+                className="flex-1 min-w-0 bg-transparent text-[17px] leading-snug tracking-[0.005em] text-stone-900 dark:text-[#F5F5F7] placeholder:text-stone-400 dark:placeholder:text-white/30 focus:outline-none"
               />
-              <kbd className="font-mono-tabular text-[10.5px] px-1.5 py-0.5 rounded bg-stone-100 dark:bg-white/[0.07] border border-stone-900/10 dark:border-white/[0.09] text-stone-500 dark:text-zinc-400">
-                ESC
-              </kbd>
+
+              <div className="flex items-center gap-3.5 shrink-0">
+                {query.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery('');
+                        inputRef.current?.focus();
+                      }}
+                      className="text-[13.5px] font-medium text-stone-600 hover:text-stone-950 dark:text-white/68 dark:hover:text-white transition-colors whitespace-nowrap"
+                    >
+                      清除
+                    </button>
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-px bg-stone-900/12 dark:bg-white/[0.14]"
+                    />
+                  </>
+                )}
+                <button
+                  type="button"
+                  aria-label="关闭搜索"
+                  onClick={onClose}
+                  className="p-1 -mr-1 rounded-full text-stone-500 hover:text-stone-900 dark:text-white/58 dark:hover:text-white transition-colors"
+                >
+                  <X className="w-[18px] h-[18px] stroke-[1.75]" />
+                </button>
+              </div>
             </div>
 
-            <div className="max-h-80 overflow-y-auto p-1.5">
-              {filtered.map((item, idx) => {
-                const selected = idx === activeIndex;
+            {/* Category Filter Tabs */}
+            <div
+              role="tablist"
+              aria-label="搜索分类"
+              className="px-5 pb-3.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+            >
+              {FILTER_TABS.map((tab) => {
+                const active = category === tab.id;
                 return (
                   <button
-                    key={item.id}
+                    key={tab.id}
                     type="button"
+                    role="tab"
+                    aria-selected={active}
                     onClick={() => {
-                      item.action();
-                      onClose();
+                      setCategory(tab.id);
+                      inputRef.current?.focus();
                     }}
-                    className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between gap-3 text-xs transition-colors ${
-                      selected
-                        ? 'bg-stone-900 text-white dark:bg-[#F3F2EE] dark:text-[#0B0B0E]'
-                        : 'text-stone-800 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-white/[0.06]'
+                    className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      active
+                        ? 'bg-stone-900/[0.08] text-stone-950 dark:bg-white/[0.11] dark:text-[#F5F5F7]'
+                        : 'text-stone-500 hover:text-stone-900 hover:bg-stone-900/[0.04] dark:text-white/46 dark:hover:text-white/85 dark:hover:bg-white/[0.05]'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {renderGroupIcon(item.group)}
-                      <div className="min-w-0">
-                        <div className="font-medium truncate">{item.title}</div>
-                        <div
-                          className={`text-[11px] truncate ${
-                            selected
-                              ? 'text-stone-300 dark:text-stone-600'
-                              : 'text-stone-500 dark:text-zinc-400'
-                          }`}
-                        >
-                          {item.group} · {item.subtitle}
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowRight
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        selected
-                          ? 'text-stone-300 dark:text-stone-600'
-                          : 'text-stone-400 dark:text-zinc-500'
-                      }`}
-                    />
+                    {tab.label}
                   </button>
                 );
               })}
+            </div>
 
-              {filtered.length === 0 && (
-                <div className="px-3 py-6 text-center text-xs text-stone-400 dark:text-zinc-500">
-                  No matching items across Learn Space.
+            {/* Results List */}
+            <div
+              ref={listRef}
+              className="px-3 pb-4 max-h-[380px] min-h-[168px] overflow-y-auto"
+            >
+              {filtered.length > 0 ? (
+                <div className="flex flex-col gap-0.5">
+                  {filtered.map((item, idx) => {
+                    const selected = idx === activeIndex;
+                    const displaySnippet = buildMatchedSnippet(
+                      item.snippet,
+                      item.searchText,
+                      query
+                    );
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        data-search-idx={idx}
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        onClick={() => {
+                          item.action();
+                          onClose();
+                        }}
+                        className={`w-full text-left px-3.5 py-3 rounded-[14px] flex items-center gap-3.5 transition-colors duration-150 ${
+                          selected
+                            ? 'bg-stone-900/[0.06] dark:bg-white/[0.09]'
+                            : 'bg-transparent hover:bg-stone-900/[0.04] dark:hover:bg-white/[0.05]'
+                        }`}
+                      >
+                        {renderCategoryIcon(item.category)}
+
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[14.5px] font-medium leading-[1.35] text-stone-900 dark:text-[#F2F2F4] truncate">
+                            {renderHighlightedText(item.title, query, true)}
+                          </div>
+                          <div className="mt-0.5 text-[13px] leading-[1.4] text-stone-500 dark:text-white/44 truncate">
+                            {renderHighlightedText(displaySnippet, query, false)}
+                          </div>
+                        </div>
+
+                        <span className="text-[12.5px] text-stone-400 dark:text-white/38 tabular-nums whitespace-nowrap shrink-0 self-start pt-0.5">
+                          {item.dateLabel}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="py-12 text-center text-[13.5px] text-stone-400 dark:text-white/42">
+                  未找到与“{query.trim()}”相关的内容
                 </div>
               )}
             </div>

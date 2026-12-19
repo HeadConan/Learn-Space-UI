@@ -213,7 +213,7 @@ export const ReadingAssessmentWorkspace: React.FC<
   return (
     <div className="h-screen w-screen flex flex-col overflow-hidden bg-[#F4F2EC] dark:bg-[#070709] text-stone-900 dark:text-[#F3F2EE]">
       <WanderingSceneChrome
-        currentScene="assessment"
+        currentScene="reading"
         onNavigate={onNavigate}
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -271,15 +271,15 @@ export const ReadingAssessmentWorkspace: React.FC<
           </div>
 
           <a
-            href="/preview"
+            href="/toefl/components"
             onClick={(e) => {
               e.preventDefault();
-              onNavigate('/preview');
+              onNavigate('/toefl/components');
             }}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-stone-900/10 dark:border-white/[0.1] text-[11px] font-medium text-stone-600 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             <Wrench className="w-3 h-3" />
-            <span>Inspect Atoms (/preview)</span>
+            <span>Components</span>
           </a>
         </div>
       </div>
@@ -428,10 +428,10 @@ export const ReadingAssessmentWorkspace: React.FC<
                 </p>
                 <button
                   type="button"
-                  onClick={() => onNavigate('/wandering/review')}
+                  onClick={() => onNavigate('/toefl/report')}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B85435] dark:text-[#E28564] hover:underline cursor-pointer"
                 >
-                  <span>Open Performance Review</span>
+                  <span>Open Diagnostic Report</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>

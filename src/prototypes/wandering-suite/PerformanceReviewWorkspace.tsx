@@ -27,7 +27,7 @@ export const PerformanceReviewWorkspace: React.FC<
   return (
     <div className="h-screen w-screen flex flex-col overflow-hidden bg-[#F5F3EE] dark:bg-[#08080B] text-stone-900 dark:text-[#F3F2EE]">
       <WanderingSceneChrome
-        currentScene="review"
+        currentScene="report"
         onNavigate={onNavigate}
         theme={theme}
         onToggleTheme={onToggleTheme}

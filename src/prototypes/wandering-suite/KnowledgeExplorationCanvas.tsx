@@ -212,7 +212,7 @@ export const KnowledgeExplorationCanvas: React.FC<
   return (
     <div className="h-screen w-screen flex flex-col overflow-hidden studio-ambient-bg text-stone-900 dark:text-[#F3F2EE]">
       <WanderingSceneChrome
-        currentScene="exploration"
+        currentScene="concept-map"
         onNavigate={onNavigate}
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -509,7 +509,7 @@ export const KnowledgeExplorationCanvas: React.FC<
                       {node.id === 'en-5' && (
                         <button
                           type="button"
-                          onClick={() => onNavigate('/wandering/production')}
+                          onClick={() => onNavigate('/toefl/speaking')}
                           className="text-[#B85435] dark:text-[#E89373] hover:underline cursor-pointer"
                         >
                           Practice Oral Thesis →
