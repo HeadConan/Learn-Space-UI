@@ -193,12 +193,44 @@ export const FloatingVoiceCapsule: React.FC<FloatingVoiceCapsuleProps> = ({
     return WANDERING_QUICK_ACTIONS;
   }, [activeView, gridOrientation]);
 
+  useEffect(() => {
+    const onVoiceToggle = () => {
+      toggleHandsFree();
+      setPanelOpen((v) => (mode === 'idle' ? true : !v));
+    };
+    window.addEventListener('learnspace:voice-toggle', onVoiceToggle);
+    return () => window.removeEventListener('learnspace:voice-toggle', onVoiceToggle);
+  }, [toggleHandsFree, mode]);
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('learnspace:voice-state', {
+        detail: { active: mode !== 'idle' },
+      })
+    );
+  }, [mode]);
+
   if (!enabled) return null;
+
+  const isDockedInAgent =
+    rightDrawerOpen || (isWorkspaceOpen && workspaceSplitMode !== 'pdf-focus');
+
+  // When docked inside the Agent composer, keep the floating pill hidden while idle
+  // so it never overlaps recent conversations or the composer.
+  const hideFloatingChrome =
+    isDockedInAgent &&
+    mode === 'idle' &&
+    !panelOpen &&
+    !error &&
+    !recentCrystallized &&
+    !pendingTop2;
 
   const positionClass = isWorkspaceOpen
     ? workspaceSplitMode === 'pdf-focus'
       ? 'bottom-5 left-1/2 -translate-x-1/2 items-center'
-      : 'bottom-[136px] right-7 items-end'
+      : workspaceSplitMode === 'split'
+        ? 'bottom-5 left-1/4 -translate-x-1/2 items-center'
+        : 'bottom-5 left-1/2 -translate-x-1/2 items-center'
     : rightDrawerOpen
       ? 'bottom-5 left-1/2 -translate-x-1/2 md:left-[calc(50%-220px)] items-center'
       : 'bottom-5 left-1/2 -translate-x-1/2 items-center';
@@ -212,6 +244,8 @@ export const FloatingVoiceCapsule: React.FC<FloatingVoiceCapsuleProps> = ({
     Boolean(pendingTop2) ||
     showFallbackSubtitle ||
     (whyOpen && Boolean(latestTrace));
+
+  if (hideFloatingChrome) return null;
 
   return (
     <>

@@ -2,18 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
+  ArrowRight,
   ArrowUpRight,
-  BookOpen,
   Check,
-  ChevronRight,
   Compass,
-  GitBranch,
-  LineChart,
   Loader2,
-  MessageSquare,
   Quote,
   RotateCcw,
-  Search,
   Sparkles,
   Waypoints,
 } from 'lucide-react';
@@ -52,13 +47,6 @@ interface EditorialAgentStreamProps {
     snippet?: string
   ) => void;
 }
-
-const STARTER_STYLES = [
-  { icon: BookOpen, bg: 'bg-[#F5EBE3] dark:bg-[#E28564]/16', color: 'text-[#9C6147] dark:text-[#E89373]' },
-  { icon: Search, bg: 'bg-[#F5E6EA] dark:bg-rose-500/14', color: 'text-[#9E5A6E] dark:text-rose-300' },
-  { icon: LineChart, bg: 'bg-[#F7EBE6] dark:bg-amber-500/14', color: 'text-[#AD6757] dark:text-amber-300' },
-  { icon: GitBranch, bg: 'bg-[#EEEAF4] dark:bg-violet-500/14', color: 'text-[#736494] dark:text-violet-300' },
-];
 
 interface HoveredCitationState {
   msgId: string;
@@ -192,69 +180,57 @@ export const EditorialAgentStream: React.FC<EditorialAgentStreamProps> = ({
 
   if (messages.length === 0) {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-5">
-        <div className="max-w-xl mx-auto space-y-7 pt-1">
-          <div>
-            <p className="text-xs text-stone-500 dark:text-zinc-400 mb-1.5">
-              Rym · 跨空间智识同伴
-            </p>
-            <h2 className="font-display text-[21px] font-semibold tracking-tight text-stone-900 dark:text-[#F3F2EE] text-balance">
-              我们接下来从哪里开始？
-            </h2>
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 pt-8 pb-6 flex flex-col">
+        <div className="max-w-lg w-full mx-auto flex flex-col">
+          <p className="text-[12px] tracking-[0.01em] text-stone-500 dark:text-white/44">
+            Rym · 跨空间智识同伴
+          </p>
+          <h2 className="mt-2 font-display text-[22px] sm:text-[23px] font-semibold tracking-[-0.02em] text-stone-900 dark:text-[#F4F4F6] text-balance">
+            我们接下来从哪里开始？
+          </h2>
 
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {starterPrompts.map((prompt, idx) => {
-                const style = STARTER_STYLES[idx % STARTER_STYLES.length];
-                const Icon = style.icon;
-                return (
-                  <button
-                    key={prompt}
-                    type="button"
-                    onClick={() => onSendPrompt(prompt)}
-                    className="group text-left rounded-2xl bg-[#FAF8F4]/90 dark:bg-[#111115] hover:bg-[#F3EFE6] dark:hover:bg-[#17171E] border border-stone-900/8 dark:border-white/[0.08] hover:border-stone-900/16 dark:hover:border-white/[0.16] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-3.5 transition-all flex flex-col justify-between min-h-[100px] cursor-pointer"
-                  >
-                    <div className="flex items-start justify-between w-full mb-2.5">
-                      <span
-                        className={`w-7 h-7 rounded-lg ${style.bg} ${style.color} flex items-center justify-center shrink-0`}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                      </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500 group-hover:text-stone-800 dark:group-hover:text-[#F3F2EE] group-hover:translate-x-0.5 transition-all" />
-                    </div>
-                    <span className="text-[12.5px] font-medium text-stone-800 dark:text-zinc-200 leading-snug">
-                      {prompt}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-stone-900/8 dark:border-white/[0.08]">
-            <h3 className="text-xs font-semibold text-stone-700 dark:text-zinc-300 mb-2.5">
-              继续最近的跨界对话
-            </h3>
-            <button
-              type="button"
-              onClick={onLoadRecent}
-              className="w-full text-left rounded-2xl bg-[#FAF8F4]/85 dark:bg-[#111115] hover:bg-[#F3EFE6] dark:hover:bg-[#17171E] border border-stone-900/8 dark:border-white/[0.08] hover:border-stone-900/16 dark:hover:border-white/[0.16] px-4 py-3 transition-all flex items-center justify-between gap-3 group cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-8 h-8 rounded-lg bg-stone-900/6 dark:bg-white/[0.06] text-stone-600 dark:text-zinc-300 flex items-center justify-center shrink-0">
-                  <MessageSquare className="w-4 h-4" />
+          {/* Frameless hairline-separated prompt list (Direction A) */}
+          <div className="mt-6 border-t border-stone-900/[0.08] dark:border-white/[0.08] divide-y divide-stone-900/[0.08] dark:divide-white/[0.08]">
+            {starterPrompts.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => onSendPrompt(prompt)}
+                className="group w-full text-left py-3.5 px-1.5 -mx-1.5 rounded-lg hover:bg-stone-900/[0.03] dark:hover:bg-white/[0.035] transition-colors flex items-center justify-between gap-4 cursor-pointer"
+              >
+                <span className="text-[14px] leading-[1.5] text-stone-800 dark:text-white/82 group-hover:text-stone-950 dark:group-hover:text-white transition-colors">
+                  {prompt}
                 </span>
-                <div className="min-w-0">
-                  <div className="text-[13px] font-medium text-stone-900 dark:text-[#F3F2EE] truncate">
-                    {recentTitle}
-                  </div>
-                  <div className="text-[11px] text-stone-500 dark:text-zinc-400 mt-0.5">
-                    {recentTimeAgo} · 点击载入完整溯源流
-                  </div>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-stone-400 dark:text-zinc-500 group-hover:text-stone-800 dark:group-hover:text-[#F3F2EE] group-hover:translate-x-0.5 transition-all shrink-0" />
-            </button>
+                <ArrowRight className="w-3.5 h-3.5 text-stone-400 dark:text-white/30 group-hover:text-stone-900 dark:group-hover:text-white/85 group-hover:translate-x-0.5 transition-all shrink-0" />
+              </button>
+            ))}
           </div>
+
+          {/* Quiet single-line recent thread link */}
+          <button
+            type="button"
+            onClick={onLoadRecent}
+            className="mt-6 group w-full text-left py-2 px-1.5 -mx-1.5 rounded-lg hover:bg-stone-900/[0.03] dark:hover:bg-white/[0.035] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+          >
+            <div className="flex items-center gap-2 min-w-0 text-[12.5px]">
+              <span className="text-stone-400 dark:text-white/40 shrink-0">
+                最近：
+              </span>
+              <span className="text-stone-700 dark:text-white/70 group-hover:text-stone-950 dark:group-hover:text-white truncate transition-colors">
+                {recentTitle}
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-stone-300 dark:text-white/20 shrink-0"
+              >
+                ·
+              </span>
+              <span className="text-stone-400 dark:text-white/38 tabular-nums whitespace-nowrap shrink-0">
+                {recentTimeAgo}
+              </span>
+            </div>
+            <ArrowRight className="w-3.5 h-3.5 text-stone-400 dark:text-white/30 group-hover:text-stone-900 dark:group-hover:text-white/80 group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
         </div>
       </div>
     );

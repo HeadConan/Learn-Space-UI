@@ -23,6 +23,7 @@ import { ExperimentScenario } from '../whiteboard-scenarios/ExperimentScenario';
 import { ReviewScenario } from '../whiteboard-scenarios/ReviewScenario';
 import { LiquidGridWorkspace } from '../grid-liquid/LiquidGridWorkspace';
 import { OnboardingDemoWorkspace } from '../onboarding-demo/OnboardingDemoWorkspace';
+import { DesktopDownloadPage } from '../downloading/DesktopDownloadPage';
 import type { ThemeMode } from '../../components/onboarding/LeftRail';
 
 const CANONICAL_PROTOTYPE_PATHS = new Set([
@@ -53,6 +54,8 @@ const CANONICAL_PROTOTYPE_PATHS = new Set([
   '/onboarding/en',
 ]);
 
+const SELF_THEMED_PATHS = new Set(['/downloading']);
+
 const LEGACY_ROUTE_REDIRECTS: Record<string, string> = {
   '/index': '/toefl',
   '/toefl/index': '/toefl',
@@ -75,6 +78,7 @@ const LEGACY_ROUTE_REDIRECTS: Record<string, string> = {
   '/calculus': '/calculus/index',
   '/whiteboard': '/whiteboard/index',
   '/grid': '/grid/liquid',
+  '/download': '/downloading',
 };
 
 function normalizePathname(rawPath: string): string {
@@ -117,7 +121,7 @@ export const PrototypeSuiteRouter: React.FC = () => {
 
   // Only sync document theme when viewing a prototype route; `/` owns its own theme state in App.tsx
   useEffect(() => {
-    if (!CANONICAL_PROTOTYPE_PATHS.has(pathname)) return;
+    if (!CANONICAL_PROTOTYPE_PATHS.has(pathname) || SELF_THEMED_PATHS.has(pathname)) return;
     document.documentElement.classList.toggle('dark', theme === 'dark');
     document.documentElement.style.colorScheme = theme;
     try {
@@ -341,6 +345,8 @@ export const PrototypeSuiteRouter: React.FC = () => {
       return <OnboardingDemoWorkspace onNavigate={navigate} initialLocale="zh" />;
     case '/onboarding/en':
       return <OnboardingDemoWorkspace onNavigate={navigate} initialLocale="en" />;
+    case '/downloading':
+      return <DesktopDownloadPage onNavigate={navigate} />;
     default:
       return <App />;
   }

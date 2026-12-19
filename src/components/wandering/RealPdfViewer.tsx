@@ -3,6 +3,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ZoomIn,
@@ -46,6 +47,7 @@ interface RealPdfViewerProps {
   activeDoc: PdfCatalogDoc;
   catalog: PdfCatalogDoc[];
   uploadedFile: { name: string; data: Uint8Array } | null;
+  displayLabel?: string;
   annotations: PdfAnnotation[];
   onAddAnnotation: (
     annotation: Omit<PdfAnnotation, 'id' | 'createdAt'>
@@ -659,6 +661,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
   activeDoc,
   catalog,
   uploadedFile,
+  displayLabel,
   annotations,
   onAddAnnotation,
   onUpdateAnnotation,
@@ -674,6 +677,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const docMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
@@ -690,6 +694,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [pendingNote, setPendingNote] = useState<PendingNoteDraft | null>(null);
   const [showSyncedList, setShowSyncedList] = useState(false);
+  const [docMenuOpen, setDocMenuOpen] = useState(false);
 
   const [selectionPopup, setSelectionPopup] = useState<{
     text: string;
@@ -702,7 +707,29 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
   } | null>(null);
 
   const currentDocKey = uploadedFile ? `upload:${uploadedFile.name}` : activeDoc.id;
-  const currentDocLabel = uploadedFile ? uploadedFile.name : activeDoc.shortLabel;
+  const currentDocLabel =
+    displayLabel || (uploadedFile ? uploadedFile.name : activeDoc.shortLabel);
+
+  useEffect(() => {
+    if (!docMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (docMenuRef.current && !docMenuRef.current.contains(e.target as Node)) {
+        setDocMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setDocMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [docMenuOpen]);
 
   const docAnnotations = useMemo(
     () => annotations.filter((a) => a.docId === currentDocKey),
@@ -948,29 +975,104 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
       }}
     >
       {/* Compact Real PDF Toolbar */}
-      <div className="h-11 px-3.5 bg-white/85 dark:bg-[#0B0B0E]/92 backdrop-blur-sm border-b border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
-        {/* Document Picker + Upload */}
-        <div className="flex items-center gap-2 min-w-0">
-          <FileText className="w-3.5 h-3.5 text-stone-500 dark:text-zinc-400 shrink-0" />
-          <select
-            aria-label="切换 PDF 文献"
-            value={uploadedFile ? '__uploaded__' : activeDoc.id}
-            onChange={(e) => {
-              if (e.target.value !== '__uploaded__') {
-                onSelectCatalogDoc(e.target.value);
-              }
-            }}
-            className="text-xs font-medium text-stone-800 dark:text-zinc-200 bg-stone-100/80 dark:bg-[#16161B] hover:bg-stone-100 dark:hover:bg-[#1E1E25] border border-stone-900/8 dark:border-white/[0.1] rounded-lg px-2 py-1 max-w-[200px] truncate focus:outline-none"
-          >
-            {uploadedFile && (
-              <option value="__uploaded__">已上传：{uploadedFile.name}</option>
-            )}
-            {catalog.map((doc) => (
-              <option key={doc.id} value={doc.id}>
-                {doc.shortLabel}
-              </option>
-            ))}
-          </select>
+      <div className="relative z-40 h-11 px-3.5 bg-white/88 dark:bg-[#0B0B0E]/92 backdrop-blur-sm border-b border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+        {/* Document Switcher Menu + Compact Icon Upload */}
+        <div className="flex items-center gap-1 flex-1 min-w-0">
+          <div ref={docMenuRef} className="relative min-w-0 max-w-[260px]">
+            <button
+              type="button"
+              onClick={() => setDocMenuOpen((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={docMenuOpen}
+              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-stone-800 dark:text-zinc-200 bg-stone-900/[0.04] dark:bg-white/[0.04] hover:bg-stone-900/[0.07] dark:hover:bg-white/[0.08] border border-stone-900/[0.08] dark:border-white/[0.09] transition-colors cursor-pointer min-w-0"
+              title={`切换 PDF 文献（当前：${currentDocLabel}）`}
+            >
+              <FileText className="w-3.5 h-3.5 text-stone-500 dark:text-zinc-400 shrink-0" />
+              <span className="truncate flex-1 text-left">{currentDocLabel}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-stone-400 dark:text-zinc-500 shrink-0 transition-transform duration-150 ${
+                  docMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            <AnimatePresence>
+              {docMenuOpen && (
+                <motion.div
+                  role="menu"
+                  initial={{ opacity: 0, y: 4, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
+                  className="absolute left-0 top-9 z-50 w-72 max-w-[calc(100vw-48px)] rounded-xl bg-white/98 dark:bg-[#141419]/98 backdrop-blur-xl border border-stone-900/10 dark:border-white/[0.12] shadow-2xl py-1.5 text-xs overflow-hidden"
+                >
+                  {uploadedFile && (
+                    <>
+                      <div className="px-3 py-2 flex items-center gap-2 text-stone-900 dark:text-[#F3F2EE] bg-stone-900/[0.04] dark:bg-white/[0.05]">
+                        <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-medium">{uploadedFile.name}</div>
+                          <div className="text-[10px] text-stone-500 dark:text-zinc-400">
+                            本地 PDF 文件
+                          </div>
+                        </div>
+                      </div>
+                      <div className="my-1 h-px bg-stone-900/[0.07] dark:bg-white/[0.08]" />
+                    </>
+                  )}
+
+                  <div className="max-h-60 overflow-y-auto no-scrollbar">
+                    {catalog.map((doc) => {
+                      const isSelected = !uploadedFile && doc.id === activeDoc.id;
+                      return (
+                        <button
+                          key={doc.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            onSelectCatalogDoc(doc.id);
+                            setDocMenuOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 flex items-center gap-2 transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-stone-900/[0.05] dark:bg-white/[0.06] text-stone-900 dark:text-[#F3F2EE]'
+                              : 'text-stone-700 dark:text-zinc-300 hover:bg-stone-900/[0.04] dark:hover:bg-white/[0.05]'
+                          }`}
+                        >
+                          <span className="w-3.5 h-3.5 flex items-center justify-center shrink-0">
+                            {isSelected && (
+                              <Check className="w-3.5 h-3.5 text-emerald-500" />
+                            )}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate font-medium">{doc.shortLabel}</div>
+                            <div className="truncate text-[10px] text-stone-500 dark:text-zinc-500">
+                              {doc.meta}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="my-1 h-px bg-stone-900/[0.07] dark:bg-white/[0.08]" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setDocMenuOpen(false);
+                      fileInputRef.current?.click();
+                    }}
+                    className="w-full text-left px-3 py-2 flex items-center gap-2 text-stone-700 dark:text-zinc-200 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-stone-500 dark:text-zinc-400 shrink-0" />
+                    <span className="font-medium">打开本地 PDF…</span>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
           <input
             ref={fileInputRef}
@@ -982,25 +1084,26 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
               e.target.value = '';
             }}
           />
+
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07] transition-colors whitespace-nowrap shrink-0"
-            title="上传本地 PDF 进行实时预览与对话"
+            className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07] transition-colors shrink-0 cursor-pointer"
+            title="打开本地 PDF"
+            aria-label="打开本地 PDF"
           >
-            <Upload className="w-3 h-3" />
-            打开本地 PDF
+            <Upload className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* Page & Zoom Controls */}
+        {/* Page & Zoom Controls (Never Overlap) */}
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="flex items-center gap-0.5 text-[11px] font-mono-tabular text-stone-600 dark:text-zinc-400">
             <button
               type="button"
               onClick={() => jumpToPage(currentPage - 1)}
               disabled={currentPage <= 1}
-              className="p-1 rounded hover:bg-stone-900/6 dark:hover:bg-white/[0.08] disabled:opacity-35"
+              className="p-1 rounded-md hover:bg-stone-900/6 dark:hover:bg-white/[0.08] disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-default"
               title="上一页"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -1012,22 +1115,20 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
               type="button"
               onClick={() => jumpToPage(currentPage + 1)}
               disabled={currentPage >= numPages}
-              className="p-1 rounded hover:bg-stone-900/6 dark:hover:bg-white/[0.08] disabled:opacity-35"
+              className="p-1 rounded-md hover:bg-stone-900/6 dark:hover:bg-white/[0.08] disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-default"
               title="下一页"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <span aria-hidden="true" className="text-stone-300 dark:text-zinc-700 text-xs">
-            |
-          </span>
+          <span aria-hidden="true" className="w-px h-3.5 bg-stone-900/12 dark:bg-white/[0.1]" />
 
           <div className="flex items-center gap-0.5 text-[11px] font-mono-tabular text-stone-600 dark:text-zinc-400">
             <button
               type="button"
               onClick={() => setZoomMultiplier((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
-              className="p-1 rounded hover:bg-stone-900/6 dark:hover:bg-white/[0.08]"
+              className="p-1 rounded-md hover:bg-stone-900/6 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
               title="缩小"
             >
               <ZoomOut className="w-3.5 h-3.5" />
@@ -1035,7 +1136,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
             <button
               type="button"
               onClick={() => setZoomMultiplier(1)}
-              className="px-1.5 py-0.5 rounded hover:bg-stone-900/6 dark:hover:bg-white/[0.08] whitespace-nowrap"
+              className="px-1.5 py-0.5 rounded-md hover:bg-stone-900/6 dark:hover:bg-white/[0.08] whitespace-nowrap transition-colors cursor-pointer"
               title="重置为自适应宽度"
             >
               {Math.round(zoomMultiplier * 100)}%
@@ -1043,7 +1144,7 @@ export const RealPdfViewer: React.FC<RealPdfViewerProps> = ({
             <button
               type="button"
               onClick={() => setZoomMultiplier((z) => Math.min(1.8, Number((z + 0.15).toFixed(2))))}
-              className="p-1 rounded hover:bg-stone-900/6 dark:hover:bg-white/[0.08]"
+              className="p-1 rounded-md hover:bg-stone-900/6 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
               title="放大"
             >
               <ZoomIn className="w-3.5 h-3.5" />

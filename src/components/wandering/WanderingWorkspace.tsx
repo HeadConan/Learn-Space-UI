@@ -176,6 +176,15 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
     [activeDocId]
   );
 
+  const activeTab = useMemo(
+    () => tabs.find((t) => t.id === activeTabId) || tabs[0],
+    [tabs, activeTabId]
+  );
+
+  const activeDisplayLabel = uploadedPdf
+    ? uploadedPdf.name
+    : activeTab?.label || activeDoc.shortLabel;
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -292,55 +301,60 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
       className="absolute inset-0 z-30 bg-[#FAF9F7] dark:bg-[#070709] flex flex-col overflow-hidden"
     >
       {/* Top Prototype Context Tab Bar */}
-      <div className="relative z-20 h-11 px-3 pr-16 border-b border-stone-900/10 dark:border-white/[0.08] bg-[#F4F3EF] dark:bg-[#0B0B0E] flex items-center gap-1.5 shrink-0">
+      <div className="relative z-20 h-11 px-3 border-b border-stone-900/10 dark:border-white/[0.08] bg-[#F4F3EF] dark:bg-[#0B0B0E] flex items-center gap-1.5 shrink-0">
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-stone-900/6 dark:hover:bg-white/[0.07] text-xs font-medium text-stone-700 dark:text-zinc-300 whitespace-nowrap shrink-0 transition-colors"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-stone-900/6 dark:hover:bg-white/[0.07] text-xs font-medium text-stone-700 dark:text-zinc-300 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           title="返回 Wandering 空间桌面"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           桌面
         </button>
 
-        <span aria-hidden="true" className="text-stone-300 dark:text-zinc-700 text-xs mx-0.5">
-          |
-        </span>
+        <span aria-hidden="true" className="w-px h-3.5 bg-stone-900/12 dark:bg-white/[0.1] mx-0.5 shrink-0" />
 
-        {/* Scrollable Tab Strip */}
-        <div className="flex-1 flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
-          {tabs.map((tab) => {
-            const active = tab.id === activeTabId;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => handleSelectTab(tab)}
-                className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition-colors whitespace-nowrap shrink-0 max-w-[160px] ${
-                  active
-                    ? 'bg-white dark:bg-[#16161B] text-stone-900 dark:text-[#F3F2EE] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-stone-900/8 dark:border-white/[0.12]'
-                    : 'text-stone-500 dark:text-zinc-400 hover:text-stone-800 dark:hover:text-zinc-200 hover:bg-stone-900/5 dark:hover:bg-white/[0.05]'
-                }`}
-              >
-                <span className="truncate">{tab.label}</span>
-                {tab.closable && (
-                  <span
-                    role="button"
-                    aria-label="关闭标签"
-                    onClick={(e) => handleCloseTab(tab.id, e)}
-                    className="opacity-60 group-hover:opacity-100 hover:text-stone-900 dark:hover:text-white p-0.5 rounded"
-                  >
-                    <X className="w-2.5 h-2.5" />
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        {/* Scrollable Tab Strip with subtle edge fade */}
+        <div className="relative flex-1 min-w-0 flex items-center gap-1">
+          <div className="flex-1 flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 pr-5">
+            {tabs.map((tab) => {
+              const active = tab.id === activeTabId;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleSelectTab(tab)}
+                  className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition-colors whitespace-nowrap shrink-0 max-w-[168px] cursor-pointer ${
+                    active
+                      ? 'bg-white dark:bg-[#16161B] text-stone-900 dark:text-[#F3F2EE] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-stone-900/8 dark:border-white/[0.12]'
+                      : 'text-stone-500 dark:text-zinc-400 hover:text-stone-800 dark:hover:text-zinc-200 hover:bg-stone-900/5 dark:hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <span className="truncate">{tab.label}</span>
+                  {tab.closable && (
+                    <span
+                      role="button"
+                      aria-label="关闭标签"
+                      onClick={(e) => handleCloseTab(tab.id, e)}
+                      className="opacity-55 group-hover:opacity-100 hover:text-stone-900 dark:hover:text-white p-0.5 rounded"
+                    >
+                      <X className="w-2.5 h-2.5" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-7 top-0 bottom-0 w-7 bg-gradient-to-l from-[#F4F3EF] dark:from-[#0B0B0E] to-transparent"
+          />
 
           <button
             type="button"
             onClick={handleAddTab}
-            className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07] shrink-0"
+            className="relative z-10 p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07] shrink-0 transition-colors cursor-pointer"
             title="新建文献标签页"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -389,6 +403,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
               activeDoc={activeDoc}
               catalog={PDF_CATALOG}
               uploadedFile={uploadedPdf}
+              displayLabel={activeDisplayLabel}
               annotations={annotations}
               onAddAnnotation={(ann) => {
                 onAddAnnotation(ann);
@@ -409,9 +424,24 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
               onSelectCatalogDoc={(docId) => {
                 setUploadedPdf(null);
                 setActiveDocId(docId);
+                const nextDoc = PDF_CATALOG.find((d) => d.id === docId);
+                if (nextDoc) {
+                  setTabs((prev) =>
+                    prev.map((t) =>
+                      t.id === activeTabId
+                        ? { ...t, docId, label: nextDoc.shortLabel }
+                        : t
+                    )
+                  );
+                }
               }}
               onUploadPdf={(name, data) => {
                 setUploadedPdf({ name, data });
+                setTabs((prev) =>
+                  prev.map((t) =>
+                    t.id === activeTabId ? { ...t, label: name } : t
+                  )
+                );
                 showToast(`已载入本地 PDF：${name}`);
               }}
               onQuoteText={(excerpt) => {
@@ -442,20 +472,46 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
             {/* Unified Global Agent Header */}
             <div className="h-11 px-5 border-b border-stone-900/8 dark:border-white/[0.08] flex items-center justify-between shrink-0 relative">
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-display text-[15px] font-semibold text-stone-900 dark:text-[#F3F2EE]">
+                <span className="font-display text-[15px] font-semibold text-stone-900 dark:text-[#F3F2EE] shrink-0">
                   Global Agent
                 </span>
-                <span className="text-[11px] text-stone-500 dark:text-zinc-400 truncate hidden sm:inline">
-                  · {uploadedPdf ? uploadedPdf.name : activeDoc.shortLabel}
-                </span>
+                {splitMode === 'agent-focus' && (
+                  <span className="text-[11px] text-stone-500 dark:text-zinc-400 truncate">
+                    · {activeDisplayLabel}
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onLoadRecentThread(activeDoc.id)}
+                  className="p-1.5 rounded-lg text-stone-500 dark:text-white/52 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                  title="查看最近对话"
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onResetAgentThread}
+                  className="p-1.5 rounded-lg text-stone-500 dark:text-white/52 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                  title="开启新探索对话"
+                >
+                  <SquarePen className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveToCanvas}
+                  className="p-1.5 rounded-lg text-stone-500 dark:text-white/52 hover:text-[#D97757] dark:hover:text-[#E89373] hover:bg-stone-900/6 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                  title="将当前文献发现沉淀至 Canvas"
+                >
+                  <BookMarked className="w-3.5 h-3.5" />
+                </button>
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setMenuOpen((v) => !v)}
-                    className="p-1.5 rounded-lg text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07]"
+                    className="p-1.5 rounded-lg text-stone-500 dark:text-white/52 hover:text-stone-900 dark:hover:text-white hover:bg-stone-900/6 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
                     title="更多选项"
                   >
                     <MoreVertical className="w-4 h-4" />
@@ -505,9 +561,7 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
               recentTimeAgo={activeDoc.recentConversation.timeAgo}
               loading={agentLoading}
               error={agentError}
-              activeContextLabel={
-                uploadedPdf ? uploadedPdf.name : activeDoc.shortLabel
-              }
+              activeContextLabel={activeDisplayLabel}
               onSendPrompt={(prompt) =>
                 onSendAgentMessage(prompt, undefined, docContextPayload)
               }
@@ -539,34 +593,6 @@ export const WanderingWorkspace: React.FC<WanderingWorkspaceProps> = ({
               quotedExcerpt={quotedExcerpt}
               onClearQuotedExcerpt={() => onChangeQuotedExcerpt(null)}
               placeholder='询问关于这篇论文的问题，或键入 @ 引用跨空间卡片、文件与节点…'
-              rightSlot={
-                <div className="flex flex-col items-center justify-between py-0.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onLoadRecentThread(activeDoc.id)}
-                    className="w-8 h-8 rounded-full border border-stone-900/10 dark:border-white/[0.1] bg-white dark:bg-[#16161B] hover:bg-stone-50 dark:hover:bg-[#1E1E25] text-stone-600 dark:text-zinc-300 flex items-center justify-center transition-colors"
-                    title="查看最近对话"
-                  >
-                    <Clock className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onResetAgentThread}
-                    className="w-8 h-8 rounded-full border border-stone-900/10 dark:border-white/[0.1] bg-white dark:bg-[#16161B] hover:bg-stone-50 dark:hover:bg-[#1E1E25] text-stone-600 dark:text-zinc-300 flex items-center justify-center transition-colors"
-                    title="开启新探索对话"
-                  >
-                    <SquarePen className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveToCanvas}
-                    className="w-8 h-8 rounded-lg bg-[#D97757] hover:bg-[#C66546] text-white flex items-center justify-center shadow-sm transition-colors"
-                    title="将当前文献发现沉淀至 Canvas"
-                  >
-                    <BookMarked className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              }
             />
           </div>
         )}

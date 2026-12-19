@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUp,
@@ -8,6 +8,7 @@ import {
   Compass,
   FolderOpen,
   Layers,
+  Mic,
   Quote,
   Search,
   Waypoints,
@@ -77,6 +78,16 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
   const [pickerTab, setPickerTab] = useState<'all' | ContextSourceView>('all');
   const [pickerSearch, setPickerSearch] = useState('');
   const [personaMenuOpen, setPersonaMenuOpen] = useState(false);
+  const [voiceActive, setVoiceActive] = useState(false);
+
+  useEffect(() => {
+    const onVoiceState = (e: Event) => {
+      const detail = (e as CustomEvent<{ active?: boolean }>).detail;
+      setVoiceActive(Boolean(detail?.active));
+    };
+    window.addEventListener('learnspace:voice-state', onVoiceState);
+    return () => window.removeEventListener('learnspace:voice-state', onVoiceState);
+  }, []);
 
   const pinnedIdSet = useMemo(
     () => new Set(pinnedContexts.map((c) => c.id)),
@@ -246,14 +257,14 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
                       ? '当前视角上下文已自动附带 · 点击暂不附带'
                       : '点击重新附带当前视角上下文'
                   }
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition-colors max-w-full cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition-colors max-w-full cursor-pointer border ${
                     autoContextIncluded
-                      ? 'bg-stone-900 dark:bg-[#F3F2EE] text-white dark:text-[#0B0B0E]'
-                      : 'bg-stone-100 dark:bg-white/[0.05] text-stone-500 dark:text-zinc-500 line-through'
+                      ? 'bg-stone-900/[0.06] border-stone-900/[0.08] text-stone-800 dark:bg-white/[0.07] dark:border-white/[0.08] dark:text-white/82 hover:bg-stone-900/[0.1] dark:hover:bg-white/[0.11]'
+                      : 'bg-transparent border-stone-900/[0.06] dark:border-white/[0.06] text-stone-400 dark:text-white/35 line-through'
                   }`}
                 >
-                  <Layers className="w-3 h-3 shrink-0 text-amber-300 dark:text-[#D97757]" />
-                  <span className="truncate max-w-[200px]">
+                  <Layers className="w-3 h-3 shrink-0 text-stone-500 dark:text-[#E28564]" />
+                  <span className="truncate max-w-[210px]">
                     当前：{autoContext.title}
                   </span>
                 </button>
@@ -368,15 +379,33 @@ export const GlobalAgentComposer: React.FC<GlobalAgentComposerProps> = ({
               </button>
             </div>
 
-            <button
-              type="button"
-              disabled={(!inputText.trim() && !quotedExcerpt) || loading}
-              onClick={onSend}
-              className="w-7 h-7 rounded-full bg-stone-900 dark:bg-[#F3F2EE] hover:bg-stone-800 dark:hover:bg-white disabled:bg-stone-300 dark:disabled:bg-white/[0.12] dark:disabled:text-zinc-600 text-white dark:text-[#0B0B0E] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-              title="发送给 Global Agent"
-            >
-              <ArrowUp className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent('learnspace:voice-toggle'))
+                }
+                aria-label={voiceActive ? '结束语音对话' : '开启语音对话'}
+                title={voiceActive ? '正在聆听 · 点击结束' : '开启语音对话'}
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                  voiceActive
+                    ? 'bg-[#D97757] text-white shadow-sm'
+                    : 'bg-stone-900/[0.05] dark:bg-white/[0.06] hover:bg-stone-900/[0.1] dark:hover:bg-white/[0.12] text-stone-600 dark:text-white/70'
+                }`}
+              >
+                <Mic className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                disabled={(!inputText.trim() && !quotedExcerpt) || loading}
+                onClick={onSend}
+                className="w-7 h-7 rounded-full bg-stone-900 dark:bg-[#F3F2EE] hover:bg-stone-800 dark:hover:bg-white disabled:bg-stone-300 dark:disabled:bg-white/[0.12] dark:disabled:text-zinc-600 text-white dark:text-[#0B0B0E] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                title="发送给 Global Agent"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
 
