@@ -8,13 +8,6 @@ import {
   Pause,
   Play,
   History,
-  Compass,
-  Target,
-  Eye,
-  FolderOpen,
-  BookText,
-  Layers,
-  Library,
 } from 'lucide-react';
 import {
   GOAL_ATTENTION_AREAS,
@@ -67,17 +60,6 @@ interface GridViewProps {
   voiceGoalNote?: string | null;
 }
 
-const ORIENTATIONS: {
-  id: GridOrientation;
-  label: string;
-  icon: React.FC<{ className?: string }>;
-}[] = [
-  { id: 'goal', label: 'Goal 目标驱动', icon: Target },
-  { id: 'explore', label: 'Explore 探索驱动', icon: Compass },
-  { id: 'reflect', label: 'Reflect 反思驱动', icon: Eye },
-  { id: 'files', label: 'Files 全部文件', icon: FolderOpen },
-];
-
 export const GridView: React.FC<GridViewProps> = ({
   agentTone,
   orientation,
@@ -117,85 +99,6 @@ export const GridView: React.FC<GridViewProps> = ({
   return (
     <div className="w-full h-full overflow-y-auto px-6 md:px-10 py-6">
       <div className="max-w-6xl mx-auto pb-14">
-        {/* Top Orientation Control Strip + Quiet Contextual Links */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div
-            role="tablist"
-            aria-label="Grid 空间导向切换"
-            className="inline-flex items-center gap-1 p-1 rounded-[14px] bg-stone-900/[0.05] dark:bg-[#111218] border border-stone-900/10 dark:border-white/[0.09]"
-          >
-            {ORIENTATIONS.map((item) => {
-              const Icon = item.icon;
-              const isActive = orientation === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => onChangeOrientation(item.id)}
-                  className={`relative px-3.5 py-2 rounded-[10px] text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? 'text-stone-950 dark:text-[#F4F3EE]'
-                      : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="grid-orientation-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-[10px] bg-white dark:bg-[#1D1E26] border border-stone-900/8 dark:border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(0,0,0,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_4px_12px_rgba(0,0,0,0.45)]"
-                    />
-                  )}
-                  <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
-                  <span className="relative z-10">{item.label}</span>
-                  {item.id === 'files' && (
-                    <span className="relative z-10 tabular-nums text-[11px] text-stone-400 dark:text-zinc-500">
-                      {spaceFiles.length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <nav aria-label="Grid 关联空间入口" className="flex flex-wrap items-center gap-5">
-            {onOpenNotes && (
-              <button
-                type="button"
-                onClick={onOpenNotes}
-                title="Notes（Obsidian 双向笔记）"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-[#F4F3EE] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-              >
-                <BookText className="w-3.5 h-3.5" />
-                <span>Notes 笔记</span>
-              </button>
-            )}
-            {onOpenArtifactWorkspace && (
-              <button
-                type="button"
-                onClick={onOpenArtifactWorkspace}
-                title="Artifact Workspace (Research Space)"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-[#F4F3EE] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Artifact 空间</span>
-              </button>
-            )}
-            {onOpenLiquidGlassMaterials && (
-              <button
-                type="button"
-                onClick={onOpenLiquidGlassMaterials}
-                title="在 Wandering 桌面仅高亮 Liquid Glass 资料与文件夹"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-[#F4F3EE] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-              >
-                <Library className="w-3.5 h-3.5" />
-                <span>Liquid Glass 资料</span>
-              </button>
-            )}
-          </nav>
-        </div>
-
         {/* Orientation Stages */}
         <AnimatePresence mode="wait">
           {orientation === 'goal' && (

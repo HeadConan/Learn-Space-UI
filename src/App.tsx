@@ -20,6 +20,7 @@ import {
   WANDERING_ID_TO_TRAJECTORY,
   type TrajectoryConceptRecord,
 } from './data/trajectoryLog';
+import { converseWithAgent } from './services/agentApi';
 import { useJellyPhysics, type BodyRect } from './components/onboarding/useJellyPhysics';
 import { OnboardingCard } from './components/onboarding/OnboardingCard';
 import { FolderBrowserView } from './components/onboarding/FolderBrowserView';
@@ -1755,31 +1756,23 @@ export default function App() {
         .join('、')}`;
 
       try {
-        const res = await fetch('/api/agent/converse', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            activeView,
-            userPrompt: cleanPrompt,
-            personaMode: agentPersona,
-            agentTone,
-            selectedExcerpt: excerptToSend,
-            documentExcerpt:
-              overrideDocContext?.excerpt || voiceWorkspaceCtx.documentExcerpt,
-            topicTitle:
-              overrideDocContext?.title || voiceWorkspaceCtx.topicTitle,
-            attachedContexts,
-            spaceOverview,
-            recentMessages: nextHistory.map((m) => ({
-              role: m.role,
-              text: m.text,
-            })),
-          }),
+        const data = await converseWithAgent({
+          activeView,
+          userPrompt: cleanPrompt,
+          personaMode: agentPersona,
+          agentTone,
+          selectedExcerpt: excerptToSend,
+          documentExcerpt:
+            overrideDocContext?.excerpt || voiceWorkspaceCtx.documentExcerpt,
+          topicTitle:
+            overrideDocContext?.title || voiceWorkspaceCtx.topicTitle,
+          attachedContexts,
+          spaceOverview,
+          recentMessages: nextHistory.map((m) => ({
+            role: m.role,
+            text: m.text,
+          })),
         });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error || `请求失败 (${res.status})`);
-        }
 
         const personaLabel =
           RYM_PERSONAS.find((p) => p.id === agentPersona)?.label || 'Rym';

@@ -3,21 +3,14 @@ import { ArrowUpRight, RefreshCw, AlertCircle } from 'lucide-react';
 import type { TrajectoryConceptRecord } from '../../data/trajectoryLog';
 import type { GridOrientation } from '../../data/gridContent';
 import type { AgentTone } from '../onboarding/LeftRail';
+import {
+  fetchWeeklyKnowledgeDelta,
+  type KnowledgeDeltaConcept,
+  type KnowledgeDeltaPayload,
+} from '../../services/gridApi';
 import { EditorialPlate } from './EditorialPlate';
 
-export interface KnowledgeDeltaConcept {
-  name: string;
-  sourceTag: string;
-  deltaInsight: string;
-  targetWanderingId: string;
-}
-
-export interface KnowledgeDeltaPayload {
-  headline: string;
-  synthesis: string;
-  topConcepts: KnowledgeDeltaConcept[];
-  nextSpark: string;
-}
+export type { KnowledgeDeltaConcept, KnowledgeDeltaPayload };
 
 interface WeeklyKnowledgeDeltaCardProps {
   trajectory: TrajectoryConceptRecord[];
@@ -51,23 +44,12 @@ export const WeeklyKnowledgeDeltaCard: React.FC<WeeklyKnowledgeDeltaCardProps> =
     setLoading(true);
     setErrorMsg(null);
     try {
-      const res = await fetch('/api/knowledge-delta', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          trajectory,
-          agentTone,
-          orientation,
-        }),
+      const payload = await fetchWeeklyKnowledgeDelta({
+        trajectory,
+        agentTone,
+        orientation,
       });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json?.error || `请求失败 (${res.status})`);
-      }
-      if (!json?.delta) {
-        throw new Error('服务未返回有效的知识增量总结');
-      }
-      setDelta(json.delta as KnowledgeDeltaPayload);
+      setDelta(payload);
     } catch (err: unknown) {
       setErrorMsg(
         err instanceof Error ? err.message : '生成本周知识增量时遇到网络或服务异常'

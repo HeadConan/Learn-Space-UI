@@ -35,7 +35,10 @@ import { INITIAL_SPACE_FILES, type SpaceFileItem } from '../../data/spaceFiles';
 import { INITIAL_ONBOARDING_ITEMS } from '../../data/onboardingItems';
 import { INITIAL_CANVAS_EDGES, INITIAL_CANVAS_NODES } from '../../data/canvasGraph';
 import type { AgentTone, ThemeMode } from '../../components/onboarding/LeftRail';
-import type { KnowledgeDeltaPayload } from '../../components/grid/WeeklyKnowledgeDeltaCard';
+import {
+  fetchWeeklyKnowledgeDelta,
+  type KnowledgeDeltaPayload,
+} from '../../services/gridApi';
 import { LiquidGlassSurface, LiquidRefractionBackdrop } from './LiquidGlassSurface';
 import { LiquidFilesSection } from './LiquidFilesSection';
 
@@ -221,23 +224,14 @@ export const LiquidGridWorkspace: React.FC<LiquidGridWorkspaceProps> = ({
   const refreshKnowledgeDelta = useCallback(async () => {
     setDeltaLoading(true);
     try {
-      const res = await fetch('/api/knowledge-delta', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          trajectory: INITIAL_WEEKLY_TRAJECTORY,
-          agentTone,
-          orientation,
-        }),
+      const nextDelta = await fetchWeeklyKnowledgeDelta({
+        trajectory: INITIAL_WEEKLY_TRAJECTORY,
+        agentTone,
+        orientation,
       });
-      if (!res.ok) throw new Error('offline');
-      const json = await res.json();
-      if (json?.delta) {
-        setDelta(json.delta as KnowledgeDeltaPayload);
-        setDeltaLive(true);
-        return;
-      }
-      throw new Error('empty');
+      setDelta(nextDelta);
+      setDeltaLive(true);
+      return;
     } catch {
       setDelta(buildFallbackDelta(INITIAL_WEEKLY_TRAJECTORY, agentTone, orientation));
       setDeltaLive(false);

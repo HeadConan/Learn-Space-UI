@@ -1,5 +1,5 @@
 import {createRoot} from 'react-dom/client';
-import { PrototypeSuiteRouter } from './prototypes/wandering-suite/PrototypeSuiteRouter.tsx';
+import { AppRouter } from './app/AppRouter.tsx';
 import './index.css';
 
-createRoot(document.getElementById('root')!).render(<PrototypeSuiteRouter />);
+createRoot(document.getElementById('root')!).render(<AppRouter />);

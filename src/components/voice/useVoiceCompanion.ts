@@ -12,6 +12,10 @@ import {
   type VoiceUtteranceSegment,
   type VoiceWeightTier,
 } from '../../data/voicePrototypeScenarios';
+import {
+  crystallizeVoiceTurn,
+  getVoiceLiveWsUrl,
+} from '../../services/voiceApi';
 
 export type VoiceMode =
   | 'idle'
@@ -1421,24 +1425,13 @@ export function useVoiceCompanion({
     ) => {
       const { agentTone: tone, topicTitle: title } = contextMetaRef.current;
       try {
-        const res = await fetch('/api/voice/crystallize', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userTranscript: userText,
-            assistantTranscript: assistantText,
-            topicTitle: excerpt ? `${title} · ${excerpt.docLabel}` : title,
-            boundExcerpt: excerpt?.text || '',
-            agentTone: tone,
-          }),
+        const data = await crystallizeVoiceTurn({
+          userTranscript: userText,
+          assistantTranscript: assistantText,
+          topicTitle: excerpt ? `${title} · ${excerpt.docLabel}` : title,
+          boundExcerpt: excerpt?.text || '',
+          agentTone: tone,
         });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          shouldCrystallize?: boolean;
-          title?: string;
-          detail?: string;
-          color?: PdfAnnotationColor;
-        };
         if (data.shouldCrystallize && data.title) {
           const color = data.color || 'amber';
           const cardId = callbacksRef.current.onAutoCrystallize({
@@ -1592,8 +1585,7 @@ export function useVoiceCompanion({
       wsRef.current.readyState === WebSocket.CLOSING
     ) {
       await new Promise<void>((resolve, reject) => {
-        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const ws = new WebSocket(`${proto}//${location.host}/api/voice/live`);
+        const ws = new WebSocket(getVoiceLiveWsUrl());
         wsRef.current = ws;
         wsReadyRef.current = false;
 

@@ -1,97 +1,39 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import App from '../../App';
-import { PrototypeHubPage } from './PrototypeHubPage';
-import { VocabularyRecallCanvas } from './VocabularyRecallCanvas';
-import { ReadingAssessmentWorkspace } from './ReadingAssessmentWorkspace';
-import { SpeakingStudioWorkspace } from './SpeakingStudioWorkspace';
-import { ExamSimulationWorkspace } from './ExamSimulationWorkspace';
-import { PerformanceReviewWorkspace } from './PerformanceReviewWorkspace';
-import { KnowledgeExplorationCanvas } from './KnowledgeExplorationCanvas';
-import { AtomicPreviewWorkbench } from './AtomicPreviewWorkbench';
-import { CalculusHubPage } from '../calculus-suite/CalculusHubPage';
-import { ExploreWorkspace } from '../calculus-suite/ExploreWorkspace';
-import { ExplainWorkspace } from '../calculus-suite/ExplainWorkspace';
-import { DeriveWorkspace } from '../calculus-suite/DeriveWorkspace';
-import { LabWorkspace } from '../calculus-suite/LabWorkspace';
-import { PracticeWorkspace } from '../calculus-suite/PracticeWorkspace';
-import { ReviewWorkspace } from '../calculus-suite/ReviewWorkspace';
-import { WhiteboardGalleryPage } from '../whiteboard-scenarios/WhiteboardGalleryPage';
-import { ExploreScenario } from '../whiteboard-scenarios/ExploreScenario';
-import { DeriveScenario } from '../whiteboard-scenarios/DeriveScenario';
-import { PracticeScenario } from '../whiteboard-scenarios/PracticeScenario';
-import { ExperimentScenario } from '../whiteboard-scenarios/ExperimentScenario';
-import { ReviewScenario } from '../whiteboard-scenarios/ReviewScenario';
-import { LiquidGridWorkspace } from '../grid-liquid/LiquidGridWorkspace';
-import { OnboardingDemoWorkspace } from '../onboarding-demo/OnboardingDemoWorkspace';
-import { DesktopDownloadPage } from '../downloading/DesktopDownloadPage';
-import { ClaudeAuthPage } from '../../components/auth/ClaudeAuthPage';
-import type { ThemeMode } from '../../components/onboarding/LeftRail';
+import App from '../App';
+import { ClaudeAuthPage } from '../components/auth/ClaudeAuthPage';
+import type { ThemeMode } from '../components/onboarding/LeftRail';
+import { PrototypeHubPage } from '../prototypes/wandering-suite/PrototypeHubPage';
+import { VocabularyRecallCanvas } from '../prototypes/wandering-suite/VocabularyRecallCanvas';
+import { ReadingAssessmentWorkspace } from '../prototypes/wandering-suite/ReadingAssessmentWorkspace';
+import { SpeakingStudioWorkspace } from '../prototypes/wandering-suite/SpeakingStudioWorkspace';
+import { ExamSimulationWorkspace } from '../prototypes/wandering-suite/ExamSimulationWorkspace';
+import { PerformanceReviewWorkspace } from '../prototypes/wandering-suite/PerformanceReviewWorkspace';
+import { KnowledgeExplorationCanvas } from '../prototypes/wandering-suite/KnowledgeExplorationCanvas';
+import { AtomicPreviewWorkbench } from '../prototypes/wandering-suite/AtomicPreviewWorkbench';
+import { CalculusHubPage } from '../prototypes/calculus-suite/CalculusHubPage';
+import { ExploreWorkspace } from '../prototypes/calculus-suite/ExploreWorkspace';
+import { ExplainWorkspace } from '../prototypes/calculus-suite/ExplainWorkspace';
+import { DeriveWorkspace } from '../prototypes/calculus-suite/DeriveWorkspace';
+import { LabWorkspace } from '../prototypes/calculus-suite/LabWorkspace';
+import { PracticeWorkspace } from '../prototypes/calculus-suite/PracticeWorkspace';
+import { ReviewWorkspace } from '../prototypes/calculus-suite/ReviewWorkspace';
+import { WhiteboardGalleryPage } from '../prototypes/whiteboard-scenarios/WhiteboardGalleryPage';
+import { ExploreScenario } from '../prototypes/whiteboard-scenarios/ExploreScenario';
+import { DeriveScenario } from '../prototypes/whiteboard-scenarios/DeriveScenario';
+import { PracticeScenario } from '../prototypes/whiteboard-scenarios/PracticeScenario';
+import { ExperimentScenario } from '../prototypes/whiteboard-scenarios/ExperimentScenario';
+import { ReviewScenario } from '../prototypes/whiteboard-scenarios/ReviewScenario';
+import { LiquidGridWorkspace } from '../prototypes/grid-liquid/LiquidGridWorkspace';
+import { OnboardingDemoWorkspace } from '../prototypes/onboarding-demo/OnboardingDemoWorkspace';
+import { DesktopDownloadPage } from '../prototypes/downloading/DesktopDownloadPage';
+import {
+  CANONICAL_PROTOTYPE_PATHS,
+  LEGACY_ROUTE_REDIRECTS,
+  SELF_THEMED_PATHS,
+  normalizePathname,
+} from './routes';
 
-const CANONICAL_PROTOTYPE_PATHS = new Set([
-  '/toefl',
-  '/toefl/components',
-  '/toefl/vocabulary',
-  '/toefl/reading',
-  '/toefl/writing',
-  '/toefl/speaking',
-  '/toefl/mock-exam',
-  '/toefl/report',
-  '/toefl/concept-map',
-  '/calculus/index',
-  '/calculus/explore',
-  '/calculus/explain',
-  '/calculus/derive',
-  '/calculus/lab',
-  '/calculus/practice',
-  '/calculus/review',
-  '/whiteboard/index',
-  '/whiteboard/explore',
-  '/whiteboard/derive',
-  '/whiteboard/practice',
-  '/whiteboard/experiment',
-  '/whiteboard/review',
-  '/grid/liquid',
-  '/onboarding',
-  '/onboarding/en',
-]);
-
-const SELF_THEMED_PATHS = new Set(['/downloading', '/login', '/register']);
-
-const LEGACY_ROUTE_REDIRECTS: Record<string, string> = {
-  '/index': '/toefl',
-  '/toefl/index': '/toefl',
-  '/preview': '/toefl/components',
-  '/wandering': '/toefl',
-  '/wandering/components': '/toefl/components',
-  '/wandering/vocabulary': '/toefl/vocabulary',
-  '/wandering/reading': '/toefl/reading',
-  '/wandering/writing': '/toefl/writing',
-  '/wandering/speaking': '/toefl/speaking',
-  '/wandering/mock-exam': '/toefl/mock-exam',
-  '/wandering/report': '/toefl/report',
-  '/wandering/concept-map': '/toefl/concept-map',
-  '/wandering/recall': '/toefl/vocabulary',
-  '/wandering/assessment': '/toefl/reading',
-  '/wandering/production': '/toefl/speaking',
-  '/wandering/simulation': '/toefl/mock-exam',
-  '/wandering/review': '/toefl/report',
-  '/wandering/exploration': '/toefl/concept-map',
-  '/calculus': '/calculus/index',
-  '/whiteboard': '/whiteboard/index',
-  '/grid': '/grid/liquid',
-  '/download': '/downloading',
-  '/auth': '/login',
-  '/signin': '/login',
-  '/signup': '/register',
-};
-
-function normalizePathname(rawPath: string): string {
-  if (!rawPath || rawPath === '/') return '/';
-  const trimmed = rawPath.replace(/\/+$/, '') || '/';
-  return LEGACY_ROUTE_REDIRECTS[trimmed] || trimmed;
-}
-
-export const PrototypeSuiteRouter: React.FC = () => {
+export const AppRouter: React.FC = () => {
   const [pathname, setPathname] = useState<string>(() => {
     const raw = window.location.pathname.replace(/\/+$/, '') || '/';
     const canonical = normalizePathname(raw);

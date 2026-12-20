@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, FileText, HelpCircle } from 'lucide-react';
 import {
   CANVAS_ORIGIN_LABELS,
@@ -23,7 +22,6 @@ interface GallerySpecimenProps {
   cardX: number;
   cardY: number;
   boxW: number;
-  boxH: number;
   isSelected: boolean;
   isHovered: boolean;
   isConnectedToActive: boolean;
@@ -33,7 +31,7 @@ interface GallerySpecimenProps {
   openQuestionText?: string;
   cognitiveShift: CanvasCognitiveShiftPair | null;
   highlightSnippet?: string;
-  onHoverChange: (hovered: boolean) => void;
+  onHoverNode: (nodeId: string | null) => void;
   onInspectNode: (nodeId: string) => void;
   onOpenQuestion: (nodeId: string) => void;
   onJumpToWandering: (node: CanvasNode) => void;
@@ -41,15 +39,11 @@ interface GallerySpecimenProps {
   onShiftModeChange?: (nodeId: string, mode: 'now' | 'then') => void;
 }
 
-/**
- * Bespoke crisp SVG Curatorial Diagrams embedded in PDF Facsimile specimens
- * so the 90-specimen scroll maintains rich visual diversity and geometric clarity.
- */
 const SpecimenDiagram: React.FC<{
   kind: CanvasDiagramKind;
   accentHex: string;
   isDark: boolean;
-}> = ({ kind, accentHex, isDark }) => {
+}> = React.memo(({ kind, accentHex, isDark }) => {
   const gridStroke = isDark ? 'rgba(255,255,255,0.11)' : 'rgba(20,20,19,0.09)';
   const axisStroke = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(20,20,19,0.18)';
   const subtleInk = isDark ? 'rgba(255,255,255,0.52)' : 'rgba(20,20,19,0.48)';
@@ -188,7 +182,9 @@ const SpecimenDiagram: React.FC<{
       )}
     </div>
   );
-};
+});
+
+SpecimenDiagram.displayName = 'SpecimenDiagram';
 
 export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
   ({
@@ -203,7 +199,6 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
     cardX,
     cardY,
     boxW,
-    boxH,
     isSelected,
     isHovered,
     isConnectedToActive,
@@ -213,7 +208,7 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
     openQuestionText,
     cognitiveShift,
     highlightSnippet,
-    onHoverChange,
+    onHoverNode,
     onInspectNode,
     onOpenQuestion,
     onJumpToWandering,
@@ -242,101 +237,55 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
     const activeDiagramKind: CanvasDiagramKind | undefined =
       specimen.diagramKind || (specimen.hasVectorDiagram ? 'eigenvector' : undefined);
 
-    const cardIsBelow = cardY >= pinY;
-    const anchorEdgeOffsetY = isL0Compact ? 20 : Math.min(boxH * 0.48, 128);
-    const targetRelX = cardX - pinX;
-    const targetRelY = (cardIsBelow ? cardY - anchorEdgeOffsetY : cardY + anchorEdgeOffsetY) - pinY;
-    const tetherPath = `M 0 0 C 0 ${Math.round(targetRelY * 0.52)}, ${Math.round(targetRelX)} ${Math.round(targetRelY * 0.48)}, ${Math.round(targetRelX)} ${Math.round(targetRelY)}`;
-
     const opacityClass = dimmedBySpotlight
-      ? 'opacity-[0.22] saturate-[0.55]'
+      ? 'opacity-[0.2]'
       : isL0Compact
-        ? 'opacity-88 hover:opacity-100'
+        ? 'opacity-90 hover:opacity-100'
         : isFadedAtL0 && !isSelected && !isHovered
-          ? 'opacity-60'
+          ? 'opacity-65'
           : 'opacity-100';
 
-    const depthScale = dimmedBySpotlight ? 0.97 : 1;
-
-    const tetherStroke =
-      isSelected || isHovered
-        ? isDark
-          ? 'rgba(243,242,238,0.72)'
-          : 'rgba(20,20,19,0.58)'
-        : isConnectedToActive
-          ? accentHex
-          : isDark
-            ? 'rgba(255,255,255,0.22)'
-            : 'rgba(20,20,19,0.22)';
-
-    const renderPinAndTether = () => (
-      <>
-        <svg
-          width="2"
-          height="2"
-          viewBox="0 0 2 2"
-          overflow="visible"
-          style={{ left: pinX, top: pinY, zIndex: isSelected || isHovered ? 23 : 10 }}
-          className="pointer-events-none absolute overflow-visible"
-          aria-hidden="true"
-        >
-          <path
-            d={tetherPath}
-            fill="none"
-            stroke={tetherStroke}
-            strokeWidth={isSelected || isHovered ? 1.25 : 0.9}
-            strokeDasharray={specimen.kind === 'manuscript-folio' ? '2.5 2.5' : undefined}
-          />
-          <circle
-            cx={Math.round(targetRelX)}
-            cy={Math.round(targetRelY)}
-            r={1.7}
-            fill={isSelected ? (isDark ? '#F3F2EE' : '#141413') : accentHex}
-            fillOpacity={0.78}
-          />
-        </svg>
-
-        <button
-          type="button"
-          data-canvas-interactive="true"
-          onClick={(e) => {
-            e.stopPropagation();
-            onInspectNode(node.id);
-          }}
-          aria-label={`定位节点：${node.title}`}
+    const renderPin = () => (
+      <button
+        type="button"
+        data-canvas-interactive="true"
+        onClick={(e) => {
+          e.stopPropagation();
+          onInspectNode(node.id);
+        }}
+        aria-label={`定位节点：${node.title}`}
+        style={{
+          left: pinX,
+          top: pinY,
+          zIndex: isSelected ? 27 : isHovered ? 25 : 14,
+        }}
+        className="group absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center cursor-pointer"
+      >
+        <span
+          className="block rounded-full transition-transform duration-150 group-hover:scale-125"
           style={{
-            left: pinX,
-            top: pinY,
-            zIndex: isSelected ? 27 : isHovered ? 25 : 14,
+            width: isSelected ? 12 : isHero ? 10 : 8,
+            height: isSelected ? 12 : isHero ? 10 : 8,
+            backgroundColor: isSelected
+              ? isDark
+                ? '#F3F2EE'
+                : '#141413'
+              : isDark
+                ? '#0E0E12'
+                : '#FAF6ED',
+            border: `2px solid ${
+              isSelected ? (isDark ? '#F3F2EE' : '#141413') : accentHex
+            }`,
+            boxShadow: isSelected
+              ? isDark
+                ? '0 0 0 4px rgba(243,242,238,0.16)'
+                : '0 0 0 4px rgba(20,20,19,0.10)'
+              : isDark
+                ? '0 1px 4px rgba(0,0,0,0.6)'
+                : '0 1px 3px rgba(20,20,19,0.14)',
           }}
-          className="group absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center cursor-pointer"
-        >
-          <span
-            className="block rounded-full transition-transform duration-150 group-hover:scale-125"
-            style={{
-              width: isSelected ? 12 : isHero ? 10 : 8,
-              height: isSelected ? 12 : isHero ? 10 : 8,
-              backgroundColor: isSelected
-                ? isDark
-                  ? '#F3F2EE'
-                  : '#141413'
-                : isDark
-                  ? '#0E0E12'
-                  : '#FAF6ED',
-              border: `2px solid ${
-                isSelected ? (isDark ? '#F3F2EE' : '#141413') : accentHex
-              }`,
-              boxShadow: isSelected
-                ? isDark
-                  ? '0 0 0 4px rgba(243,242,238,0.16)'
-                  : '0 0 0 4px rgba(20,20,19,0.10)'
-                : isDark
-                  ? '0 1px 6px rgba(0,0,0,0.75)'
-                  : '0 1px 4px rgba(20,20,19,0.16)',
-            }}
-          />
-        </button>
-      </>
+        />
+      </button>
     );
 
     if (isL0Compact) {
@@ -344,21 +293,21 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
         <div
           data-canvas-node="true"
           data-node-id={node.id}
-          className={`transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${opacityClass}`}
-          onMouseEnter={() => onHoverChange(true)}
-          onMouseLeave={() => onHoverChange(false)}
+          className={`transition-opacity duration-150 ${opacityClass}`}
+          onMouseEnter={() => onHoverNode(node.id)}
+          onMouseLeave={() => onHoverNode(null)}
         >
-          {renderPinAndTether()}
+          {renderPin()}
 
           <div
             style={{
               left: cardX,
               top: cardY,
               width: boxW,
-              transform: `translate(-50%, -50%) scale(${depthScale})`,
+              transform: 'translate(-50%, -50%)',
               zIndex: isConnectedToActive ? 17 : 9,
             }}
-            className="absolute select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute select-none"
           >
             <button
               type="button"
@@ -367,16 +316,13 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                 e.stopPropagation();
                 onInspectNode(node.id);
               }}
-              className="w-full px-2.5 py-1.5 rounded-2xl text-left canvas-glass-milestone hover:brightness-[1.03] transition-all cursor-pointer"
+              className="w-full px-2.5 py-1.5 rounded-xl text-left canvas-glass-milestone hover:-translate-y-0.5 transition-transform duration-150 cursor-pointer"
             >
               <div className="flex items-center justify-between gap-1.5">
                 <div className="flex items-center gap-1.5 min-w-0 font-mono-tabular text-[8.5px] tracking-[0.06em] text-stone-500 dark:text-zinc-400">
                   <span
                     className="w-1.5 h-1.5 rounded-full shrink-0"
-                    style={{
-                      backgroundColor: accentHex,
-                      boxShadow: `0 0 6px ${accentHex}88`,
-                    }}
+                    style={{ backgroundColor: accentHex }}
                   />
                   <span className="truncate font-semibold" style={{ color: accentHex }}>
                     {specimen.accessionCode}
@@ -408,7 +354,7 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
         : specimen.kind === 'pdf-facsimile'
           ? 'canvas-glass-node px-3.5 py-3 rounded-[16px]'
           : specimen.kind === 'manuscript-folio'
-            ? `px-2.5 py-2.5 rounded-[14px] transition-all duration-200 ${
+            ? `px-2.5 py-2.5 rounded-[14px] ${
                 isSelected || isHovered || isConnectedToActive
                   ? 'canvas-glass-node'
                   : 'bg-transparent border border-transparent'
@@ -418,57 +364,54 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
     const frameShadow = isUnboxedMarginalia
       ? isSelected
         ? isDark
-          ? 'inset 0 1px 0 rgba(255,255,255,0.2), 0 20px 44px -16px rgba(0,0,0,0.86), 0 0 0 1px rgba(243,242,238,0.45)'
-          : 'inset 0 1px 0 rgba(255,255,255,0.95), 0 18px 40px -18px rgba(20,20,19,0.22), 0 0 0 1px rgba(20,20,19,0.3)'
+          ? 'inset 0 1px 0 rgba(255,255,255,0.2), 0 18px 36px -16px rgba(0,0,0,0.8), 0 0 0 1px rgba(243,242,238,0.45)'
+          : 'inset 0 1px 0 rgba(255,255,255,0.95), 0 14px 32px -16px rgba(20,20,19,0.2), 0 0 0 1px rgba(20,20,19,0.3)'
         : isHovered || isConnectedToActive
           ? isDark
-            ? 'inset 0 1px 0 rgba(255,255,255,0.14), 0 14px 32px -14px rgba(0,0,0,0.72)'
-            : 'inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -16px rgba(20,20,19,0.16)'
+            ? 'inset 0 1px 0 rgba(255,255,255,0.14), 0 12px 26px -14px rgba(0,0,0,0.68)'
+            : 'inset 0 1px 0 rgba(255,255,255,0.9), 0 10px 22px -14px rgba(20,20,19,0.14)'
           : 'none'
       : isSelected
         ? isDark
-          ? `inset 0 1px 0 rgba(255,255,255,0.24), 0 26px 56px -16px rgba(0,0,0,0.92), 0 0 0 1.25px ${shiftMode === 'then' && cognitiveShift ? 'rgba(148,163,184,0.65)' : 'rgba(243,242,238,0.62)'}`
-          : `inset 0 1px 0 rgba(255,255,255,1), 0 24px 48px -18px rgba(20,20,19,0.26), 0 0 0 1.25px ${shiftMode === 'then' && cognitiveShift ? 'rgba(100,116,139,0.55)' : 'rgba(20,20,19,0.55)'}`
+          ? `inset 0 1px 0 rgba(255,255,255,0.22), 0 22px 46px -16px rgba(0,0,0,0.88), 0 0 0 1.25px ${shiftMode === 'then' && cognitiveShift ? 'rgba(148,163,184,0.65)' : 'rgba(243,242,238,0.6)'}`
+          : `inset 0 1px 0 rgba(255,255,255,1), 0 20px 42px -16px rgba(20,20,19,0.24), 0 0 0 1.25px ${shiftMode === 'then' && cognitiveShift ? 'rgba(100,116,139,0.55)' : 'rgba(20,20,19,0.52)'}`
         : isHovered || isConnectedToActive
           ? isDark
-            ? `inset 0 1px 0 rgba(255,255,255,0.2), 0 20px 42px -14px rgba(0,0,0,0.86), 0 0 0 1px ${accentHex}55`
-            : `inset 0 1px 0 rgba(255,255,255,0.98), 0 18px 36px -16px rgba(20,20,19,0.2), 0 0 0 1px ${accentHex}44`
+            ? `inset 0 1px 0 rgba(255,255,255,0.18), 0 16px 34px -14px rgba(0,0,0,0.8), 0 0 0 1px ${accentHex}55`
+            : `inset 0 1px 0 rgba(255,255,255,0.98), 0 14px 30px -14px rgba(20,20,19,0.18), 0 0 0 1px ${accentHex}44`
           : isDark
-            ? 'inset 0 1px 0 rgba(255,255,255,0.12), 0 14px 32px -16px rgba(0,0,0,0.78)'
-            : 'inset 0 1px 0 rgba(255,255,255,0.92), 0 12px 28px -16px rgba(20,20,19,0.14), 0 2px 6px -2px rgba(20,20,19,0.05)';
+            ? 'inset 0 1px 0 rgba(255,255,255,0.1), 0 10px 24px -14px rgba(0,0,0,0.72)'
+            : 'inset 0 1px 0 rgba(255,255,255,0.9), 0 8px 20px -14px rgba(20,20,19,0.12)';
 
     return (
       <div
         data-canvas-node="true"
         data-node-id={node.id}
-        className={`transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${opacityClass}`}
-        onMouseEnter={() => onHoverChange(true)}
-        onMouseLeave={() => onHoverChange(false)}
+        className={`transition-opacity duration-150 ${opacityClass}`}
+        onMouseEnter={() => onHoverNode(node.id)}
+        onMouseLeave={() => onHoverNode(null)}
       >
-        {renderPinAndTether()}
+        {renderPin()}
 
         <div
           style={{
             left: cardX,
             top: cardY,
             width: boxW,
-            transform: `translate(-50%, -50%) scale(${depthScale})`,
+            transform: 'translate(-50%, -50%)',
             zIndex: isSelected ? 26 : isHovered ? 24 : isConnectedToActive ? 18 : 12,
           }}
-          className="absolute select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="absolute select-none"
         >
-          <motion.article
+          <article
             data-canvas-interactive="true"
             onClick={(e) => {
               e.stopPropagation();
               onInspectNode(node.id);
             }}
-            whileHover={{ y: -2.5 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             style={{ boxShadow: frameShadow }}
-            className={`relative w-full cursor-pointer overflow-hidden ${archetypeFrameClass}`}
+            className={`relative w-full cursor-pointer overflow-hidden transition-transform duration-150 ease-out hover:-translate-y-0.5 ${archetypeFrameClass}`}
           >
-            {/* Subtle top hairline accent for PDF facsimiles */}
             {specimen.kind === 'pdf-facsimile' && (
               <span
                 aria-hidden="true"
@@ -478,7 +421,7 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                 }}
               />
             )}
-            {/* Top Accession Header */}
+
             <div
               className={`flex items-center justify-between gap-2 text-[9.5px] font-mono-tabular tracking-[0.07em] text-stone-500 dark:text-zinc-400 ${
                 isUnboxedMarginalia ? 'pt-1.5 border-t border-[#141413]/22 dark:border-white/[0.16]' : ''
@@ -516,7 +459,6 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
               </div>
             </div>
 
-            {/* ARCHETYPE 1: ART PLATE */}
             {specimen.kind === 'art-plate' && (
               <div className="mt-2">
                 <div className="rounded-[10px] overflow-hidden border border-[#141413]/10 dark:border-white/[0.08] bg-[#EFE8DA]/70 dark:bg-[#0B0B0F]">
@@ -526,9 +468,10 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                         src={specimen.imageSrc}
                         alt={specimen.imageAlt || node.title}
                         loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => setImgFailed(true)}
-                        className="w-full h-full object-cover transition-transform duration-500 ease-out"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <div
@@ -564,37 +507,27 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                   </h3>
 
                   {lod !== 'L0' && (
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.div
-                        key={`${node.id}-${shiftMode}`}
-                        initial={{ opacity: 0, y: 2 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -2 }}
-                        transition={{ duration: 0.14 }}
-                        className="mt-1.5"
-                      >
-                        {cognitiveShift ? (
-                          <p className="text-[11.5px] leading-relaxed text-stone-700 dark:text-zinc-300">
-                            <span className="font-mono-tabular text-[10px] text-[#B85435] dark:text-[#E28564] mr-1">
-                              {shiftMode === 'then'
-                                ? cognitiveShift.thenLabel
-                                : cognitiveShift.nowLabel}
-                            </span>
-                            {activeQuote}
-                          </p>
-                        ) : (
-                          <p className="text-[11.5px] text-stone-600 dark:text-zinc-400 leading-relaxed line-clamp-2">
-                            {specimen.pullQuote || node.summary}
-                          </p>
-                        )}
-                      </motion.div>
-                    </AnimatePresence>
+                    <div className="mt-1.5">
+                      {cognitiveShift ? (
+                        <p className="text-[11.5px] leading-relaxed text-stone-700 dark:text-zinc-300">
+                          <span className="font-mono-tabular text-[10px] text-[#B85435] dark:text-[#E28564] mr-1">
+                            {shiftMode === 'then'
+                              ? cognitiveShift.thenLabel
+                              : cognitiveShift.nowLabel}
+                          </span>
+                          {activeQuote}
+                        </p>
+                      ) : (
+                        <p className="text-[11.5px] text-stone-600 dark:text-zinc-400 leading-relaxed line-clamp-2">
+                          {specimen.pullQuote || node.summary}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
             )}
 
-            {/* ARCHETYPE 2: PDF FACSIMILE */}
             {specimen.kind === 'pdf-facsimile' && (
               <div className="mt-2">
                 <div className="text-[10px] font-mono-tabular text-stone-500 dark:text-zinc-400 truncate mb-1.5">
@@ -609,32 +542,23 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                       <span className="h-[2.5px] w-14 bg-stone-400 dark:bg-zinc-600" />
                       <span className="h-[2.5px] flex-1 bg-stone-300 dark:bg-zinc-700" />
                     </div>
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.p
-                        key={`${node.id}-${shiftMode}`}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.14 }}
-                        className="text-[11.5px] leading-relaxed text-[#141413] dark:text-zinc-100"
+                    <p className="text-[11.5px] leading-relaxed text-[#141413] dark:text-zinc-100">
+                      <mark
+                        className="px-1 py-0.5 rounded-[4px] text-[#141413] dark:text-[#F3F2EE] transition-colors duration-150"
+                        style={{
+                          backgroundColor:
+                            shiftMode === 'then' && cognitiveShift
+                              ? isDark
+                                ? 'rgba(148, 163, 184, 0.24)'
+                                : 'rgba(100, 116, 139, 0.16)'
+                              : isDark
+                                ? 'rgba(217, 119, 87, 0.28)'
+                                : 'rgba(217, 119, 87, 0.20)',
+                        }}
                       >
-                        <mark
-                          className="px-1 py-0.5 rounded-[4px] text-[#141413] dark:text-[#F3F2EE] transition-colors duration-200"
-                          style={{
-                            backgroundColor:
-                              shiftMode === 'then' && cognitiveShift
-                                ? isDark
-                                  ? 'rgba(148, 163, 184, 0.24)'
-                                  : 'rgba(100, 116, 139, 0.16)'
-                                : isDark
-                                  ? 'rgba(217, 119, 87, 0.28)'
-                                  : 'rgba(217, 119, 87, 0.20)',
-                          }}
-                        >
-                          {activeQuote}
-                        </mark>
-                      </motion.p>
-                    </AnimatePresence>
+                        {activeQuote}
+                      </mark>
+                    </p>
                     <div className="flex items-center gap-2 opacity-35">
                       <span className="h-[2.5px] w-20 bg-stone-400 dark:bg-zinc-600" />
                       <span className="h-[2.5px] w-10 bg-stone-300 dark:bg-zinc-700" />
@@ -651,34 +575,25 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                 </h3>
 
                 {lod !== 'L0' && activeDiagramKind && (
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.p
-                      key={`${node.id}-diag-${shiftMode}`}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.14 }}
-                      className="mt-1 text-[11.5px] text-stone-700 dark:text-zinc-300 leading-relaxed"
-                    >
-                      {cognitiveShift && shiftMode === 'then'
-                        ? cognitiveShift.thenQuote
-                        : specimen.highlightQuote || node.summary}
-                    </motion.p>
-                  </AnimatePresence>
+                  <p className="mt-1 text-[11.5px] text-stone-700 dark:text-zinc-300 leading-relaxed">
+                    {cognitiveShift && shiftMode === 'then'
+                      ? cognitiveShift.thenQuote
+                      : specimen.highlightQuote || node.summary}
+                  </p>
                 )}
               </div>
             )}
 
-            {/* ARCHETYPE 3: MANUSCRIPT FOLIO */}
             {specimen.kind === 'manuscript-folio' && (
               <div className="mt-2 pb-1.5 border-b border-[#141413]/14 dark:border-white/[0.12]">
                 <div className="flex items-start gap-2.5">
                   {showImage && (
-                    <div className="w-[46px] h-[62px] overflow-hidden border border-[#141413]/18 dark:border-white/[0.14] bg-[#EAE2D2] dark:bg-[#0D0D11] shrink-0 shadow-[0_3px_8px_rgba(20,20,19,0.12)] dark:shadow-[0_6px_14px_rgba(0,0,0,0.6)]">
+                    <div className="w-[46px] h-[62px] overflow-hidden border border-[#141413]/18 dark:border-white/[0.14] bg-[#EAE2D2] dark:bg-[#0D0D11] shrink-0">
                       <img
                         src={specimen.imageSrc}
                         alt={specimen.imageAlt || node.title}
                         loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => setImgFailed(true)}
                         className="w-full h-full object-cover"
@@ -716,7 +631,6 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
               </div>
             )}
 
-            {/* ARCHETYPE 4: DIALOGUE SLIP */}
             {specimen.kind === 'dialogue-slip' && (
               <div className="mt-2">
                 <div className="flex items-start gap-2.5">
@@ -726,6 +640,7 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                         src={specimen.imageSrc}
                         alt={specimen.imageAlt || node.title}
                         loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => setImgFailed(true)}
                         className="w-full h-full object-cover"
@@ -750,26 +665,24 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
               </div>
             )}
 
-            {/* Provenance Focus Highlight */}
             {highlightSnippet && (
               <div className="mt-2 pt-1.5 border-t border-[#B85435]/20 dark:border-[#D97757]/25 text-[10.5px] text-[#8A452A] dark:text-[#E89373] leading-snug">
                 定位片段：{highlightSnippet}
               </div>
             )}
 
-            {/* Playable Inline Micro-Interaction: Optical Segmented Past ⇄ Now Cognitive Shift */}
             {lod !== 'L0' && cognitiveShift && (
               <div className="mt-2.5 pt-2 border-t border-[#141413]/8 dark:border-white/[0.08] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-200 ${
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                       shiftMode === 'then'
-                        ? 'bg-slate-400 dark:bg-slate-400'
-                        : 'bg-[#D97757] dark:bg-[#E89373] shadow-[0_0_6px_rgba(232,147,115,0.65)]'
+                        ? 'bg-slate-400'
+                        : 'bg-[#D97757] dark:bg-[#E89373]'
                     }`}
                   />
                   <span
-                    className={`font-mono-tabular text-[9.5px] truncate transition-colors duration-200 ${
+                    className={`font-mono-tabular text-[9.5px] truncate ${
                       shiftMode === 'then'
                         ? 'text-slate-500 dark:text-slate-400'
                         : 'text-[#9E462A] dark:text-[#E89373]'
@@ -784,7 +697,7 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                   aria-label="切换过去与现在理解"
                   data-canvas-interactive="true"
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="relative inline-flex items-center p-0.5 rounded-full bg-stone-900/[0.06] dark:bg-white/[0.06] border border-stone-900/[0.06] dark:border-white/[0.08] shrink-0"
+                  className="inline-flex items-center p-0.5 rounded-full bg-stone-900/[0.06] dark:bg-white/[0.06] border border-stone-900/[0.06] dark:border-white/[0.08] shrink-0"
                 >
                   {(['then', 'now'] as const).map((mode) => {
                     const active = shiftMode === mode;
@@ -799,29 +712,14 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                           e.stopPropagation();
                           handleSetShiftMode(mode);
                         }}
-                        className={`relative z-10 px-2 py-0.5 rounded-full text-[9.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`px-2 py-0.5 rounded-full text-[9.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                           active
                             ? mode === 'then'
-                              ? 'text-slate-900 dark:text-slate-100'
-                              : 'text-[#8A3B22] dark:text-[#FFD8C8]'
+                              ? 'bg-white/95 dark:bg-slate-500/35 text-slate-900 dark:text-slate-100'
+                              : 'bg-[#FDECE4] dark:bg-[#D97757]/32 text-[#8A3B22] dark:text-[#FFD8C8]'
                             : 'text-stone-500 dark:text-zinc-400 hover:text-stone-800 dark:hover:text-zinc-200'
                         }`}
                       >
-                        {active && (
-                          <motion.span
-                            layoutId={`shift-pill-${node.id}`}
-                            transition={{
-                              type: 'spring',
-                              stiffness: 460,
-                              damping: 32,
-                            }}
-                            className={`absolute inset-0 rounded-full -z-10 ${
-                              mode === 'then'
-                                ? 'bg-white/95 dark:bg-slate-500/35 shadow-xs'
-                                : 'bg-[#FDECE4] dark:bg-[#D97757]/32 shadow-xs'
-                            }`}
-                          />
-                        )}
                         {mode === 'then' ? '过去' : '现在'}
                       </button>
                     );
@@ -830,7 +728,6 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
               </div>
             )}
 
-            {/* Deep Reading (L2) Footer Strip */}
             {lod === 'L2' && (
               <div className="mt-2.5 pt-2 border-t border-[#141413]/10 dark:border-white/[0.08] space-y-2">
                 {specimen.kind !== 'manuscript-folio' && (
@@ -871,7 +768,7 @@ export const GallerySpecimen: React.FC<GallerySpecimenProps> = React.memo(
                 </div>
               </div>
             )}
-          </motion.article>
+          </article>
         </div>
       </div>
     );
