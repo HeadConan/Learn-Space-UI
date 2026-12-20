@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Maximize2, Minus, Plus } from 'lucide-react';
+import { Maximize2, Minus, Plus, SlidersHorizontal } from 'lucide-react';
 import type {
   CanvasEdge,
   CanvasNode,
@@ -15,8 +15,11 @@ import {
   TRAJECTORY_BRANCHES,
   TRAJECTORY_MONTH_TICKS,
   TRAJECTORY_TRACKS,
+  TRAJECTORY_TRACK_MAP,
   TRAJECTORY_WORLD,
   TRAJECTORY_ZOOM_BOUNDS,
+  buildJunctionRibbonPaths,
+  buildRibbonPaths,
   buildTrajectoryEdges,
   buildTrajectoryNodePlacements,
   computeSemanticZoomVisuals,
@@ -54,29 +57,6 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function applyZoomVisualVars(el: HTMLDivElement | null, zoom: number) {
-  if (!el) return;
-  const v = computeSemanticZoomVisuals(zoom);
-  const s = el.style;
-  s.setProperty('--traj-primary-w', `${v.primaryWorldW.toFixed(2)}px`);
-  s.setProperty('--traj-fm-w', `${(v.primaryWorldW * 0.4).toFixed(2)}px`);
-  s.setProperty('--traj-sub-w', `${(v.primaryWorldW * 0.28).toFixed(2)}px`);
-  s.setProperty('--traj-edge-w', `${Math.max(1.2, Math.min(4.6, 2.2 / zoom)).toFixed(2)}px`);
-  s.setProperty('--traj-op-l0', v.opL0Label.toFixed(3));
-  s.setProperty('--traj-fs-l0', `${v.fontL0World.toFixed(1)}px`);
-  s.setProperty('--traj-op-l1', v.opL1Label.toFixed(3));
-  s.setProperty('--traj-fs-l1', `${v.fontL1World.toFixed(1)}px`);
-  s.setProperty('--traj-op-l2', v.opL2Label.toFixed(3));
-  s.setProperty('--traj-fs-l2', `${v.fontL2World.toFixed(1)}px`);
-  s.setProperty('--traj-op-fm', v.opForkMerge.toFixed(3));
-  s.setProperty('--traj-op-sub', v.opSubstreams.toFixed(3));
-  s.setProperty('--traj-op-dot', v.opNodeDot.toFixed(3));
-  s.setProperty('--traj-op-title', v.opNodeTitle.toFixed(3));
-  s.setProperty('--traj-inv-scale', v.invScale.toFixed(4));
-  s.setProperty('--traj-dot-scale', v.dotScale.toFixed(3));
-  s.setProperty('--traj-tick-fs', `${Math.min(76, 11.5 / zoom).toFixed(1)}px`);
-}
-
 export const CanvasView: React.FC<CanvasViewProps> = ({
   nodes,
   edges,
@@ -90,8 +70,10 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
 }) => {
   const isDark = theme === 'dark';
   const canvasBgHex = isDark ? '#070709' : '#F4F2EC';
-  const inkHex = isDark ? '#F1EFEA' : '#181715';
-  const mutedInkHex = isDark ? 'rgba(241, 239, 234, 0.56)' : 'rgba(24, 23, 21, 0.52)';
+  const inkHex = isDark ? '#F3F1EC' : '#181715';
+  const mutedInkHex = isDark ? 'rgba(243, 241, 236, 0.42)' : 'rgba(24, 23, 21, 0.42)';
+  const topRimColor = isDark ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.38)';
+  const botRimColor = isDark ? 'rgba(0, 0, 0, 0.32)' : 'rgba(24, 20, 16, 0.16)';
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
@@ -101,15 +83,24 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
   const settleTimerRef = useRef<number | null>(null);
   const hasInitializedCameraRef = useRef(false);
 
+  // Direct DOM refs for 60fps variable-width Sankey ribbon morphing (zero React re-render per tick)
+  const primaryFillRefs = useRef<Record<string, SVGPathElement | null>>({});
+  const primaryTopRimRefs = useRef<Record<string, SVGPathElement | null>>({});
+  const primaryBotRimRefs = useRef<Record<string, SVGPathElement | null>>({});
+  const branchFillRefs = useRef<Record<string, SVGPathElement | null>>({});
+  const branchTopRimRefs = useRef<Record<string, SVGPathElement | null>>({});
+  const branchBotRimRefs = useRef<Record<string, SVGPathElement | null>>({});
+
   const [viewportSize, setViewportSize] = useState({ width: 1280, height: 780 });
   const [camera, setCamera] = useState<CameraState>({
     x: 40,
     y: 40,
-    zoom: 0.22,
+    zoom: 0.23,
   });
   const cameraRef = useRef<CameraState>(camera);
   const [isDragging, setIsDragging] = useState(false);
   const [trackFilter, setTrackFilter] = useState<'all' | CanvasThemeTrackId>('all');
+  const [filterOpen, setFilterOpen] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
 
   const dragStateRef = useRef<{
@@ -143,14 +134,59 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
 
   useEffect(() => () => stopAnimations(), [stopAnimations]);
 
-  // Direct DOM camera & continuous semantic-zoom update (zero React re-renders per frame)
+  // Direct DOM transform + live variable-width Sankey polygon update (pure 60fps)
   const applyWorldTransform = useCallback((cam: CameraState) => {
     cameraRef.current = cam;
     const el = worldRef.current;
+    const vis = computeSemanticZoomVisuals(cam.zoom);
+
     if (el) {
-      el.style.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.zoom})`;
-      applyZoomVisualVars(el, cam.zoom);
+      const s = el.style;
+      s.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.zoom})`;
+      s.setProperty('--traj-op-l0', vis.opL0.toFixed(3));
+      s.setProperty('--traj-op-l1', vis.opL1.toFixed(3));
+      s.setProperty('--traj-op-l2', vis.opL2.toFixed(3));
+      s.setProperty('--traj-op-fm', vis.opForkMerge.toFixed(3));
+      s.setProperty('--traj-op-sub', vis.opSubstreams.toFixed(3));
+      s.setProperty('--traj-op-dot', vis.opNodeDot.toFixed(3));
+      s.setProperty('--traj-op-anchor-title', vis.opNodeAnchorTitle.toFixed(3));
+      s.setProperty('--traj-op-std-title', vis.opNodeStdTitle.toFixed(3));
+      s.setProperty('--traj-inv-scale', vis.invScale.toFixed(4));
+      s.setProperty('--traj-dot-scale', vis.dotScale.toFixed(3));
+      s.setProperty(
+        '--traj-l1-offset',
+        `${(vis.primaryHalfWorldW * 1.18 + 20 / cam.zoom).toFixed(1)}px`
+      );
+      s.setProperty(
+        '--traj-edge-w',
+        `${Math.max(1.2, Math.min(4.2, 1.9 / cam.zoom)).toFixed(2)}px`
+      );
     }
+
+    // Morph primary organic Sankey ribbon polygons smoothly to match continuous zoom
+    for (const track of TRAJECTORY_TRACKS) {
+      const paths = buildRibbonPaths(track.spine, vis.primaryHalfWorldW);
+      primaryFillRefs.current[track.id]?.setAttribute('d', paths.fillPath);
+      primaryTopRimRefs.current[track.id]?.setAttribute('d', paths.topRimPath);
+      primaryBotRimRefs.current[track.id]?.setAttribute('d', paths.bottomRimPath);
+    }
+
+    // Morph tangent-continuous Y-shaped alluvial junctions & sub-streams
+    for (const branch of TRAJECTORY_BRANCHES) {
+      const pTrack = TRAJECTORY_TRACK_MAP.get(branch.parentTrackId);
+      const tTrack = TRAJECTORY_TRACK_MAP.get(branch.targetTrackId);
+      if (!pTrack || !tTrack) continue;
+      const paths = buildJunctionRibbonPaths(
+        branch,
+        pTrack.spine,
+        tTrack.spine,
+        vis.primaryHalfWorldW
+      );
+      branchFillRefs.current[branch.id]?.setAttribute('d', paths.fillPath);
+      branchTopRimRefs.current[branch.id]?.setAttribute('d', paths.topRimPath);
+      branchBotRimRefs.current[branch.id]?.setAttribute('d', paths.bottomRimPath);
+    }
+
     if (zoomReadoutRef.current) {
       zoomReadoutRef.current.textContent = `${Math.round(cam.zoom * 100)}%`;
     }
@@ -170,7 +206,6 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
     }, delayMs);
   }, []);
 
-  // Measure viewport cleanly
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -195,10 +230,10 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
       const centerX = (width - worldW) * 0.5;
       const centerY = (height - worldH) * 0.5;
 
-      const minX = Math.min(width * 0.3, width - worldW - 80, centerX - 160);
-      const maxX = Math.max(width * 0.3, 80, centerX + 160);
-      const minY = Math.min(height * 0.28, height - worldH - 80, centerY - 140);
-      const maxY = Math.max(height * 0.28, 80, centerY + 140);
+      const minX = Math.min(width * 0.25, width - worldW - 80, centerX - 180);
+      const maxX = Math.max(width * 0.25, 80, centerX + 180);
+      const minY = Math.min(height * 0.25, height - worldH - 96, centerY - 140);
+      const maxY = Math.max(height * 0.25, 72, centerY + 140);
 
       return {
         x: clamp(next.x, minX, maxX),
@@ -270,15 +305,15 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
     (vp: { width: number; height: number }): CameraState => {
       const fitZoom = clamp(
         Math.min(
-          (vp.width - 64) / TRAJECTORY_WORLD.width,
-          (vp.height - 96) / TRAJECTORY_WORLD.height
+          (vp.width - 24) / TRAJECTORY_WORLD.width,
+          (vp.height - 118) / TRAJECTORY_WORLD.height
         ),
         TRAJECTORY_ZOOM_BOUNDS.min,
         0.34
       );
       return {
         x: (vp.width - TRAJECTORY_WORLD.width * fitZoom) * 0.5,
-        y: (vp.height - TRAJECTORY_WORLD.height * fitZoom) * 0.5 - 8,
+        y: (vp.height - TRAJECTORY_WORLD.height * fitZoom) * 0.5 - 16,
         zoom: fitZoom,
       };
     },
@@ -292,7 +327,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
   const flyToWorldPoint = useCallback(
     (wx: number, wy: number, targetZoom?: number) => {
       const nextZoom = clamp(
-        targetZoom ?? Math.max(cameraRef.current.zoom, 0.92),
+        targetZoom ?? Math.max(cameraRef.current.zoom, 0.96),
         TRAJECTORY_ZOOM_BOUNDS.min,
         TRAJECTORY_ZOOM_BOUNDS.max
       );
@@ -305,17 +340,14 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
     [animateCameraTo, viewportSize]
   );
 
-  // Initial framing: land directly on the monumental macro overview (~110px wide matte ribbons!)
   useEffect(() => {
     if (hasInitializedCameraRef.current) return;
     if (viewportSize.width <= 120) return;
     hasInitializedCameraRef.current = true;
-
-    const overview = computeOverviewCamera(viewportSize);
-    setCamera(overview);
+    setCamera(computeOverviewCamera(viewportSize));
   }, [computeOverviewCamera, viewportSize]);
 
-  // Precompute deterministic topology placements & resolved edge curves
+  // Precompute deterministic anti-collision node placements & resolved edges
   const placements = useMemo(() => buildTrajectoryNodePlacements(nodes), [nodes]);
   const placementMap = useMemo(
     () => new Map(placements.map((p) => [p.node.id, p])),
@@ -326,11 +358,39 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
     [edges, placementMap]
   );
 
-  // Build adjacency tables for instant BFS upstream/downstream lineage highlighting
+  // Initial SVG path strings so first SSR/paint frame is crisp before rAF
+  const initialVisuals = useMemo(
+    () => computeSemanticZoomVisuals(camera.zoom),
+    [camera.zoom]
+  );
+  const initialTrackPaths = useMemo(() => {
+    const out: Record<string, ReturnType<typeof buildRibbonPaths>> = {};
+    TRAJECTORY_TRACKS.forEach((t) => {
+      out[t.id] = buildRibbonPaths(t.spine, initialVisuals.primaryHalfWorldW);
+    });
+    return out;
+  }, [initialVisuals.primaryHalfWorldW]);
+  const initialBranchPaths = useMemo(() => {
+    const out: Record<string, ReturnType<typeof buildRibbonPaths>> = {};
+    TRAJECTORY_BRANCHES.forEach((b) => {
+      const pTrack = TRAJECTORY_TRACK_MAP.get(b.parentTrackId);
+      const tTrack = TRAJECTORY_TRACK_MAP.get(b.targetTrackId);
+      if (pTrack && tTrack) {
+        out[b.id] = buildJunctionRibbonPaths(
+          b,
+          pTrack.spine,
+          tTrack.spine,
+          initialVisuals.primaryHalfWorldW
+        );
+      }
+    });
+    return out;
+  }, [initialVisuals.primaryHalfWorldW]);
+
+  // Adjacency maps for bidirectional upstream/downstream lineage highlighting
   const { incomingEdgesByNode, outgoingEdgesByNode } = useMemo(() => {
     const incoming = new Map<string, typeof resolvedEdges>();
     const outgoing = new Map<string, typeof resolvedEdges>();
-
     resolvedEdges.forEach((re) => {
       const s = re.edge.sourceId;
       const t = re.edge.targetId;
@@ -339,13 +399,11 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
       if (!incoming.has(t)) incoming.set(t, []);
       incoming.get(t)!.push(re);
     });
-
     return { incomingEdgesByNode: incoming, outgoingEdgesByNode: outgoing };
   }, [resolvedEdges]);
 
   const activeFocusNodeId = selectedNodeId || voiceCueTargetId || null;
 
-  // Full bidirectional ancestor + descendant lineage traversal for selected node
   const lineage = useMemo(() => {
     const nodeIds = new Set<string>();
     const edgeIds = new Set<string>();
@@ -356,18 +414,16 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
       return { active: false, nodeIds, edgeIds, trackIds, branchIds };
     }
 
-    const rootPlacement = placementMap.get(activeFocusNodeId)!;
+    const root = placementMap.get(activeFocusNodeId)!;
     nodeIds.add(activeFocusNodeId);
-    trackIds.add(rootPlacement.trackId);
-    if (rootPlacement.branchId) branchIds.add(rootPlacement.branchId);
+    trackIds.add(root.trackId);
+    if (root.branchId) branchIds.add(root.branchId);
 
-    // Traverse upstream (ancestors)
     const upQueue: string[] = [activeFocusNodeId];
     const upVisited = new Set<string>([activeFocusNodeId]);
     while (upQueue.length > 0) {
       const cur = upQueue.shift()!;
-      const inc = incomingEdgesByNode.get(cur) ?? [];
-      inc.forEach((re) => {
+      for (const re of incomingEdgesByNode.get(cur) ?? []) {
         edgeIds.add(re.edge.id);
         const src = re.edge.sourceId;
         nodeIds.add(src);
@@ -380,16 +436,14 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
           upVisited.add(src);
           upQueue.push(src);
         }
-      });
+      }
     }
 
-    // Traverse downstream (descendants)
     const downQueue: string[] = [activeFocusNodeId];
     const downVisited = new Set<string>([activeFocusNodeId]);
     while (downQueue.length > 0) {
       const cur = downQueue.shift()!;
-      const out = outgoingEdgesByNode.get(cur) ?? [];
-      out.forEach((re) => {
+      for (const re of outgoingEdgesByNode.get(cur) ?? []) {
         edgeIds.add(re.edge.id);
         const tgt = re.edge.targetId;
         nodeIds.add(tgt);
@@ -402,32 +456,27 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
           downVisited.add(tgt);
           downQueue.push(tgt);
         }
-      });
+      }
     }
 
     return { active: true, nodeIds, edgeIds, trackIds, branchIds };
   }, [activeFocusNodeId, incomingEdgesByNode, outgoingEdgesByNode, placementMap]);
 
-  // Handle external provenance/voice focus requests by panning & highlighting lineage only
   useEffect(() => {
     if (!focusHighlight) return;
     const p = placementMap.get(focusHighlight.nodeId);
     onSelectNode?.(focusHighlight.nodeId);
-    if (p) {
-      flyToWorldPoint(p.x, p.y, Math.max(cameraRef.current.zoom, 1.0));
-    }
+    if (p) flyToWorldPoint(p.x, p.y, Math.max(cameraRef.current.zoom, 1.0));
   }, [focusHighlight, flyToWorldPoint, onSelectNode, placementMap]);
 
   useEffect(() => {
     if (!voiceFocusSignal) return;
     const p = placementMap.get(voiceFocusSignal.nodeId);
     onSelectNode?.(voiceFocusSignal.nodeId);
-    if (p) {
-      flyToWorldPoint(p.x, p.y, Math.max(cameraRef.current.zoom, 1.0));
-    }
+    if (p) flyToWorldPoint(p.x, p.y, Math.max(cameraRef.current.zoom, 1.0));
   }, [voiceFocusSignal, flyToWorldPoint, onSelectNode, placementMap]);
 
-  // Wheel pan + smooth continuous zoom (mouse wheel & pinch zoom straight into cursor; horizontal swipe & Shift+wheel pan)
+  // Smooth continuous wheel/pinch zoom + Shift/horizontal swipe pan
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -435,30 +484,22 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
       e.preventDefault();
       stopAnimations();
       const rect = el.getBoundingClientRect();
+
       if (e.shiftKey) {
         const prev = cameraRef.current;
-        const nextCam = clampCamera({
-          ...prev,
-          x: prev.x - (e.deltaY || e.deltaX),
-        });
-        applyWorldTransform(nextCam);
+        applyWorldTransform(clampCamera({ ...prev, x: prev.x - (e.deltaY || e.deltaX) }));
         scheduleCameraCommit(110);
         return;
       }
 
       const isHorizontalPan =
-        !e.ctrlKey &&
-        !e.metaKey &&
-        Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.15;
+        !e.ctrlKey && !e.metaKey && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.15;
 
       if (isHorizontalPan) {
         const prev = cameraRef.current;
-        const nextCam = clampCamera({
-          ...prev,
-          x: prev.x - e.deltaX,
-          y: prev.y - e.deltaY,
-        });
-        applyWorldTransform(nextCam);
+        applyWorldTransform(
+          clampCamera({ ...prev, x: prev.x - e.deltaX, y: prev.y - e.deltaY })
+        );
         scheduleCameraCommit(110);
       } else {
         const sensitivity = e.ctrlKey || e.metaKey ? 0.0028 : 0.0017;
@@ -474,7 +515,6 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
     return () => el.removeEventListener('wheel', handleWheel);
   }, [applyWorldTransform, clampCamera, scheduleCameraCommit, stopAnimations, zoomAtPoint]);
 
-  // Keyboard shortcuts: Esc clears selection, 0 fits overview, +/- zooms smoothly
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -488,6 +528,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
       }
       if (e.key === 'Escape') {
         onSelectNode?.(null);
+        setFilterOpen(false);
       } else if (e.key === '0') {
         fitOverview();
       } else if (e.key === '=' || e.key === '+') {
@@ -510,7 +551,6 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [fitOverview, onSelectNode, viewportSize.height, viewportSize.width, zoomAtPoint]);
 
-  // Pointer drag panning + inertial glide
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const target = e.target as HTMLElement;
@@ -518,6 +558,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
 
     stopAnimations();
     setHoveredNodeId(null);
+    setFilterOpen(false);
     setIsDragging(true);
 
     const now = performance.now();
@@ -543,11 +584,8 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
 
     const now = performance.now();
     const dt = Math.max(8, now - drag.lastTime);
-    const stepDx = e.clientX - drag.lastX;
-    const stepDy = e.clientY - drag.lastY;
-
-    drag.vx = drag.vx * 0.55 + ((stepDx / dt) * 16) * 0.45;
-    drag.vy = drag.vy * 0.55 + ((stepDy / dt) * 16) * 0.45;
+    drag.vx = drag.vx * 0.55 + (((e.clientX - drag.lastX) / dt) * 16) * 0.45;
+    drag.vy = drag.vy * 0.55 + (((e.clientY - drag.lastY) / dt) * 16) * 0.45;
     drag.lastX = e.clientX;
     drag.lastY = e.clientY;
     drag.lastTime = now;
@@ -556,18 +594,14 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
     const dy = e.clientY - drag.startY;
     if (Math.hypot(dx, dy) > 4) drag.moved = true;
 
-    const nextCam = clampCamera({
-      ...cameraRef.current,
-      x: drag.camX + dx,
-      y: drag.camY + dy,
-    });
-    applyWorldTransform(nextCam);
+    applyWorldTransform(
+      clampCamera({ ...cameraRef.current, x: drag.camX + dx, y: drag.camY + dy })
+    );
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
     if (!drag) return;
-
     if (e.currentTarget.hasPointerCapture(drag.pointerId)) {
       e.currentTarget.releasePointerCapture(drag.pointerId);
     }
@@ -593,12 +627,13 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
           setCamera({ ...cameraRef.current });
           return;
         }
-        const nextCam = clampCamera({
-          ...cameraRef.current,
-          x: cameraRef.current.x + vx,
-          y: cameraRef.current.y + vy,
-        });
-        applyWorldTransform(nextCam);
+        applyWorldTransform(
+          clampCamera({
+            ...cameraRef.current,
+            x: cameraRef.current.x + vx,
+            y: cameraRef.current.y + vy,
+          })
+        );
         inertiaRafRef.current = requestAnimationFrame(glide);
       };
       inertiaRafRef.current = requestAnimationFrame(glide);
@@ -610,17 +645,22 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
   const handleNodeClick = useCallback(
     (nodeId: string, e: React.MouseEvent) => {
       e.stopPropagation();
-      // Toggle off when clicking the already-selected node; otherwise highlight lineage only
-      const next = selectedNodeId === nodeId ? null : nodeId;
-      onSelectNode?.(next);
+      onSelectNode?.(selectedNodeId === nodeId ? null : nodeId);
     },
     [onSelectNode, selectedNodeId]
   );
 
   const selectedPlacement = selectedNodeId ? placementMap.get(selectedNodeId) : undefined;
-  const textHaloShadow = isDark
-    ? '0 0 6px #070709, 0 0 3px #070709, 0 0 1px #070709'
-    : '0 0 6px #F4F2EC, 0 0 3px #F4F2EC, 0 0 1px #F4F2EC';
+  const activeTrackSwatch =
+    trackFilter === 'all'
+      ? null
+      : isDark
+        ? TRAJECTORY_TRACK_MAP.get(trackFilter)?.matteColorDark
+        : TRAJECTORY_TRACK_MAP.get(trackFilter)?.matteColor;
+
+  const gridLineColor = isDark
+    ? 'rgba(255, 255, 255, 0.042)'
+    : 'rgba(24, 23, 21, 0.048)';
 
   return (
     <div
@@ -629,6 +669,20 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
       }`}
       style={{ backgroundColor: canvasBgHex }}
     >
+      {/* Whisper-faint architectural coordinate grid backdrop with radial fade */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage: `linear-gradient(to right, ${gridLineColor} 1px, transparent 1px), linear-gradient(to bottom, ${gridLineColor} 1px, transparent 1px)`,
+          backgroundSize: '72px 72px',
+          maskImage:
+            'radial-gradient(ellipse 84% 78% at 50% 48%, #000 18%, transparent 94%)',
+          WebkitMaskImage:
+            'radial-gradient(ellipse 84% 78% at 50% 48%, #000 18%, transparent 94%)',
+        }}
+      />
+
       {/* Full-bleed Continuous Semantic-Zoom Viewport */}
       <div
         ref={viewportRef}
@@ -645,7 +699,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
-        {/* World Stage: direct DOM transform + CSS custom properties */}
+        {/* World Stage */}
         <div
           ref={worldRef}
           style={{
@@ -657,24 +711,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
           }}
           className="relative will-change-transform"
         >
-          {/* Quiet Minimal Month Ticks along the top edge */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[44px]">
-            {TRAJECTORY_MONTH_TICKS.map((tick) => (
-              <div
-                key={tick.code}
-                style={{
-                  left: tick.x,
-                  color: mutedInkHex,
-                  fontSize: 'var(--traj-tick-fs, 48px)',
-                }}
-                className="absolute top-0 font-mono-tabular tracking-[0.14em] whitespace-nowrap -translate-x-1/2 opacity-80"
-              >
-                {tick.label}
-              </div>
-            ))}
-          </div>
-
-          {/* Single Shared World SVG: Matte Ribbons, Gradient Forks/Merges, Lineage Edges & Inline Text */}
+          {/* Single Shared World SVG: Meridians, Variable-Width Sankey Ribbons, Y-Junctions, Matte Bevels */}
           <svg
             width={TRAJECTORY_WORLD.width}
             height={TRAJECTORY_WORLD.height}
@@ -682,24 +719,54 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
             className="absolute inset-0 overflow-visible"
           >
             <defs>
-              {/* Reusable geometry paths for inline textPath semantics */}
-              {TRAJECTORY_TRACKS.map((track) => (
-                <path key={`def-track-${track.id}`} id={`traj-path-${track.id}`} d={track.pathD} />
-              ))}
-              {TRAJECTORY_BRANCHES.map((branch) => (
-                <path key={`def-br-${branch.id}`} id={`traj-bpath-${branch.id}`} d={branch.pathD} />
-              ))}
+              {/* Soft vertical fade gradient for month meridian hairlines */}
+              <linearGradient id="sankey-meridian-fade" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={isDark ? '#FFFFFF' : '#181715'} stopOpacity="0" />
+                <stop offset="10%" stopColor={isDark ? '#FFFFFF' : '#181715'} stopOpacity={isDark ? '0.075' : '0.085'} />
+                <stop offset="88%" stopColor={isDark ? '#FFFFFF' : '#181715'} stopOpacity={isDark ? '0.055' : '0.065'} />
+                <stop offset="100%" stopColor={isDark ? '#FFFFFF' : '#181715'} stopOpacity="0" />
+              </linearGradient>
 
-              {/* Directional userSpaceOnUse Gradients for EVERY Fork & Merge (seamlessly match active theme ribbon hue) */}
+              {/* Subtle vertical matte cross-section tonal gradients for primary rivers */}
+              {TRAJECTORY_TRACKS.map((track) => {
+                const pal = isDark ? track.darkGrad : track.lightGrad;
+                return (
+                  <linearGradient
+                    key={`mat-${track.id}`}
+                    id={`sankey-track-grad-${track.id}`}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="0%" stopColor={pal.top} />
+                    <stop offset="46%" stopColor={pal.mid} />
+                    <stop offset="100%" stopColor={pal.bottom} />
+                  </linearGradient>
+                );
+              })}
+
+              {/* Directional userSpaceOnUse gradients for seamless Y-junction forks & merges (shoulder-tone matched!) */}
               {TRAJECTORY_BRANCHES.map((branch) => {
-                const startTrack = TRAJECTORY_TRACKS.find((t) => t.id === branch.parentTrackId);
-                const endTrack = TRAJECTORY_TRACKS.find((t) => t.id === branch.targetTrackId);
-                const cStart = isDark
-                  ? startTrack?.matteColorDark || branch.startColor
-                  : startTrack?.matteColor || branch.startColor;
-                const cEnd = isDark
-                  ? endTrack?.matteColorDark || branch.endColor
-                  : endTrack?.matteColor || branch.endColor;
+                const startTrack = TRAJECTORY_TRACK_MAP.get(branch.parentTrackId);
+                const endTrack = TRAJECTORY_TRACK_MAP.get(branch.targetTrackId);
+                const sPal = isDark ? startTrack?.darkGrad : startTrack?.lightGrad;
+                const ePal = isDark ? endTrack?.darkGrad : endTrack?.lightGrad;
+                const cStart = sPal
+                  ? branch.exitSide === 1
+                    ? sPal.bottom
+                    : sPal.top
+                  : isDark
+                    ? branch.midColorDark
+                    : branch.midColorLight;
+                const cEnd = ePal
+                  ? branch.entrySide === 1
+                    ? ePal.bottom
+                    : ePal.top
+                  : isDark
+                    ? branch.midColorDark
+                    : branch.midColorLight;
+                const cMid = isDark ? branch.midColorDark : branch.midColorLight;
                 return (
                   <linearGradient
                     key={branch.gradId}
@@ -713,14 +780,14 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                     {branch.kind === 'substream' ? (
                       <>
                         <stop offset="0%" stopColor={cStart} />
-                        <stop offset="22%" stopColor={branch.midColor} />
-                        <stop offset="78%" stopColor={branch.midColor} />
+                        <stop offset="22%" stopColor={cMid} />
+                        <stop offset="78%" stopColor={cMid} />
                         <stop offset="100%" stopColor={cEnd} />
                       </>
                     ) : (
                       <>
                         <stop offset="0%" stopColor={cStart} />
-                        <stop offset="50%" stopColor={branch.midColor} />
+                        <stop offset="50%" stopColor={cMid} />
                         <stop offset="100%" stopColor={cEnd} />
                       </>
                     )}
@@ -728,7 +795,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                 );
               })}
 
-              {/* Directional Gradients for Active Lineage Edges */}
+              {/* Directional gradients for active upstream/downstream lineage edges */}
               {resolvedEdges.map((re) => (
                 <linearGradient
                   key={re.gradId}
@@ -739,16 +806,56 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                   x2={re.targetX}
                   y2={re.targetY}
                 >
-                  <stop offset="0%" stopColor={re.sourceColor} />
-                  <stop offset="100%" stopColor={re.targetColor} />
+                  <stop
+                    offset="0%"
+                    stopColor={isDark ? re.sourceColorDark : re.sourceColorLight}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={isDark ? re.targetColorDark : re.targetColorLight}
+                  />
                 </linearGradient>
               ))}
             </defs>
 
-            {/* Layer 1: Intra-track Sub-Streams (smoothly unfurl as ribbons thin down) */}
+            {/* Layer 0: Architectural Month Meridians & Subtle Latitude Crosshairs */}
+            <g className="pointer-events-none">
+              {TRAJECTORY_MONTH_TICKS.map((tick) => (
+                <g key={`mer-${tick.code}`}>
+                  <line
+                    x1={tick.x}
+                    y1={80}
+                    x2={tick.x}
+                    y2={TRAJECTORY_WORLD.height - 60}
+                    stroke="url(#sankey-meridian-fade)"
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  {TRAJECTORY_TRACKS.map((tr) => (
+                    <g
+                      key={`xh-${tick.code}-${tr.id}`}
+                      transform={`translate(${tick.x}, ${tr.waypoints[1].y})`}
+                      opacity={isDark ? 0.14 : 0.12}
+                    >
+                      <line
+                        x1={-14}
+                        y1={0}
+                        x2={14}
+                        y2={0}
+                        stroke={inkHex}
+                        strokeWidth={1}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    </g>
+                  ))}
+                </g>
+              ))}
+            </g>
+
+            {/* Layer 1: Intra-track Organic Sub-Streams (peel flush from parent shoulders) */}
             <g
               className="pointer-events-none"
-              style={{ opacity: 'var(--traj-op-sub, 0)' }}
+              style={{ opacity: 'var(--traj-op-sub, 0.24)' }}
             >
               {TRAJECTORY_BRANCHES.filter((b) => b.kind === 'substream').map((branch) => {
                 const trackMuted = trackFilter !== 'all' && trackFilter !== branch.parentTrackId;
@@ -756,91 +863,153 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                   lineage.active &&
                   !lineage.branchIds.has(branch.id) &&
                   !lineage.trackIds.has(branch.parentTrackId);
-                const opacity = trackMuted ? 0.08 : lineageDimmed ? 0.14 : 0.94;
+                const opacity = trackMuted ? 0.08 : lineageDimmed ? 0.13 : 0.94;
+                const init = initialBranchPaths[branch.id];
                 return (
-                  <path
-                    key={`sub-stroke-${branch.id}`}
-                    d={branch.pathD}
-                    fill="none"
-                    stroke={`url(#${branch.gradId})`}
-                    strokeLinecap="round"
-                    style={{
-                      strokeWidth: 'var(--traj-sub-w, 120px)',
-                      opacity,
-                      transition: 'opacity 200ms ease',
-                    }}
-                  />
+                  <g
+                    key={`sub-${branch.id}`}
+                    style={{ opacity, transition: 'opacity 220ms ease' }}
+                  >
+                    <path
+                      ref={(el) => {
+                        branchFillRefs.current[branch.id] = el;
+                      }}
+                      d={init?.fillPath || ''}
+                      fill={`url(#${branch.gradId})`}
+                    />
+                    <path
+                      ref={(el) => {
+                        branchTopRimRefs.current[branch.id] = el;
+                      }}
+                      d={init?.topRimPath || ''}
+                      fill="none"
+                      stroke={topRimColor}
+                      strokeWidth={0.9}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <path
+                      ref={(el) => {
+                        branchBotRimRefs.current[branch.id] = el;
+                      }}
+                      d={init?.bottomRimPath || ''}
+                      fill="none"
+                      stroke={botRimColor}
+                      strokeWidth={0.9}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
                 );
               })}
             </g>
 
-            {/* Layer 2: Cross-Track Fork & Merge Gradient Bridges */}
+            {/* Layer 2: Sculpted Cross-Track Y-Shaped Fork & Merge Alluvial Bridges */}
             <g
               className="pointer-events-none"
-              style={{ opacity: 'var(--traj-op-fm, 0.92)' }}
+              style={{ opacity: 'var(--traj-op-fm, 0.88)' }}
             >
               {TRAJECTORY_BRANCHES.filter((b) => b.kind === 'fork-merge').map((branch) => {
                 const trackMuted =
                   trackFilter !== 'all' &&
                   trackFilter !== branch.parentTrackId &&
                   trackFilter !== branch.targetTrackId;
-                const touchesLineage =
+                const touchesBoth =
                   lineage.trackIds.has(branch.parentTrackId) &&
                   lineage.trackIds.has(branch.targetTrackId);
-                const singleSideLineage =
+                const touchesOne =
                   lineage.trackIds.has(branch.parentTrackId) ||
                   lineage.trackIds.has(branch.targetTrackId);
                 const opacity = trackMuted
-                  ? 0.07
+                  ? 0.06
                   : lineage.active
-                    ? touchesLineage
-                      ? 0.95
-                      : singleSideLineage
-                        ? 0.28
+                    ? touchesBoth
+                      ? 0.96
+                      : touchesOne
+                        ? 0.24
                         : 0.08
-                    : 0.92;
+                    : 0.9;
+                const init = initialBranchPaths[branch.id];
                 return (
-                  <path
-                    key={`fm-stroke-${branch.id}`}
-                    d={branch.pathD}
-                    fill="none"
-                    stroke={`url(#${branch.gradId})`}
-                    strokeLinecap="round"
-                    style={{
-                      strokeWidth: 'var(--traj-fm-w, 180px)',
-                      opacity,
-                      transition: 'opacity 200ms ease',
-                    }}
-                  />
+                  <g
+                    key={`fm-${branch.id}`}
+                    style={{ opacity, transition: 'opacity 220ms ease' }}
+                  >
+                    <path
+                      ref={(el) => {
+                        branchFillRefs.current[branch.id] = el;
+                      }}
+                      d={init?.fillPath || ''}
+                      fill={`url(#${branch.gradId})`}
+                    />
+                    <path
+                      ref={(el) => {
+                        branchTopRimRefs.current[branch.id] = el;
+                      }}
+                      d={init?.topRimPath || ''}
+                      fill="none"
+                      stroke={topRimColor}
+                      strokeWidth={1}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <path
+                      ref={(el) => {
+                        branchBotRimRefs.current[branch.id] = el;
+                      }}
+                      d={init?.bottomRimPath || ''}
+                      fill="none"
+                      stroke={botRimColor}
+                      strokeWidth={1}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
                 );
               })}
             </g>
 
-            {/* Layer 3: Primary Matte Solid Ribbons (100+ px macro → ~2.8px micro) */}
+            {/* Layer 3: Primary Variable-Width Matte Mineral Rivers + 1px Crisp Bevel Rim Light */}
             <g className="pointer-events-none">
               {TRAJECTORY_TRACKS.map((track) => {
                 const trackMuted = trackFilter !== 'all' && trackFilter !== track.id;
                 const lineageDimmed = lineage.active && !lineage.trackIds.has(track.id);
-                const opacity = trackMuted ? 0.1 : lineageDimmed ? 0.14 : 1;
-                const fillHex = isDark ? track.matteColorDark : track.matteColor;
+                const opacity = trackMuted ? 0.09 : lineageDimmed ? 0.14 : 1;
+                const init = initialTrackPaths[track.id];
                 return (
-                  <path
+                  <g
                     key={`primary-${track.id}`}
-                    d={track.pathD}
-                    fill="none"
-                    stroke={fillHex}
-                    strokeLinecap="round"
-                    style={{
-                      strokeWidth: 'var(--traj-primary-w, 460px)',
-                      opacity,
-                      transition: 'opacity 200ms ease',
-                    }}
-                  />
+                    style={{ opacity, transition: 'opacity 220ms ease' }}
+                  >
+                    <path
+                      ref={(el) => {
+                        primaryFillRefs.current[track.id] = el;
+                      }}
+                      d={init?.fillPath || ''}
+                      fill={`url(#sankey-track-grad-${track.id})`}
+                    />
+                    <path
+                      ref={(el) => {
+                        primaryTopRimRefs.current[track.id] = el;
+                      }}
+                      d={init?.topRimPath || ''}
+                      fill="none"
+                      stroke={topRimColor}
+                      strokeWidth={1.15}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <path
+                      ref={(el) => {
+                        primaryBotRimRefs.current[track.id] = el;
+                      }}
+                      d={init?.bottomRimPath || ''}
+                      fill="none"
+                      stroke={botRimColor}
+                      strokeWidth={1.1}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
                 );
               })}
             </g>
 
-            {/* Layer 4: Directed Upstream/Downstream Lineage Edges (crisp gradient links when selected) */}
+            {/* Layer 4: Directed Upstream/Downstream Lineage Edges (active on node click) */}
             {lineage.active && (
               <g className="pointer-events-none">
                 {resolvedEdges.map((re) => {
@@ -853,7 +1022,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                       stroke={`url(#${re.gradId})`}
                       strokeLinecap="round"
                       style={{
-                        strokeWidth: 'var(--traj-edge-w, 3px)',
+                        strokeWidth: 'var(--traj-edge-w, 2.5px)',
                         opacity: 0.96,
                       }}
                     />
@@ -861,125 +1030,154 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                 })}
               </g>
             )}
-
-            {/* Layer 5: L0 Monumental Inverted Serif Labels centered inside thick matte ribbons */}
-            <g
-              className="pointer-events-none"
-              style={{ opacity: 'var(--traj-op-l0, 1)' }}
-            >
-              {TRAJECTORY_TRACKS.map((track) => {
-                const trackMuted = trackFilter !== 'all' && trackFilter !== track.id;
-                const lineageDimmed = lineage.active && !lineage.trackIds.has(track.id);
-                const opacity = trackMuted ? 0.12 : lineageDimmed ? 0.18 : 0.98;
-                return track.macroLabels.map((lbl) => (
-                  <text
-                    key={lbl.id}
-                    fill={track.textOnBand}
-                    fontFamily="Fraunces, 'Songti SC', 'Noto Serif SC', Georgia, serif"
-                    fontWeight={600}
-                    letterSpacing="0.06em"
-                    style={{
-                      fontSize: 'var(--traj-fs-l0, 165px)',
-                      opacity,
-                      transition: 'opacity 200ms ease',
-                    }}
-                  >
-                    <textPath
-                      href={`#traj-path-${track.id}`}
-                      startOffset={lbl.offsetPct}
-                      textAnchor="middle"
-                    >
-                      <tspan dy="0.33em">{lbl.text}</tspan>
-                    </textPath>
-                  </text>
-                ));
-              })}
-            </g>
-
-            {/* Layer 6: L1 Stage Semantic Labels emerging smoothly along thinning primary bands */}
-            <g
-              className="pointer-events-none"
-              style={{ opacity: 'var(--traj-op-l1, 0)' }}
-            >
-              {TRAJECTORY_TRACKS.map((track) => {
-                const trackMuted = trackFilter !== 'all' && trackFilter !== track.id;
-                const lineageDimmed = lineage.active && !lineage.trackIds.has(track.id);
-                const opacity = trackMuted ? 0.08 : lineageDimmed ? 0.16 : 0.92;
-                return track.stageLabels.map((lbl) => (
-                  <text
-                    key={lbl.id}
-                    fill={isDark ? '#F3F1EC' : '#181715'}
-                    fontFamily="'Plus Jakarta Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-                    fontWeight={500}
-                    letterSpacing="0.04em"
-                    stroke={canvasBgHex}
-                    strokeLinejoin="round"
-                    style={{
-                      fontSize: 'var(--traj-fs-l1, 24px)',
-                      strokeWidth: '0.28em',
-                      paintOrder: 'stroke',
-                      opacity,
-                      transition: 'opacity 200ms ease',
-                    }}
-                  >
-                    <textPath
-                      href={`#traj-path-${track.id}`}
-                      startOffset={lbl.offsetPct}
-                      textAnchor="middle"
-                    >
-                      <tspan dy="-1.05em">{lbl.text}</tspan>
-                    </textPath>
-                  </text>
-                ));
-              })}
-            </g>
-
-            {/* Layer 7: L2 Branch & Fork/Merge Semantic Labels floating quietly beside gradient curves */}
-            <g
-              className="pointer-events-none"
-              style={{ opacity: 'var(--traj-op-l2, 0)' }}
-            >
-              {TRAJECTORY_BRANCHES.map((branch) => {
-                const trackMuted =
-                  trackFilter !== 'all' &&
-                  trackFilter !== branch.parentTrackId &&
-                  trackFilter !== branch.targetTrackId;
-                const lineageDimmed =
-                  lineage.active &&
-                  !lineage.trackIds.has(branch.parentTrackId) &&
-                  !lineage.trackIds.has(branch.targetTrackId);
-                const opacity = trackMuted ? 0.05 : lineageDimmed ? 0.12 : 0.86;
-                return (
-                  <text
-                    key={`blbl-${branch.id}`}
-                    fill={isDark ? 'rgba(241,239,234,0.82)' : 'rgba(24,23,21,0.72)'}
-                    fontFamily="'Plus Jakarta Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-                    fontWeight={500}
-                    letterSpacing="0.03em"
-                    stroke={canvasBgHex}
-                    strokeLinejoin="round"
-                    style={{
-                      fontSize: 'var(--traj-fs-l2, 13px)',
-                      strokeWidth: '0.32em',
-                      paintOrder: 'stroke',
-                      opacity,
-                      transition: 'opacity 200ms ease',
-                    }}
-                  >
-                    <textPath
-                      href={`#traj-bpath-${branch.id}`}
-                      startOffset={branch.labelOffsetPct}
-                      textAnchor="middle"
-                    >
-                      <tspan dy="-0.7em">{branch.label}</tspan>
-                    </textPath>
-                  </text>
-                );
-              })}
-            </g>
           </svg>
 
-          {/* Layer 8: Ultra-Minimalist Nodes (ONLY dot anchor + short title, ZERO explanation text) */}
+          {/* Horizontal Month Tick Anchors (crisp Retina monospace, zero SVG distortion) */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {TRAJECTORY_MONTH_TICKS.map((tick) => (
+              <div
+                key={`tk-${tick.code}`}
+                style={{
+                  left: tick.x,
+                  top: 36,
+                  transform: 'translate(-50%, 0) scale(var(--traj-inv-scale, 1))',
+                  transformOrigin: 'top center',
+                  color: mutedInkHex,
+                }}
+                className="absolute font-mono-tabular text-[11px] tracking-[0.16em] whitespace-nowrap"
+              >
+                {tick.label}
+              </div>
+            ))}
+          </div>
+
+          {/* Layer 5: L0 Horizontal Monumental Inverted Serif Titles (razor-sharp HTML glyphs!) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{ opacity: 'var(--traj-op-l0, 1)' }}
+          >
+            {TRAJECTORY_TRACKS.map((track) => {
+              const trackMuted = trackFilter !== 'all' && trackFilter !== track.id;
+              const lineageDimmed = lineage.active && !lineage.trackIds.has(track.id);
+              const opacity = trackMuted ? 0.1 : lineageDimmed ? 0.16 : 1;
+              return track.macroAnchors.map((anchor, idx) => (
+                <div
+                  key={anchor.id}
+                  style={{
+                    left: anchor.x,
+                    top: anchor.y,
+                    transform: 'translate(-50%, -50%) scale(var(--traj-inv-scale, 1))',
+                    transformOrigin: 'center center',
+                    opacity,
+                    transition: 'opacity 220ms ease',
+                  }}
+                  className="absolute flex flex-col items-center text-center whitespace-nowrap"
+                >
+                  <span
+                    style={{
+                      color: track.textOnBand,
+                      textShadow: '0 1px 2px rgba(0, 0, 0, 0.18)',
+                    }}
+                    className={`font-display font-semibold tracking-[0.12em] leading-none ${
+                      idx === 0 ? 'text-[34px]' : 'text-[20px] opacity-88'
+                    }`}
+                  >
+                    {anchor.text}
+                  </span>
+                  {anchor.subText && (
+                    <span
+                      style={{ color: 'rgba(250, 248, 244, 0.72)' }}
+                      className="mt-1.5 text-[11px] font-medium tracking-[0.12em] leading-none"
+                    >
+                      {anchor.subText}
+                    </span>
+                  )}
+                </div>
+              ));
+            })}
+          </div>
+
+          {/* Layer 6: L1 Horizontal Stage Semantic Notes (hover cleanly in calm space above each bay) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{ opacity: 'var(--traj-op-l1, 0)' }}
+          >
+            {TRAJECTORY_TRACKS.map((track) => {
+              const trackMuted = trackFilter !== 'all' && trackFilter !== track.id;
+              const lineageDimmed = lineage.active && !lineage.trackIds.has(track.id);
+              const opacity = trackMuted ? 0.06 : lineageDimmed ? 0.12 : 0.9;
+              const colorHex = isDark ? track.darkGrad.top : track.matteColor;
+              return track.stageAnchors.map((anchor) => (
+                <div
+                  key={anchor.id}
+                  style={{
+                    left: anchor.x,
+                    top: `calc(${anchor.y}px - var(--traj-l1-offset, 60px))`,
+                    transform: 'translate(-50%, -100%) scale(var(--traj-inv-scale, 1))',
+                    transformOrigin: 'bottom center',
+                    opacity,
+                    transition: 'opacity 220ms ease',
+                  }}
+                  className="absolute flex flex-col items-center whitespace-nowrap"
+                >
+                  <span
+                    style={{ color: isDark ? 'rgba(243,241,236,0.9)' : 'rgba(24,23,21,0.88)' }}
+                    className="text-[12.5px] font-medium tracking-[0.06em] leading-none"
+                  >
+                    {anchor.text}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    style={{ backgroundColor: colorHex }}
+                    className="mt-1.5 w-px h-2.5 opacity-60"
+                  />
+                </div>
+              ));
+            })}
+          </div>
+
+          {/* Layer 7: L2 Horizontal Branch & Y-Junction Labels (zero ugly thick outlines!) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{ opacity: 'var(--traj-op-l2, 0)' }}
+          >
+            {TRAJECTORY_BRANCHES.map((branch) => {
+              const trackMuted =
+                trackFilter !== 'all' &&
+                trackFilter !== branch.parentTrackId &&
+                trackFilter !== branch.targetTrackId;
+              const lineageDimmed =
+                lineage.active &&
+                !lineage.trackIds.has(branch.parentTrackId) &&
+                !lineage.trackIds.has(branch.targetTrackId);
+              const opacity = trackMuted ? 0.04 : lineageDimmed ? 0.12 : 0.78;
+              return (
+                <div
+                  key={`blbl-${branch.id}`}
+                  style={{
+                    left: branch.labelPos.x,
+                    top: branch.labelPos.y,
+                    transform: 'translate(-50%, -50%) scale(var(--traj-inv-scale, 1))',
+                    transformOrigin: 'center center',
+                    color: mutedInkHex,
+                    backgroundColor: isDark
+                      ? 'rgba(7, 7, 9, 0.72)'
+                      : 'rgba(244, 242, 236, 0.76)',
+                    opacity,
+                    transition: 'opacity 220ms ease',
+                  }}
+                  className="absolute px-1.5 py-0.5 rounded text-[10.5px] tracking-[0.06em] whitespace-nowrap"
+                >
+                  {branch.label}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Layer 8: Ultra-Minimalist Horizontal Nodes (ONLY dot + short title, staggered & collision-avoided) */}
           <div className="pointer-events-none absolute inset-0">
             {placements.map((p) => {
               const id = p.node.id;
@@ -991,22 +1189,31 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
               const inLineage = lineage.nodeIds.has(id);
               const lineageDimmed = lineage.active && !inLineage;
 
+              const isAnchor = p.importance === 'anchor';
+              const dotColor = isDark ? p.accentColorDark : p.accentColor;
+              const dotSize = isSelected
+                ? (isAnchor ? 13 : 11)
+                : isHovered
+                  ? (isAnchor ? 12 : 10)
+                  : (isAnchor ? 9.5 : 7.5);
+
+              const stemH = p.labelTier === 1 ? 26 : 11;
+              const labelGap = stemH + 4;
+
               const dotOpacityStyle = lineage.active
                 ? inLineage
                   ? 1
-                  : 0.16
+                  : 0.14
                 : undefined;
 
-              const titleOpacityStyle = isSelected || isHovered
-                ? 1
-                : lineage.active
-                  ? inLineage
-                    ? 0.96
-                    : 0.12
-                  : undefined;
-
-              const baseDotSize = p.importance === 'anchor' ? 10 : 7.5;
-              const dotSize = isSelected ? baseDotSize + 3 : isHovered ? baseDotSize + 2 : baseDotSize;
+              const titleOpacityStyle =
+                isSelected || isHovered
+                  ? 1
+                  : lineage.active
+                    ? inLineage
+                      ? 0.96
+                      : 0.1
+                    : undefined;
 
               return (
                 <button
@@ -1032,14 +1239,14 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                   }}
                   className="absolute flex items-center justify-center p-2 cursor-pointer focus-visible:outline-none group"
                 >
-                  {/* Selection ring (quiet architectural hairline, zero neon glow) */}
+                  {/* Quiet hairline ring when selected */}
                   {isSelected && (
                     <span
                       aria-hidden="true"
                       style={{
                         width: dotSize + 10,
                         height: dotSize + 10,
-                        borderColor: isDark ? '#F1EFEA' : '#181715',
+                        borderColor: inkHex,
                       }}
                       className="absolute rounded-full border opacity-85"
                     />
@@ -1050,7 +1257,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                     style={{
                       width: dotSize,
                       height: dotSize,
-                      backgroundColor: p.accentColor,
+                      backgroundColor: dotColor,
                       boxShadow: `0 0 0 1.8px ${canvasBgHex}`,
                       transform: 'scale(var(--traj-dot-scale, 1))',
                     }}
@@ -1059,23 +1266,52 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                     }`}
                   />
 
-                  {/* Short Title Only — zero explanation copy, zero pills */}
+                  {/* Whisper-thin hairline tick for staggered tier-1 labels */}
+                  {p.labelTier === 1 && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        left: '50%',
+                        top: p.labelSide === 'above' ? undefined : '50%',
+                        bottom: p.labelSide === 'above' ? '50%' : undefined,
+                        height: stemH - 2,
+                        width: 1,
+                        transform: 'translateX(-50%)',
+                        backgroundColor: dotColor,
+                        opacity:
+                          titleOpacityStyle !== undefined
+                            ? titleOpacityStyle * 0.48
+                            : isAnchor
+                              ? 'calc(var(--traj-op-anchor-title, 0) * 0.48)'
+                              : 'calc(var(--traj-op-std-title, 0) * 0.4)',
+                      }}
+                    />
+                  )}
+
+                  {/* Crisp Horizontal Short Title (zero explanation, zero pills, zero thick halo) */}
                   <span
                     style={{
                       position: 'absolute',
                       left: '50%',
-                      top: p.labelSide === 'above' ? undefined : 'calc(50% + 12px)',
-                      bottom: p.labelSide === 'above' ? 'calc(50% + 12px)' : undefined,
+                      top: p.labelSide === 'above' ? undefined : `calc(50% + ${labelGap}px)`,
+                      bottom: p.labelSide === 'above' ? `calc(50% + ${labelGap}px)` : undefined,
                       transform: 'translateX(-50%)',
-                      color: isSelected || isHovered ? inkHex : isDark ? 'rgba(241,239,234,0.88)' : 'rgba(24,23,21,0.86)',
-                      textShadow: textHaloShadow,
+                      color:
+                        isSelected || isHovered
+                          ? inkHex
+                          : isDark
+                            ? 'rgba(243, 241, 236, 0.88)'
+                            : 'rgba(24, 23, 21, 0.86)',
                       opacity:
                         titleOpacityStyle !== undefined
                           ? titleOpacityStyle
-                          : 'var(--traj-op-title, 0)',
+                          : isAnchor
+                            ? 'var(--traj-op-anchor-title, 0)'
+                            : 'var(--traj-op-std-title, 0)',
                     }}
-                    className={`whitespace-nowrap text-[12px] leading-none tracking-[0.01em] transition-opacity duration-150 ${
-                      isSelected || p.importance === 'anchor' ? 'font-semibold' : 'font-normal'
+                    className={`whitespace-nowrap text-[11.5px] leading-none tracking-[0.015em] transition-opacity duration-150 ${
+                      isSelected || isAnchor ? 'font-semibold' : 'font-normal'
                     }`}
                   >
                     {p.shortTitle}
@@ -1086,58 +1322,91 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
           </div>
         </div>
 
-        {/* Bottom-Left: Minimal Track Filter Capsule */}
+        {/* Bottom-Left: Ultra-Minimal Single Filter Trigger Icon (replaces bulky 5-pill bar!) */}
         <div
           data-traj-interactive="true"
-          className="absolute bottom-5 left-5 z-20 flex items-center gap-1 rounded-full px-1.5 py-1.5 border border-[#181715]/10 dark:border-white/[0.1] bg-[#FAF8F4]/88 dark:bg-[#101014]/88 backdrop-blur-xl shadow-[0_8px_28px_-12px_rgba(0,0,0,0.18)]"
+          className="absolute bottom-5 left-5 z-20 flex flex-col items-start gap-2"
         >
-          <button
-            type="button"
-            onClick={() => setTrackFilter('all')}
-            className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              trackFilter === 'all'
-                ? 'bg-[#181715] dark:bg-[#F1EFEA] text-[#FAF8F4] dark:text-[#070709] font-medium'
-                : 'text-stone-600 dark:text-zinc-400 hover:text-[#181715] dark:hover:text-white'
-            }`}
-          >
-            全部
-          </button>
-          {TRAJECTORY_TRACKS.map((track) => {
-            const active = trackFilter === track.id;
-            const swatch = isDark ? track.matteColorDark : track.matteColor;
-            return (
+          {filterOpen && (
+            <div className="w-[180px] rounded-xl py-1.5 border border-[#181715]/10 dark:border-white/[0.1] bg-[#FAF8F4]/94 dark:bg-[#111115]/94 backdrop-blur-xl shadow-[0_14px_38px_-14px_rgba(0,0,0,0.28)]">
               <button
-                key={track.id}
                 type="button"
-                onClick={() => setTrackFilter(active ? 'all' : track.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#181715] dark:bg-[#F1EFEA] text-[#FAF8F4] dark:text-[#070709] font-medium'
-                    : 'text-stone-600 dark:text-zinc-400 hover:text-[#181715] dark:hover:text-white'
+                onClick={() => {
+                  setTrackFilter('all');
+                  setFilterOpen(false);
+                }}
+                className={`w-full flex items-center justify-between px-3 py-1.5 text-[12px] transition-colors cursor-pointer ${
+                  trackFilter === 'all'
+                    ? 'text-[#181715] dark:text-[#F3F1EC] font-medium'
+                    : 'text-stone-500 dark:text-zinc-400 hover:text-[#181715] dark:hover:text-white'
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: active ? swatch : swatch }}
-                />
-                <span>{track.macroLabel}</span>
+                <span>全部流域</span>
+                {trackFilter === 'all' && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
               </button>
-            );
-          })}
+              <div className="my-1 mx-3 h-px bg-[#181715]/8 dark:bg-white/[0.08]" />
+              {TRAJECTORY_TRACKS.map((track) => {
+                const active = trackFilter === track.id;
+                const swatch = isDark ? track.matteColorDark : track.matteColor;
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => {
+                      setTrackFilter(active ? 'all' : track.id);
+                      setFilterOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-2 px-3 py-1.5 text-[12px] transition-colors cursor-pointer ${
+                      active
+                        ? 'text-[#181715] dark:text-[#F3F1EC] font-medium bg-[#181715]/[0.04] dark:bg-white/[0.06]'
+                        : 'text-stone-600 dark:text-zinc-400 hover:text-[#181715] dark:hover:text-white'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: swatch }}
+                    />
+                    <span className="truncate">{track.macroLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setFilterOpen((v) => !v)}
+            aria-label="筛选流域"
+            title="筛选流域"
+            aria-expanded={filterOpen}
+            className="relative w-9 h-9 rounded-full flex items-center justify-center border border-[#181715]/10 dark:border-white/[0.1] bg-[#FAF8F4]/78 dark:bg-[#101014]/72 backdrop-blur-xl text-stone-600 dark:text-zinc-300 hover:text-[#181715] dark:hover:text-white transition-colors cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            {activeTrackSwatch && (
+              <span
+                aria-hidden="true"
+                className="w-2 h-2 rounded-full absolute top-1 right-1"
+                style={{
+                  backgroundColor: activeTrackSwatch,
+                  boxShadow: `0 0 0 1.5px ${canvasBgHex}`,
+                }}
+              />
+            )}
+          </button>
         </div>
 
-        {/* Bottom-Center: Quiet Unboxed Lineage Hint (appears strictly when a node is selected) */}
+        {/* Quiet Single-Line Lineage Focus Caption strictly ABOVE the centered Voice Workspace */}
         {selectedPlacement && (
           <div
             data-traj-interactive="true"
-            className="hidden md:flex absolute bottom-6 left-1/2 -translate-x-1/2 z-20 items-center gap-2 text-[12px] text-stone-600 dark:text-zinc-300 whitespace-nowrap"
+            className="hidden md:flex absolute bottom-[68px] left-1/2 -translate-x-1/2 z-20 items-center gap-2 text-[11.5px] text-stone-500 dark:text-zinc-400 whitespace-nowrap"
           >
-            <span>已聚焦脉络 ·</span>
-            <span className="font-medium text-[#181715] dark:text-[#F1EFEA]">
+            <span>已聚焦 ·</span>
+            <span className="font-medium text-[#181715] dark:text-[#F3F1EC]">
               {selectedPlacement.shortTitle}
             </span>
-            <span className="opacity-45">·</span>
+            <span className="opacity-40">·</span>
             <button
               type="button"
               onClick={() => onSelectNode?.(null)}
@@ -1148,10 +1417,10 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
           </div>
         )}
 
-        {/* Bottom-Right: Minimal Continuous Zoom Capsule */}
+        {/* Bottom-Right: Borderless Whisper-Quiet Zoom Strip (keeps centered Voice Workspace as sole hero dock!) */}
         <div
           data-traj-interactive="true"
-          className={`absolute bottom-5 z-20 flex items-center gap-0.5 rounded-full px-1.5 py-1.5 border border-[#181715]/10 dark:border-white/[0.1] bg-[#FAF8F4]/88 dark:bg-[#101014]/88 backdrop-blur-xl shadow-[0_8px_28px_-12px_rgba(0,0,0,0.18)] ${
+          className={`absolute bottom-5 z-20 flex items-center gap-0.5 text-stone-600 dark:text-zinc-400 opacity-70 hover:opacity-100 transition-opacity ${
             rightDrawerOpen ? 'right-5 md:right-[456px]' : 'right-5'
           }`}
         >
@@ -1166,13 +1435,13 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
             }
             aria-label="缩小"
             title="缩小 (-)"
-            className="p-1.5 rounded-full text-stone-600 dark:text-zinc-400 hover:text-[#181715] dark:hover:text-white transition-colors cursor-pointer"
+            className="w-7 h-7 rounded-full flex items-center justify-center hover:text-[#181715] dark:hover:text-white transition-colors cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
           <span
             ref={zoomReadoutRef}
-            className="font-mono-tabular text-[11.5px] text-stone-700 dark:text-zinc-300 min-w-[40px] text-center"
+            className="font-mono-tabular text-[11.5px] min-w-[38px] text-center select-none"
           >
             {Math.round(camera.zoom * 100)}%
           </span>
@@ -1187,20 +1456,16 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
             }
             aria-label="放大"
             title="放大 (+)"
-            className="p-1.5 rounded-full text-stone-600 dark:text-zinc-400 hover:text-[#181715] dark:hover:text-white transition-colors cursor-pointer"
+            className="w-7 h-7 rounded-full flex items-center justify-center hover:text-[#181715] dark:hover:text-white transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
-          <span
-            aria-hidden="true"
-            className="h-3.5 w-px bg-[#181715]/10 dark:bg-white/[0.1] mx-0.5"
-          />
           <button
             type="button"
             onClick={fitOverview}
             aria-label="适应全景"
             title="适应全景 (0)"
-            className="p-1.5 rounded-full text-stone-600 dark:text-zinc-400 hover:text-[#181715] dark:hover:text-white transition-colors cursor-pointer"
+            className="ml-0.5 w-7 h-7 rounded-full flex items-center justify-center hover:text-[#181715] dark:hover:text-white transition-colors cursor-pointer"
           >
             <Maximize2 className="w-3.5 h-3.5" />
           </button>
