@@ -17,6 +17,7 @@ import {
   Command,
   PanelLeftOpen,
   PanelLeftClose,
+  LogIn,
 } from 'lucide-react';
 
 import type { LearnSpaceView } from './ViewSwitchCapsule';
@@ -1103,6 +1104,23 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                       )}
                     </AnimatePresence>
                   </div>
+
+                  <div className="my-1 mx-2 h-px bg-stone-900/8 dark:bg-white/[0.07]" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onMouseEnter={() => setOpenSubmenu(null)}
+                    onClick={() => {
+                      closeMenu();
+                      window.history.pushState({}, '', '/login');
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                    }}
+                    className="w-full px-2.5 py-2 rounded-[12px] flex items-center gap-2.5 text-[13px] text-stone-800 dark:text-white/86 hover:bg-stone-900/[0.05] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                  >
+                    <LogIn className="w-4 h-4 stroke-[1.7] text-stone-500 dark:text-white/55 shrink-0" />
+                    <span className="truncate">登录 / 注册页</span>
+                  </button>
                 </div>
               </motion.div>
             )}

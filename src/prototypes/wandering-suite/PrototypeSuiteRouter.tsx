@@ -24,6 +24,7 @@ import { ReviewScenario } from '../whiteboard-scenarios/ReviewScenario';
 import { LiquidGridWorkspace } from '../grid-liquid/LiquidGridWorkspace';
 import { OnboardingDemoWorkspace } from '../onboarding-demo/OnboardingDemoWorkspace';
 import { DesktopDownloadPage } from '../downloading/DesktopDownloadPage';
+import { ClaudeAuthPage } from '../../components/auth/ClaudeAuthPage';
 import type { ThemeMode } from '../../components/onboarding/LeftRail';
 
 const CANONICAL_PROTOTYPE_PATHS = new Set([
@@ -54,7 +55,7 @@ const CANONICAL_PROTOTYPE_PATHS = new Set([
   '/onboarding/en',
 ]);
 
-const SELF_THEMED_PATHS = new Set(['/downloading']);
+const SELF_THEMED_PATHS = new Set(['/downloading', '/login', '/register']);
 
 const LEGACY_ROUTE_REDIRECTS: Record<string, string> = {
   '/index': '/toefl',
@@ -79,6 +80,9 @@ const LEGACY_ROUTE_REDIRECTS: Record<string, string> = {
   '/whiteboard': '/whiteboard/index',
   '/grid': '/grid/liquid',
   '/download': '/downloading',
+  '/auth': '/login',
+  '/signin': '/login',
+  '/signup': '/register',
 };
 
 function normalizePathname(rawPath: string): string {
@@ -347,6 +351,10 @@ export const PrototypeSuiteRouter: React.FC = () => {
       return <OnboardingDemoWorkspace onNavigate={navigate} initialLocale="en" />;
     case '/downloading':
       return <DesktopDownloadPage onNavigate={navigate} />;
+    case '/login':
+      return <ClaudeAuthPage initialMode="login" onNavigate={navigate} />;
+    case '/register':
+      return <ClaudeAuthPage initialMode="register" onNavigate={navigate} />;
     default:
       return <App />;
   }
