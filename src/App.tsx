@@ -39,6 +39,11 @@ import { WanderingWorkspace } from './components/wandering/WanderingWorkspace';
 import type { LearnSpaceView } from './components/onboarding/ViewSwitchCapsule';
 import { CanvasView } from './components/canvas/CanvasView';
 import { GridView } from './components/grid/GridView';
+import { GridOrientationOnboarding } from './components/grid/GridOrientationOnboarding';
+import {
+  inferGridOrientation,
+  type GridOnboardingRecommendation,
+} from './components/grid/gridOrientationRecommender';
 import { NotesView, type NoteDiveSignal } from './components/notes/NotesView';
 import { ArtifactWorkspace } from './components/artifact/ArtifactWorkspace';
 import { CommandPaletteModal } from './components/navigation/CommandPaletteModal';
@@ -110,8 +115,35 @@ export default function App() {
     }
   }, [theme]);
 
-  const [activeView, setActiveView] = useState<LearnSpaceView>('wandering');
+  const [activeView, setActiveView] = useState<LearnSpaceView>('agent');
   const [gridOrientation, setGridOrientation] = useState<GridOrientation>('goal');
+  const [gridOnboardingOpen, setGridOnboardingOpen] = useState(false);
+  const [gridOnboardingNonce, setGridOnboardingNonce] = useState(0);
+  const [gridOnboardingRec, setGridOnboardingRec] =
+    useState<GridOnboardingRecommendation>({
+      recommended: 'goal',
+      sourceLabel: '默认起点',
+      reason: '先从「目标驱动」查看本周的学习重点与节奏建议。',
+    });
+  const gridInferenceSnapshotRef = useRef<{
+    activeView: LearnSpaceView;
+    agentMessages: AgentMessage[];
+    selectedCanvasNodeId: string | null;
+    canvasNodes: CanvasNode[];
+    spaceFiles: SpaceFileItem[];
+    activeNoteTitle: string | null;
+    wanderingCardTitle: string | null;
+    gridOrientation: GridOrientation;
+  }>({
+    activeView: 'agent',
+    agentMessages: [],
+    selectedCanvasNodeId: null,
+    canvasNodes: [],
+    spaceFiles: [],
+    activeNoteTitle: null,
+    wanderingCardTitle: null,
+    gridOrientation: 'goal',
+  });
   const [items, setItems] = useState<OnboardingItem[]>(INITIAL_ONBOARDING_ITEMS);
   const [scheme, setScheme] = useState<VisualScheme>('gouache');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -597,6 +629,27 @@ export default function App() {
     setArtifactWorkspaceEntry(null);
     setWorkspaceEntry(null);
     setExpandedFolderId(null);
+
+    const snap = gridInferenceSnapshotRef.current;
+    if (nextView === 'grid' && snap.activeView !== 'grid') {
+      const rec = inferGridOrientation({
+        sourceView: snap.activeView,
+        agentMessages: snap.agentMessages,
+        selectedCanvasNodeId: snap.selectedCanvasNodeId,
+        canvasNodes: snap.canvasNodes,
+        spaceFiles: snap.spaceFiles,
+        activeNoteTitle: snap.activeNoteTitle,
+        wanderingCardTitle: snap.wanderingCardTitle,
+        lastOrientation: snap.gridOrientation,
+      });
+      setGridOrientation(rec.recommended);
+      setGridOnboardingRec(rec);
+      setGridOnboardingNonce((n) => n + 1);
+      setGridOnboardingOpen(true);
+    } else if (nextView !== 'grid') {
+      setGridOnboardingOpen(false);
+    }
+
     setActiveView(nextView);
     if (nextView === 'canvas') {
       setTrajectory((prev) =>
@@ -1961,6 +2014,7 @@ export default function App() {
 
       if (sourceView === 'grid') {
         setWorkspaceEntry(null);
+        setGridOnboardingOpen(false);
         if (wasInWorkspace) setAgentDrawerOpen(true);
         if (allSpaceFiles.some((f) => f.id === refId)) {
           setGridOrientation('files');
@@ -2027,6 +2081,19 @@ export default function App() {
       triggerProvenanceHighlight,
     ]
   );
+
+  // Keep live snapshot fresh for instant zero-TDZ Grid Orientation recommendations
+  gridInferenceSnapshotRef.current = {
+    activeView,
+    agentMessages,
+    selectedCanvasNodeId,
+    canvasNodes,
+    spaceFiles: allSpaceFiles,
+    activeNoteTitle: vaultIndex.byId.get(activeNoteId)?.title || null,
+    wanderingCardTitle:
+      (selectedId ? items.find((i) => i.id === selectedId)?.title : null) || null,
+    gridOrientation,
+  };
 
   return (
     <div className="h-screen w-screen flex studio-ambient-bg overflow-hidden text-stone-900 dark:text-zinc-100">
@@ -2369,6 +2436,20 @@ export default function App() {
                   voiceCapacityCue={voiceCapacityCue}
                   voiceGoalNote={voiceGoalNote}
                 />
+                <GridOrientationOnboarding
+                  open={gridOnboardingOpen}
+                  nonce={gridOnboardingNonce}
+                  recommendation={gridOnboardingRec}
+                  selectedOrientation={gridOrientation}
+                  onSelectOrientation={(next) => {
+                    setGridOrientation(next);
+                    if (next !== 'files') {
+                      setActiveGridFile(null);
+                      setFocusGridFileId(null);
+                    }
+                  }}
+                  onEnter={() => setGridOnboardingOpen(false)}
+                />
               </motion.div>
             ) : activeView === 'notes' ? (
               <motion.div
@@ -2593,7 +2674,12 @@ export default function App() {
 
           {/* Persistent Morphing Liquid Glass Voice System Prototype (Grid Light / Canvas Medium / Wandering Heavy) */}
           <FloatingVoiceCapsule
-            enabled={activeView !== 'notes' && !artifactWorkspaceEntry && !expandedFolderId}
+            enabled={
+              activeView !== 'notes' &&
+              !artifactWorkspaceEntry &&
+              !expandedFolderId &&
+              !(activeView === 'grid' && gridOnboardingOpen)
+            }
             activeView={activeView}
             gridOrientation={gridOrientation}
             isWorkspaceOpen={Boolean(workspaceEntry)}
@@ -2680,6 +2766,7 @@ export default function App() {
             onFocusGridFile={(fileId) => {
               setWorkspaceEntry(null);
               setArtifactWorkspaceEntry(null);
+              setGridOnboardingOpen(false);
               setGridOrientation('files');
               setFocusGridFileId(fileId);
               setActiveView('grid');
