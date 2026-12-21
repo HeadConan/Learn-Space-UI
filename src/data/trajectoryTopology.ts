@@ -7,7 +7,7 @@ import {
 
 export const TRAJECTORY_WORLD = {
   width: 5800,
-  height: 3040,
+  height: 3120,
   bleedX: 220,
 } as const;
 
@@ -15,6 +15,25 @@ export const TRAJECTORY_ZOOM_BOUNDS = {
   min: 0.14,
   max: 2.4,
 } as const;
+
+/**
+ * Exact continuous world-X ↔ calendar coordinate system.
+ * Used jointly by world SVG meridians AND the viewport-pinned top frame Time Ruler.
+ */
+export const TRAJECTORY_CALENDAR = {
+  /** World X corresponding to 2026-07-01 00:00 */
+  originX: 520,
+  /** World pixels per calendar month (uniform linear atlas projection) */
+  pxPerMonth: 900,
+  startYear: 2026,
+  /** 0-indexed month (6 = July) */
+  startMonthIndex: 6,
+} as const;
+
+export const MONTH_SHORT_CODES = [
+  'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+  'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+] as const;
 
 export interface TrajectoryMonthTick {
   code: string;
@@ -31,6 +50,29 @@ export const TRAJECTORY_MONTH_TICKS: TrajectoryMonthTick[] = [
   { code: 'DEC', label: '2026 · 12', x: 5020 },
 ];
 
+/** Converts a world X coordinate to a precise JS Date (UTC-safe local calendar math). */
+export function worldXToCalendarDate(worldX: number): Date {
+  const { originX, pxPerMonth, startYear, startMonthIndex } = TRAJECTORY_CALENDAR;
+  const monthFloat = (worldX - originX) / pxPerMonth;
+  const wholeMonths = Math.floor(monthFloat);
+  const frac = monthFloat - wholeMonths;
+
+  const year = startYear + Math.floor((startMonthIndex + wholeMonths) / 12);
+  const month = (((startMonthIndex + wholeMonths) % 12) + 12) % 12;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const day = 1 + Math.min(daysInMonth - 1, Math.floor(frac * daysInMonth));
+  return new Date(year, month, day);
+}
+
+/** Converts a (year, 0-based month, 1-based day) calendar point to exact world X. */
+export function calendarDateToWorldX(year: number, month0: number, day1 = 1): number {
+  const { originX, pxPerMonth, startYear, startMonthIndex } = TRAJECTORY_CALENDAR;
+  const monthsFromOrigin = (year - startYear) * 12 + (month0 - startMonthIndex);
+  const daysInMonth = new Date(year, month0 + 1, 0).getDate();
+  const frac = (day1 - 1) / daysInMonth;
+  return originX + (monthsFromOrigin + frac) * pxPerMonth;
+}
+
 export interface Vec2 {
   x: number;
   y: number;
@@ -41,7 +83,7 @@ export interface SpineSample {
   y: number;
   nx: number;
   ny: number;
-  /** Organic relative width multiplier (0.76 .. 1.24) */
+  /** Organic relative width multiplier (0.76 .. 1.32) */
   weight: number;
 }
 
@@ -75,11 +117,20 @@ export interface TrajectoryTrackSpec {
   stageAnchors: HorizontalAnchorLabel[];
 }
 
+export type TrajectoryBranchKind =
+  | 'substream'
+  | 'fork-merge'
+  | 'tributary'
+  | 'tendril'
+  | 'sub-fork';
+
 export interface TrajectoryBranchSpec {
   id: string;
   parentTrackId: CanvasThemeTrackId;
   targetTrackId: CanvasThemeTrackId;
-  kind: 'substream' | 'fork-merge';
+  /** For 2nd-level sub-forks peeling off another substream */
+  parentBranchId?: string;
+  kind: TrajectoryBranchKind;
   label: string;
   startX: number;
   endX: number;
@@ -88,6 +139,8 @@ export interface TrajectoryBranchSpec {
   entrySide: 1 | -1;
   /** Relative width fraction vs primary ribbon half-width */
   widthShare: number;
+  /** True when an open tendril continues cleanly off the right edge of the timeline */
+  continuesOut?: boolean;
   midColorLight: string;
   midColorDark: string;
   spine: SpineSample[];
@@ -196,7 +249,7 @@ export function sampleWaypointsY(points: Vec2[], wx: number): number {
 function buildPrimarySpine(
   waypoints: Vec2[],
   weightFns: Array<{ center: number; spread: number; amp: number }>,
-  steps = 68
+  steps = 72
 ): SpineSample[] {
   const xStart = waypoints[0].x;
   const xEnd = waypoints[waypoints.length - 1].x;
@@ -206,13 +259,12 @@ function buildPrimarySpine(
     const t = i / steps;
     const x = xStart + (xEnd - xStart) * t;
     const { y, slope } = sampleWaypointsAt(waypoints, x);
-    // Unit normal pointing visually upward (negative Y)
     const len = Math.hypot(1, slope) || 1;
     const nx = slope / len;
     const ny = -1 / len;
 
-    // Gentle organic breathing swell around confluence hubs
-    let weight = 0.92 + Math.sin(t * Math.PI * 2 + 0.4) * 0.06;
+    // Subtle organic breathing: leaner during early forks, richer at synthesis confluences
+    let weight = 0.88 + Math.sin(t * Math.PI * 2.4 + 0.35) * 0.08 + t * 0.06;
     for (const w of weightFns) {
       const d = (x - w.center) / w.spread;
       weight += w.amp * Math.exp(-d * d);
@@ -246,78 +298,14 @@ export function buildRibbonPaths(
   for (let i = 0; i < n; i++) {
     const s = spine[i];
     const hw = baseHalfWidth * s.weight;
-    const tx = (s.x + s.nx * hw).toFixed(1);
-    const ty = (s.y + s.ny * hw).toFixed(1);
-    const bx = (s.x - s.nx * hw).toFixed(1);
-    const by = (s.y - s.ny * hw).toFixed(1);
-    topPts[i] = `${tx} ${ty}`;
-    botPts[i] = `${bx} ${by}`;
+    topPts[i] = `${(s.x + s.nx * hw).toFixed(1)} ${(s.y + s.ny * hw).toFixed(1)}`;
+    botPts[i] = `${(s.x - s.nx * hw).toFixed(1)} ${(s.y - s.ny * hw).toFixed(1)}`;
   }
 
   let topRimPath = `M ${topPts[0]}`;
   let bottomRimPath = `M ${botPts[0]}`;
   let revBot = ` L ${botPts[n - 1]}`;
 
-  for (let i = 1; i < n; i++) {
-    topRimPath += ` L ${topPts[i]}`;
-    bottomRimPath += ` L ${botPts[i]}`;
-  }
-  for (let i = n - 2; i >= 0; i--) {
-    revBot += ` L ${botPts[i]}`;
-  }
-
-  return {
-    fillPath: `${topRimPath}${revBot} Z`,
-    topRimPath,
-    bottomRimPath,
-  };
-}
-
-/**
- * Generates a flush Y-shaped alluvial fork/merge ribbon whose endpoints sit directly inside
- * the parent/target ribbon shoulders — zero blunt diagonal tubes!
- */
-export function buildJunctionRibbonPaths(
-  branch: TrajectoryBranchSpec,
-  parentSpine: SpineSample[],
-  targetSpine: SpineSample[],
-  primaryHalfW: number
-): RibbonPaths {
-  const n = branch.spine.length;
-  if (n < 2) return { fillPath: '', topRimPath: '', bottomRimPath: '' };
-
-  const startBase = interpolateSpine(parentSpine, branch.startX);
-  const endBase = interpolateSpine(targetSpine, branch.endX);
-  const startParentHW = primaryHalfW * startBase.weight;
-  const endTargetHW = primaryHalfW * endBase.weight;
-
-  // Shoulder anchor offset: flush against the parent/target ribbon edge
-  const startOffsetCenter = branch.exitSide * startParentHW * (1 - branch.widthShare * 0.85);
-  const endOffsetCenter = branch.entrySide * endTargetHW * (1 - branch.widthShare * 0.85);
-
-  const topPts: string[] = new Array(n);
-  const botPts: string[] = new Array(n);
-
-  for (let i = 0; i < n; i++) {
-    const t = i / (n - 1);
-    const s = branch.spine[i];
-    // Smooth cosine blend from parent shoulder center to free alluvial curve to target shoulder center
-    const startShift = Math.pow(1 - t, 3) * startOffsetCenter;
-    const endShift = Math.pow(t, 3) * endOffsetCenter;
-    const cy = s.y + startShift + endShift;
-    const cx = s.x;
-
-    // Gentle mid-stream waist taper for sculpted alluvial grace (1.0 → 0.72 → 1.0)
-    const waist = 1 - Math.sin(t * Math.PI) * 0.28;
-    const hw = primaryHalfW * branch.widthShare * waist * s.weight;
-
-    topPts[i] = `${(cx + s.nx * hw).toFixed(1)} ${(cy + s.ny * hw).toFixed(1)}`;
-    botPts[i] = `${(cx - s.nx * hw).toFixed(1)} ${(cy - s.ny * hw).toFixed(1)}`;
-  }
-
-  let topRimPath = `M ${topPts[0]}`;
-  let bottomRimPath = `M ${botPts[0]}`;
-  let revBot = ` L ${botPts[n - 1]}`;
   for (let i = 1; i < n; i++) {
     topRimPath += ` L ${topPts[i]}`;
     bottomRimPath += ` L ${botPts[i]}`;
@@ -353,8 +341,105 @@ function interpolateSpine(spine: SpineSample[], x: number): SpineSample {
   return spine[0];
 }
 
+/**
+ * Generates flush Y-shaped alluvial ribbons for all 5 realistic branching types:
+ * - substream (sibling loop peeling off & rejoining parent)
+ * - fork-merge (cross-track bridge)
+ * - tributary (prior stream entering from the left & merging into main river)
+ * - tendril (open exploration shoot or right-edge continuing stream)
+ * - sub-fork (2nd-level shoot peeling directly off a substream!)
+ */
+export function buildJunctionRibbonPaths(
+  branch: TrajectoryBranchSpec,
+  parentSpine: SpineSample[],
+  targetSpine: SpineSample[],
+  primaryHalfW: number,
+  parentBranchSpine?: SpineSample[],
+  parentBranchWidthShare?: number
+): RibbonPaths {
+  const n = branch.spine.length;
+  if (n < 2) return { fillPath: '', topRimPath: '', bottomRimPath: '' };
+
+  const topPts: string[] = new Array(n);
+  const botPts: string[] = new Array(n);
+
+  const isTributary = branch.kind === 'tributary';
+  const isTendril = branch.kind === 'tendril';
+  const isSubFork = branch.kind === 'sub-fork';
+
+  let startOffsetCenter = 0;
+  let endOffsetCenter = 0;
+
+  if (!isTributary) {
+    if (isSubFork && parentBranchSpine && parentBranchWidthShare) {
+      const startBase = interpolateSpine(parentBranchSpine, branch.startX);
+      const startBranchHW = primaryHalfW * parentBranchWidthShare * 0.85 * startBase.weight;
+      startOffsetCenter = branch.exitSide * startBranchHW * (1 - branch.widthShare * 0.65);
+    } else {
+      const startBase = interpolateSpine(parentSpine, branch.startX);
+      const startParentHW = primaryHalfW * startBase.weight;
+      startOffsetCenter = branch.exitSide * startParentHW * (1 - branch.widthShare * 0.82);
+    }
+  }
+
+  if (!isTendril && !isSubFork) {
+    const endBase = interpolateSpine(targetSpine, branch.endX);
+    const endTargetHW = primaryHalfW * endBase.weight;
+    endOffsetCenter = branch.entrySide * endTargetHW * (1 - branch.widthShare * 0.82);
+  }
+
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    const s = branch.spine[i];
+
+    const startShift = isTributary ? 0 : Math.pow(1 - t, 3) * startOffsetCenter;
+    const endShift = isTendril || isSubFork ? 0 : Math.pow(t, 3) * endOffsetCenter;
+    const cy = s.y + startShift + endShift;
+    const cx = s.x;
+
+    let widthProfile = 1;
+    if (isTributary) {
+      // Upstream tributary arrives lean from the left & widens gracefully into the confluence
+      widthProfile = 0.56 + 0.44 * smoothstep(0.0, 0.92, t);
+    } else if (isTendril || isSubFork) {
+      if (branch.continuesOut) {
+        // Active continuing branch stays confident off the right edge
+        widthProfile = 1.0 - 0.24 * Math.sin(t * Math.PI * 0.6);
+      } else {
+        // Open-ended exploring tendril tapers smoothly to a fine calligraphic tip
+        const taper = Math.pow(1 - t, 0.72);
+        widthProfile = 0.08 + 0.92 * taper;
+      }
+    } else {
+      // Sculpted alluvial waist taper between flush Y-junction shoulders
+      widthProfile = 1 - Math.sin(t * Math.PI) * 0.24;
+    }
+
+    const hw = primaryHalfW * branch.widthShare * widthProfile * s.weight;
+    topPts[i] = `${(cx + s.nx * hw).toFixed(1)} ${(cy + s.ny * hw).toFixed(1)}`;
+    botPts[i] = `${(cx - s.nx * hw).toFixed(1)} ${(cy - s.ny * hw).toFixed(1)}`;
+  }
+
+  let topRimPath = `M ${topPts[0]}`;
+  let bottomRimPath = `M ${botPts[0]}`;
+  let revBot = ` L ${botPts[n - 1]}`;
+  for (let i = 1; i < n; i++) {
+    topRimPath += ` L ${topPts[i]}`;
+    bottomRimPath += ` L ${botPts[i]}`;
+  }
+  for (let i = n - 2; i >= 0; i--) {
+    revBot += ` L ${botPts[i]}`;
+  }
+
+  return {
+    fillPath: `${topRimPath}${revBot} Z`,
+    topRimPath,
+    bottomRimPath,
+  };
+}
+
 // ---------------------------------------------------------------------------
-// 4 Primary Organic Mineral Rivers (infinite horizontal atlas bleed)
+// 4 Primary Organic Mineral Rivers (asymmetric, lived-in cognitive rivers)
 // ---------------------------------------------------------------------------
 
 const RAW_TRACKS: Array<
@@ -374,27 +459,28 @@ const RAW_TRACKS: Array<
     darkGrad: { top: '#316EC2', mid: '#235BA8', bottom: '#1A4480' },
     textOnBand: '#FAF8F4',
     waypoints: [
-      { x: -220, y: 510 },
-      { x: 960, y: 470 },
-      { x: 1960, y: 540 },
-      { x: 3040, y: 480 },
-      { x: 4220, y: 440 },
-      { x: 5260, y: 495 },
-      { x: 6020, y: 495 },
+      { x: -220, y: 550 },
+      { x: 640, y: 515 },
+      { x: 1480, y: 585 },
+      { x: 2560, y: 505 },
+      { x: 3680, y: 470 },
+      { x: 4740, y: 530 },
+      { x: 6020, y: 510 },
     ],
     weightFns: [
-      { center: 1180, spread: 420, amp: 0.14 },
-      { center: 2880, spread: 480, amp: 0.16 },
-      { center: 3960, spread: 460, amp: 0.1 },
+      { center: 660, spread: 360, amp: 0.14 },
+      { center: 1520, spread: 420, amp: 0.12 },
+      { center: 2980, spread: 460, amp: 0.18 },
+      { center: 4620, spread: 420, amp: 0.14 },
     ],
     macroSpecs: [
-      { id: 'ml-math-1', text: '微积分', subText: '数学与视觉结构', x: 760 },
-      { id: 'ml-math-2', text: '不变性与张力', x: 4540 },
+      { id: 'ml-math-1', text: '微积分', subText: '数学与视觉结构', x: 840 },
+      { id: 'ml-math-2', text: '不变性与张力', x: 4460 },
     ],
     stageSpecs: [
-      { id: 'sl-math-1', text: '几何中心与变化率', x: 860 },
-      { id: 'sl-math-2', text: '线性变换与不变轴', x: 2660 },
-      { id: 'sl-math-3', text: '留白节奏与色域张力', x: 4580 },
+      { id: 'sl-math-1', text: '几何中心与变化率', x: 920 },
+      { id: 'sl-math-2', text: '线性变换与不变轴', x: 2680 },
+      { id: 'sl-math-3', text: '留白节奏与色域张力', x: 4620 },
     ],
   },
   {
@@ -407,22 +493,22 @@ const RAW_TRACKS: Array<
     darkGrad: { top: '#C97553', mid: '#B56343', bottom: '#8F4B30' },
     textOnBand: '#FAF8F4',
     waypoints: [
-      { x: -220, y: 1200 },
-      { x: 1020, y: 1225 },
-      { x: 2040, y: 1140 },
-      { x: 3180, y: 1215 },
-      { x: 4260, y: 1150 },
-      { x: 5220, y: 1135 },
-      { x: 6020, y: 1135 },
+      { x: -220, y: 1245 },
+      { x: 620, y: 1270 },
+      { x: 1620, y: 1185 },
+      { x: 2740, y: 1265 },
+      { x: 3820, y: 1195 },
+      { x: 4920, y: 1170 },
+      { x: 6020, y: 1185 },
     ],
     weightFns: [
-      { center: 1420, spread: 440, amp: 0.08 },
-      { center: 2740, spread: 500, amp: 0.18 },
-      { center: 4180, spread: 440, amp: 0.12 },
+      { center: 600, spread: 340, amp: 0.12 },
+      { center: 2240, spread: 480, amp: 0.18 },
+      { center: 3940, spread: 420, amp: 0.14 },
     ],
     macroSpecs: [
-      { id: 'ml-sp-1', text: '西语 B1', subText: '语境与叙事时间', x: 860 },
-      { id: 'ml-sp-2', text: '文学与循环时间', x: 4680 },
+      { id: 'ml-sp-1', text: '西语 B1', subText: '语境与叙事时间', x: 880 },
+      { id: 'ml-sp-2', text: '文学与循环时间', x: 4620 },
     ],
     stageSpecs: [
       { id: 'sl-sp-1', text: '破除变位表直觉', x: 1020 },
@@ -440,25 +526,26 @@ const RAW_TRACKS: Array<
     darkGrad: { top: '#379082', mid: '#2C7A6E', bottom: '#205D54' },
     textOnBand: '#FAF8F4',
     waypoints: [
-      { x: -220, y: 1890 },
-      { x: 1040, y: 1865 },
-      { x: 2140, y: 1940 },
-      { x: 3260, y: 1865 },
-      { x: 4400, y: 1915 },
-      { x: 5280, y: 1860 },
-      { x: 6020, y: 1860 },
+      { x: -220, y: 1945 },
+      { x: 680, y: 1915 },
+      { x: 1740, y: 1995 },
+      { x: 2880, y: 1910 },
+      { x: 4060, y: 1965 },
+      { x: 5040, y: 1905 },
+      { x: 6020, y: 1915 },
     ],
     weightFns: [
-      { center: 1620, spread: 420, amp: 0.14 },
-      { center: 3320, spread: 480, amp: 0.12 },
-      { center: 4660, spread: 440, amp: 0.16 },
+      { center: 700, spread: 360, amp: 0.14 },
+      { center: 1960, spread: 420, amp: 0.16 },
+      { center: 3420, spread: 460, amp: 0.12 },
+      { center: 4920, spread: 440, amp: 0.18 },
     ],
     macroSpecs: [
-      { id: 'ml-ai-1', text: '人机交互', subText: '静默共享注意力', x: 820 },
+      { id: 'ml-ai-1', text: '人机交互', subText: '静默共享注意力', x: 860 },
       { id: 'ml-ai-2', text: '不打断心流', x: 4720 },
     ],
     stageSpecs: [
-      { id: 'sl-ai-1', text: '直觉跃迁边界', x: 980 },
+      { id: 'sl-ai-1', text: '直觉跃迁边界', x: 1000 },
       { id: 'sl-ai-2', text: '边缘共享注意力', x: 2880 },
       { id: 'sl-ai-3', text: '静默共思原则', x: 4760 },
     ],
@@ -473,21 +560,22 @@ const RAW_TRACKS: Array<
     darkGrad: { top: '#786BA3', mid: '#685D8F', bottom: '#4E456D' },
     textOnBand: '#FAF8F4',
     waypoints: [
-      { x: -220, y: 2560 },
-      { x: 1120, y: 2590 },
-      { x: 2220, y: 2520 },
-      { x: 3360, y: 2580 },
-      { x: 4480, y: 2530 },
-      { x: 5280, y: 2545 },
-      { x: 6020, y: 2545 },
+      { x: -220, y: 2610 },
+      { x: 780, y: 2645 },
+      { x: 1920, y: 2565 },
+      { x: 3080, y: 2635 },
+      { x: 4220, y: 2575 },
+      { x: 5180, y: 2595 },
+      { x: 6020, y: 2585 },
     ],
     weightFns: [
-      { center: 2460, spread: 440, amp: 0.1 },
-      { center: 3920, spread: 480, amp: 0.15 },
+      { center: 760, spread: 360, amp: 0.13 },
+      { center: 2420, spread: 440, amp: 0.12 },
+      { center: 4180, spread: 460, amp: 0.17 },
     ],
     macroSpecs: [
-      { id: 'ml-meta-1', text: '元认知', subText: '主动提取与反思', x: 920 },
-      { id: 'ml-meta-2', text: '闭卷重写', x: 4780 },
+      { id: 'ml-meta-1', text: '元认知', subText: '主动提取与反思', x: 960 },
+      { id: 'ml-meta-2', text: '闭卷重写', x: 4760 },
     ],
     stageSpecs: [
       { id: 'sl-meta-1', text: '被动识别的错觉', x: 1140 },
@@ -498,7 +586,7 @@ const RAW_TRACKS: Array<
 ];
 
 export const TRAJECTORY_TRACKS: TrajectoryTrackSpec[] = RAW_TRACKS.map((rt) => {
-  const spine = buildPrimarySpine(rt.waypoints, rt.weightFns, 68);
+  const spine = buildPrimarySpine(rt.waypoints, rt.weightFns, 72);
   return {
     id: rt.id,
     macroLabel: rt.macroLabel,
@@ -533,14 +621,15 @@ export const TRAJECTORY_TRACK_MAP = new Map<CanvasThemeTrackId, TrajectoryTrackS
 );
 
 // ---------------------------------------------------------------------------
-// Tangent-Continuous Y-Shaped Alluvial Forks & Merges
+// Living Multi-Level Alluvial Delta (branches unmistakably from x = -220!)
 // ---------------------------------------------------------------------------
 
 interface BranchBlueprint {
   id: string;
   parentTrackId: CanvasThemeTrackId;
   targetTrackId: CanvasThemeTrackId;
-  kind: 'substream' | 'fork-merge';
+  parentBranchId?: string;
+  kind: TrajectoryBranchKind;
   label: string;
   startX: number;
   endX: number;
@@ -550,23 +639,216 @@ interface BranchBlueprint {
   midColorLight: string;
   midColorDark: string;
   archY?: number;
+  /** Free upstream Y for 'tributary' */
+  startY?: number;
+  /** Free downstream Y for 'tendril' / 'sub-fork' */
+  endY?: number;
+  continuesOut?: boolean;
 }
 
 const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
-  // Sculpted cross-track Y-junction alluvial bridges (horizontal tangent exit → S-glide → horizontal tangent merge!)
+  // =========================================================================
+  // EARLY ROOTS & TRIBUTARIES (x = -220 → 780) — every main river visibly
+  // converges & forks from the VERY LEFT edge of the initial overview!
+  // =========================================================================
+  {
+    id: 'trib-math-geom',
+    parentTrackId: 'math-visual',
+    targetTrackId: 'math-visual',
+    kind: 'tributary',
+    label: '欧氏几何直觉',
+    startX: -220,
+    endX: 620,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.36,
+    startY: 265,
+    midColorLight: '#3E71B4',
+    midColorDark: '#4B82C9',
+  },
+  {
+    id: 'sub-math-early',
+    parentTrackId: 'math-visual',
+    targetTrackId: 'math-visual',
+    kind: 'substream',
+    label: '切线与变化率草图',
+    startX: 160,
+    endX: 1460,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.28,
+    archY: -225,
+    midColorLight: '#3267AC',
+    midColorDark: '#3E78C4',
+  },
+  {
+    id: 'tend-math-limits',
+    parentTrackId: 'math-visual',
+    targetTrackId: 'math-visual',
+    kind: 'tendril',
+    label: 'ε-δ 形式化支线',
+    startX: 140,
+    endX: 980,
+    exitSide: 1,
+    entrySide: 1,
+    widthShare: 0.26,
+    endY: 855,
+    midColorLight: '#173E76',
+    midColorDark: '#1F5198',
+  },
+
+  {
+    id: 'trib-sp-vocab',
+    parentTrackId: 'spanish-b1',
+    targetTrackId: 'spanish-b1',
+    kind: 'tributary',
+    label: '高频口语语感',
+    startX: -220,
+    endX: 560,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.34,
+    startY: 985,
+    midColorLight: '#C57855',
+    midColorDark: '#D68661',
+  },
+  {
+    id: 'sub-sp-early',
+    parentTrackId: 'spanish-b1',
+    targetTrackId: 'spanish-b1',
+    kind: 'substream',
+    label: '发音与语调模组',
+    startX: 120,
+    endX: 1260,
+    exitSide: 1,
+    entrySide: 1,
+    widthShare: 0.29,
+    archY: 225,
+    midColorLight: '#8E4930',
+    midColorDark: '#A35437',
+  },
+  {
+    id: 'tend-sp-grammar',
+    parentTrackId: 'spanish-b1',
+    targetTrackId: 'spanish-b1',
+    kind: 'tendril',
+    label: '旧变位表记忆尝试',
+    startX: 340,
+    endX: 1120,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.22,
+    endY: 980,
+    midColorLight: '#BE704D',
+    midColorDark: '#CF7E5A',
+  },
+
+  {
+    id: 'sub-ai-early',
+    parentTrackId: 'ai-hci',
+    targetTrackId: 'ai-hci',
+    kind: 'substream',
+    label: '人机边界早期直觉',
+    startX: 60,
+    endX: 1320,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.29,
+    archY: -225,
+    midColorLight: '#36877A',
+    midColorDark: '#449C8E',
+  },
+  {
+    id: 'trib-ai-prompt',
+    parentTrackId: 'ai-hci',
+    targetTrackId: 'ai-hci',
+    kind: 'tributary',
+    label: 'Prompt 工程旧线',
+    startX: -220,
+    endX: 680,
+    exitSide: 1,
+    entrySide: 1,
+    widthShare: 0.35,
+    startY: 2225,
+    midColorLight: '#1D524A',
+    midColorDark: '#26695F',
+  },
+
+  {
+    id: 'trib-meta-journal',
+    parentTrackId: 'metacognition',
+    targetTrackId: 'metacognition',
+    kind: 'tributary',
+    label: '早期随手笔记碎片',
+    startX: -220,
+    endX: 740,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.35,
+    startY: 2350,
+    midColorLight: '#736599',
+    midColorDark: '#8778B3',
+  },
+  {
+    id: 'sub-meta-early',
+    parentTrackId: 'metacognition',
+    targetTrackId: 'metacognition',
+    kind: 'substream',
+    label: '阅读错觉初次察觉',
+    startX: 120,
+    endX: 1280,
+    exitSide: 1,
+    entrySide: 1,
+    widthShare: 0.28,
+    archY: 215,
+    midColorLight: '#493F67',
+    midColorDark: '#5A4E7E',
+  },
+
+  // =========================================================================
+  // CROSS-TRACK Y-JUNCTION ALLUVIAL BRIDGES (inter-domain weaving)
+  // =========================================================================
   {
     id: 'br-math-to-spanish',
     parentTrackId: 'math-visual',
     targetTrackId: 'spanish-b1',
     kind: 'fork-merge',
     label: '结构坐标迁移',
-    startX: 1220,
-    endX: 2560,
+    startX: 980,
+    endX: 2240,
     exitSide: 1,
     entrySide: -1,
-    widthShare: 0.42,
+    widthShare: 0.39,
     midColorLight: '#605069',
     midColorDark: '#705D7B',
+  },
+  {
+    id: 'br-meta-to-ai-early',
+    parentTrackId: 'metacognition',
+    targetTrackId: 'ai-hci',
+    kind: 'fork-merge',
+    label: '反思触发提问',
+    startX: 880,
+    endX: 1940,
+    exitSide: -1,
+    entrySide: 1,
+    widthShare: 0.33,
+    midColorLight: '#3D5869',
+    midColorDark: '#4B6B7F',
+  },
+  {
+    id: 'br-sp-to-ai',
+    parentTrackId: 'spanish-b1',
+    targetTrackId: 'ai-hci',
+    kind: 'fork-merge',
+    label: '多语语义对齐',
+    startX: 1520,
+    endX: 2620,
+    exitSide: 1,
+    entrySide: -1,
+    widthShare: 0.32,
+    midColorLight: '#635E49',
+    midColorDark: '#756F57',
   },
   {
     id: 'br-ai-to-math',
@@ -575,10 +857,10 @@ const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
     kind: 'fork-merge',
     label: '高维语义空间',
     startX: 1620,
-    endX: 3020,
+    endX: 2980,
     exitSide: -1,
     entrySide: 1,
-    widthShare: 0.34,
+    widthShare: 0.3,
     midColorLight: '#205875',
     midColorDark: '#276B8E',
   },
@@ -588,11 +870,11 @@ const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
     targetTrackId: 'metacognition',
     kind: 'fork-merge',
     label: '时间叙事反思',
-    startX: 2740,
-    endX: 3980,
+    startX: 2920,
+    endX: 4160,
     exitSide: 1,
     entrySide: -1,
-    widthShare: 0.36,
+    widthShare: 0.33,
     midColorLight: '#7A5158',
     midColorDark: '#8E5E67',
   },
@@ -602,11 +884,11 @@ const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
     targetTrackId: 'ai-hci',
     kind: 'fork-merge',
     label: '张力秩序 → 界面边缘',
-    startX: 3340,
-    endX: 4620,
+    startX: 3260,
+    endX: 4580,
     exitSide: 1,
     entrySide: -1,
-    widthShare: 0.38,
+    widthShare: 0.34,
     midColorLight: '#205875',
     midColorDark: '#276B8E',
   },
@@ -616,30 +898,49 @@ const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
     targetTrackId: 'ai-hci',
     kind: 'fork-merge',
     label: '主动提取反哺共思',
-    startX: 3860,
-    endX: 5060,
+    startX: 3920,
+    endX: 5160,
     exitSide: -1,
     entrySide: 1,
-    widthShare: 0.34,
+    widthShare: 0.33,
     midColorLight: '#3D5869',
     midColorDark: '#4B6B7F',
   },
 
-  // Intra-track organic sub-streams (peel flush from river shoulder and rejoin downstream)
+  // =========================================================================
+  // MID & LATE INTRA-TRACK SUB-STREAMS + 2ND-LEVEL FORKS
+  // =========================================================================
   {
     id: 'sub-math-linear',
     parentTrackId: 'math-visual',
     targetTrackId: 'math-visual',
     kind: 'substream',
     label: '线性代数直觉',
-    startX: 1120,
-    endX: 2480,
+    startX: 1620,
+    endX: 3220,
     exitSide: -1,
     entrySide: -1,
-    widthShare: 0.28,
+    widthShare: 0.3,
     midColorLight: '#3A74BC',
     midColorDark: '#4583CF',
-    archY: -225,
+    archY: -255,
+  },
+  // 2nd-level fractal fork peeling straight off `sub-math-linear`!
+  {
+    id: 'subfork-math-eigen',
+    parentTrackId: 'math-visual',
+    targetTrackId: 'math-visual',
+    parentBranchId: 'sub-math-linear',
+    kind: 'sub-fork',
+    label: '特征向量直觉草图',
+    startX: 2260,
+    endX: 3120,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.16,
+    endY: 165,
+    midColorLight: '#4E8BD1',
+    midColorDark: '#5B9BE3',
   },
   {
     id: 'sub-math-abstract',
@@ -647,14 +948,14 @@ const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
     targetTrackId: 'math-visual',
     kind: 'substream',
     label: '色域张力与构图',
-    startX: 2820,
-    endX: 4320,
+    startX: 3420,
+    endX: 5120,
     exitSide: -1,
     entrySide: -1,
-    widthShare: 0.26,
+    widthShare: 0.28,
     midColorLight: '#336AAF',
     midColorDark: '#3E79C2',
-    archY: -215,
+    archY: -225,
   },
   {
     id: 'sub-sp-subjunctive',
@@ -662,14 +963,14 @@ const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
     targetTrackId: 'spanish-b1',
     kind: 'substream',
     label: '陈述 / 虚拟边界',
-    startX: 1180,
-    endX: 2680,
+    startX: 1920,
+    endX: 3640,
     exitSide: 1,
     entrySide: 1,
-    widthShare: 0.26,
+    widthShare: 0.28,
     midColorLight: '#C57551',
     midColorDark: '#D4835E',
-    archY: 220,
+    archY: 225,
   },
   {
     id: 'sub-sp-literature',
@@ -677,14 +978,14 @@ const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
     targetTrackId: 'spanish-b1',
     kind: 'substream',
     label: '《百年孤独》精读',
-    startX: 3320,
-    endX: 5040,
+    startX: 3820,
+    endX: 5480,
     exitSide: 1,
     entrySide: 1,
-    widthShare: 0.26,
+    widthShare: 0.27,
     midColorLight: '#8B452D',
     midColorDark: '#A05237',
-    archY: 215,
+    archY: 220,
   },
   {
     id: 'sub-ai-leap',
@@ -692,14 +993,29 @@ const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
     targetTrackId: 'ai-hci',
     kind: 'substream',
     label: '人类顿悟与模型对齐',
-    startX: 1120,
-    endX: 2740,
+    startX: 1780,
+    endX: 3420,
     exitSide: -1,
     entrySide: -1,
-    widthShare: 0.26,
+    widthShare: 0.28,
     midColorLight: '#3B8A7C',
     midColorDark: '#479C8D',
-    archY: -210,
+    archY: -220,
+  },
+  {
+    id: 'tend-ai-voice',
+    parentTrackId: 'ai-hci',
+    targetTrackId: 'ai-hci',
+    kind: 'tendril',
+    label: '实时语音打断实验',
+    startX: 2220,
+    endX: 3180,
+    exitSide: 1,
+    entrySide: 1,
+    widthShare: 0.23,
+    endY: 2215,
+    midColorLight: '#1E514A',
+    midColorDark: '#27675E',
   },
   {
     id: 'sub-ai-ream',
@@ -707,14 +1023,14 @@ const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
     targetTrackId: 'ai-hci',
     kind: 'substream',
     label: 'Mutual Awareness',
-    startX: 3340,
-    endX: 5080,
+    startX: 3560,
+    endX: 5260,
     exitSide: 1,
     entrySide: 1,
-    widthShare: 0.24,
+    widthShare: 0.26,
     midColorLight: '#1E514A',
     midColorDark: '#26655C',
-    archY: 205,
+    archY: 215,
   },
   {
     id: 'sub-meta-retrieval',
@@ -722,24 +1038,127 @@ const BRANCH_BLUEPRINTS: BranchBlueprint[] = [
     targetTrackId: 'metacognition',
     kind: 'substream',
     label: '关书重写实验',
-    startX: 1520,
-    endX: 3680,
+    startX: 1720,
+    endX: 3840,
     exitSide: 1,
     entrySide: 1,
-    widthShare: 0.25,
+    widthShare: 0.27,
     midColorLight: '#736599',
     midColorDark: '#8577AF',
-    archY: 215,
+    archY: 225,
+  },
+  {
+    id: 'tend-meta-cards',
+    parentTrackId: 'metacognition',
+    targetTrackId: 'metacognition',
+    kind: 'tendril',
+    label: '闪卡密度瓶颈',
+    startX: 2620,
+    endX: 3440,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.21,
+    endY: 2350,
+    midColorLight: '#7D6EA6',
+    midColorDark: '#9281C0',
+  },
+
+  // =========================================================================
+  // OPEN RIGHT-EDGE CONTINUING BRANCHES (living future horizon →)
+  // =========================================================================
+  {
+    id: 'tend-math-topo',
+    parentTrackId: 'math-visual',
+    targetTrackId: 'math-visual',
+    kind: 'tendril',
+    label: '拓扑直觉延展 →',
+    startX: 4860,
+    endX: 6020,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.27,
+    endY: 295,
+    continuesOut: true,
+    midColorLight: '#3B74BC',
+    midColorDark: '#4886D4',
+  },
+  {
+    id: 'tend-sp-writing',
+    parentTrackId: 'spanish-b1',
+    targetTrackId: 'spanish-b1',
+    kind: 'tendril',
+    label: '自由叙事写作 →',
+    startX: 4720,
+    endX: 6020,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.25,
+    endY: 960,
+    continuesOut: true,
+    midColorLight: '#C57551',
+    midColorDark: '#D8835D',
+  },
+  {
+    id: 'tend-ai-calm',
+    parentTrackId: 'ai-hci',
+    targetTrackId: 'ai-hci',
+    kind: 'tendril',
+    label: '静默协作规范 →',
+    startX: 4920,
+    endX: 6020,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.26,
+    endY: 1690,
+    continuesOut: true,
+    midColorLight: '#36877A',
+    midColorDark: '#45A091',
+  },
+  {
+    id: 'tend-meta-slow',
+    parentTrackId: 'metacognition',
+    targetTrackId: 'metacognition',
+    kind: 'tendril',
+    label: '慢问题长期档案 →',
+    startX: 4680,
+    endX: 6020,
+    exitSide: -1,
+    entrySide: -1,
+    widthShare: 0.26,
+    endY: 2375,
+    continuesOut: true,
+    midColorLight: '#736599',
+    midColorDark: '#8778B3',
   },
 ];
 
-function buildBranchSpine(bp: BranchBlueprint, steps = 40): SpineSample[] {
+function buildBranchSpine(
+  bp: BranchBlueprint,
+  builtMap: Map<string, SpineSample[]>,
+  steps = 38
+): SpineSample[] {
   const parent = TRAJECTORY_TRACK_MAP.get(bp.parentTrackId)!;
   const target = TRAJECTORY_TRACK_MAP.get(bp.targetTrackId)!;
-  const y0 = sampleWaypointsY(parent.waypoints, bp.startX);
-  const y1 = sampleWaypointsY(target.waypoints, bp.endX);
-  const samples: SpineSample[] = [];
 
+  let y0: number;
+  let y1: number;
+
+  if (bp.kind === 'tributary') {
+    y0 = bp.startY ?? sampleWaypointsY(parent.waypoints, bp.startX) - 220;
+    y1 = sampleWaypointsY(parent.waypoints, bp.endX);
+  } else if (bp.kind === 'tendril') {
+    y0 = sampleWaypointsY(parent.waypoints, bp.startX);
+    y1 = bp.endY ?? y0 + bp.exitSide * 220;
+  } else if (bp.kind === 'sub-fork' && bp.parentBranchId && builtMap.has(bp.parentBranchId)) {
+    const pSpine = builtMap.get(bp.parentBranchId)!;
+    y0 = interpolateSpine(pSpine, bp.startX).y;
+    y1 = bp.endY ?? y0 + bp.exitSide * 180;
+  } else {
+    y0 = sampleWaypointsY(parent.waypoints, bp.startX);
+    y1 = sampleWaypointsY(target.waypoints, bp.endX);
+  }
+
+  const samples: SpineSample[] = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const x = bp.startX + (bp.endX - bp.startX) * t;
@@ -748,13 +1167,19 @@ function buildBranchSpine(bp: BranchBlueprint, steps = 40): SpineSample[] {
 
     if (bp.kind === 'substream') {
       const baseY = sampleWaypointsY(parent.waypoints, x);
-      const arch = bp.archY ?? -200;
+      const arch = bp.archY ?? -210;
       const sinT = Math.sin(t * Math.PI);
       const shape = sinT * sinT;
       y = baseY + arch * shape;
       dyDt = arch * Math.PI * Math.sin(2 * t * Math.PI);
+    } else if (bp.kind === 'tendril' || bp.kind === 'sub-fork') {
+      // Smooth cubic departure with gentle horizontal settle
+      const eased = 1 - Math.pow(1 - t, 2.2) * (1 + t * 0.45);
+      const clampedEased = Math.min(1, Math.max(0, t * t * (3 - 2 * t) * 0.65 + eased * 0.35));
+      y = y0 + (y1 - y0) * clampedEased;
+      dyDt = (y1 - y0) * (1.25 * (1 - t * 0.65));
     } else {
-      // Smooth cubic ease S-curve (zero slope at both exit & entry for flawless Y-tangency!)
+      // Zero-slope S-curve at both exit & entry for seamless Y-tangency
       const eased = t * t * (3 - 2 * t);
       y = y0 + (y1 - y0) * eased;
       dyDt = (y1 - y0) * (6 * t * (1 - t));
@@ -774,9 +1199,12 @@ function buildBranchSpine(bp: BranchBlueprint, steps = 40): SpineSample[] {
   return samples;
 }
 
+const _builtSpines = new Map<string, SpineSample[]>();
+
 export const TRAJECTORY_BRANCHES: TrajectoryBranchSpec[] = BRANCH_BLUEPRINTS.map((bp) => {
-  const spine = buildBranchSpine(bp, 38);
-  const midSample = spine[Math.floor(spine.length / 2)];
+  const spine = buildBranchSpine(bp, _builtSpines, 38);
+  _builtSpines.set(bp.id, spine);
+  const midSample = spine[Math.floor(spine.length * (bp.kind === 'tendril' || bp.kind === 'sub-fork' ? 0.56 : 0.5))];
   const first = spine[0];
   const last = spine[spine.length - 1];
 
@@ -784,6 +1212,7 @@ export const TRAJECTORY_BRANCHES: TrajectoryBranchSpec[] = BRANCH_BLUEPRINTS.map
     id: bp.id,
     parentTrackId: bp.parentTrackId,
     targetTrackId: bp.targetTrackId,
+    parentBranchId: bp.parentBranchId,
     kind: bp.kind,
     label: bp.label,
     startX: bp.startX,
@@ -791,12 +1220,13 @@ export const TRAJECTORY_BRANCHES: TrajectoryBranchSpec[] = BRANCH_BLUEPRINTS.map
     exitSide: bp.exitSide,
     entrySide: bp.entrySide,
     widthShare: bp.widthShare,
+    continuesOut: bp.continuesOut,
     midColorLight: bp.midColorLight,
     midColorDark: bp.midColorDark,
     spine,
     labelPos: {
       x: Math.round(midSample.x),
-      y: Math.round(midSample.y + (bp.exitSide === 1 && bp.kind === 'substream' ? 28 : -26)),
+      y: Math.round(midSample.y + (bp.exitSide === 1 && bp.kind !== 'fork-merge' ? 28 : -26)),
     },
     gradId: `sankey-grad-${bp.id}`,
     gradCoords: {
@@ -807,6 +1237,10 @@ export const TRAJECTORY_BRANCHES: TrajectoryBranchSpec[] = BRANCH_BLUEPRINTS.map
     },
   };
 });
+
+export const TRAJECTORY_BRANCH_MAP = new Map<string, TrajectoryBranchSpec>(
+  TRAJECTORY_BRANCHES.map((b) => [b.id, b])
+);
 
 // ---------------------------------------------------------------------------
 // Minimalist Short Title Formatter (zero explanation copy on canvas)
@@ -827,7 +1261,7 @@ export function toShortNodeTitle(raw: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Collision-Avoided Horizontal Node Placement
+// Collision-Avoided Horizontal Node Placement (spreads nodes onto branches too!)
 // ---------------------------------------------------------------------------
 
 export function buildTrajectoryNodePlacements(
@@ -852,12 +1286,14 @@ export function buildTrajectoryNodePlacements(
       return (a.x ?? 0) - (b.x ?? 0);
     });
 
-    const trackSubs = TRAJECTORY_BRANCHES.filter(
-      (b) => b.kind === 'substream' && b.parentTrackId === track.id
+    const trackBranches = TRAJECTORY_BRANCHES.filter(
+      (b) =>
+        b.parentTrackId === track.id &&
+        (b.kind === 'substream' || b.kind === 'tributary' || b.kind === 'tendril')
     );
 
-    const startX = 430;
-    const endX = 5370;
+    const startX = 280;
+    const endX = 5480;
     const count = list.length;
 
     let lastAboveX = -9999;
@@ -872,28 +1308,27 @@ export function buildTrajectoryNodePlacements(
       let accentColor = track.matteColor;
       let accentColorDark = track.matteColorDark;
 
-      if (idx % 3 === 1 && !node.isCoreL0) {
-        const sub = trackSubs.find(
-          (sb) => x >= sb.startX + 180 && x <= sb.endX - 180
+      // Distribute non-anchor moments naturally onto nearby substreams, tributaries & tendrils
+      if (idx % 2 === 1 && !node.isCoreL0) {
+        const candidate = trackBranches.find(
+          (sb) => x >= sb.startX + 120 && x <= sb.endX - 140
         );
-        if (sub) {
-          const sample = interpolateSpine(sub.spine, x);
+        if (candidate) {
+          const sample = interpolateSpine(candidate.spine, x);
           y = Math.round(sample.y);
-          branchId = sub.id;
-          accentColor = sub.midColorLight;
-          accentColorDark = sub.midColorDark;
+          branchId = candidate.id;
+          accentColor = candidate.midColorLight;
+          accentColorDark = candidate.midColorDark;
         }
       }
 
-      // Smart alternating side & vertical tier to eliminate overlapping short titles
-      const labelSide: 'above' | 'below' =
-        idx % 2 === 0 ? 'above' : 'below';
+      const labelSide: 'above' | 'below' = idx % 2 === 0 ? 'above' : 'below';
       let labelTier: 0 | 1 = 0;
       if (labelSide === 'above') {
-        if (x - lastAboveX < 340) labelTier = 1;
+        if (x - lastAboveX < 320) labelTier = 1;
         lastAboveX = x;
       } else {
-        if (x - lastBelowX < 340) labelTier = 1;
+        if (x - lastBelowX < 320) labelTier = 1;
         lastBelowX = x;
       }
 
@@ -977,13 +1412,13 @@ function interpolateKnots(
   return knots[knots.length - 1][1];
 }
 
-// Total screen-pixel ribbon thickness across continuous zoom (136px → 2.6px)
+// Total screen-pixel ribbon thickness across continuous zoom (126px → 2.6px)
 const RIBBON_SCREEN_PX_KNOTS: ReadonlyArray<readonly [number, number]> = [
-  [0.14, 136],
-  [0.23, 114],
-  [0.36, 80],
-  [0.58, 44],
-  [0.88, 19],
+  [0.14, 126],
+  [0.23, 102],
+  [0.36, 72],
+  [0.58, 40],
+  [0.88, 18],
   [1.28, 8.5],
   [1.82, 4.2],
   [2.4, 2.6],
@@ -1007,18 +1442,18 @@ export interface SemanticZoomVisuals {
 export function computeSemanticZoomVisuals(zoomRaw: number): SemanticZoomVisuals {
   const z = Math.max(TRAJECTORY_ZOOM_BOUNDS.min, Math.min(TRAJECTORY_ZOOM_BOUNDS.max, zoomRaw));
   const primaryScreenPx = interpolateKnots(z, RIBBON_SCREEN_PX_KNOTS);
-  const primaryHalfWorldW = Math.min(285, (primaryScreenPx * 0.5) / z);
+  const primaryHalfWorldW = Math.min(260, (primaryScreenPx * 0.5) / z);
 
   // Clean cross-fades for horizontal editorial semantic layers
   const opL0 = 1 - smoothstep(0.32, 0.5, z);
   const opL1 = smoothstep(0.35, 0.54, z) * (1 - smoothstep(0.95, 1.32, z));
   const opL2 = smoothstep(0.56, 0.84, z);
 
-  // Cross-track alluvial bridges stay softly luminous even at macro; substreams unfurl smoothly
-  const opForkMerge = 0.82 + smoothstep(0.28, 0.58, z) * 0.16;
-  const opSubstreams = 0.24 + smoothstep(0.28, 0.58, z) * 0.72;
+  // KEY FIX: Substreams, tributaries, and tendrils are unmistakably visible RIGHT AT MACRO OVERVIEW!
+  const opForkMerge = 0.86 + smoothstep(0.28, 0.58, z) * 0.12;
+  const opSubstreams = 0.80 + smoothstep(0.28, 0.58, z) * 0.16;
 
-  // Progressive disclosure of horizontal dot+title nodes (anchor titles arrive first to stay calm)
+  // Progressive disclosure of horizontal dot+title nodes
   const opNodeDot = smoothstep(0.36, 0.62, z);
   const opNodeAnchorTitle = smoothstep(0.48, 0.74, z);
   const opNodeStdTitle = smoothstep(0.76, 1.06, z);

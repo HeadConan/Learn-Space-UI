@@ -12,7 +12,10 @@ import type {
   CanvasThemeTrackId,
 } from '../../data/canvasGraph';
 import {
+  MONTH_SHORT_CODES,
   TRAJECTORY_BRANCHES,
+  TRAJECTORY_BRANCH_MAP,
+  TRAJECTORY_CALENDAR,
   TRAJECTORY_MONTH_TICKS,
   TRAJECTORY_TRACKS,
   TRAJECTORY_TRACK_MAP,
@@ -22,7 +25,9 @@ import {
   buildRibbonPaths,
   buildTrajectoryEdges,
   buildTrajectoryNodePlacements,
+  calendarDateToWorldX,
   computeSemanticZoomVisuals,
+  worldXToCalendarDate,
 } from '../../data/trajectoryTopology';
 import type { AgentTone, ThemeMode } from '../onboarding/LeftRail';
 
@@ -77,6 +82,9 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
+  const rulerCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cursorScreenXRef = useRef<number | null>(null);
+  const pinnedWorldXRef = useRef<{ x: number; color: string } | null>(null);
   const zoomReadoutRef = useRef<HTMLSpanElement | null>(null);
   const flyRafRef = useRef<number | null>(null);
   const inertiaRafRef = useRef<number | null>(null);
@@ -134,63 +142,226 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
 
   useEffect(() => () => stopAnimations(), [stopAnimations]);
 
-  // Direct DOM transform + live variable-width Sankey polygon update (pure 60fps)
-  const applyWorldTransform = useCallback((cam: CameraState) => {
-    cameraRef.current = cam;
-    const el = worldRef.current;
-    const vis = computeSemanticZoomVisuals(cam.zoom);
+  // Draws the permanently viewport-pinned architectural Time Ruler along the top border (DPR-crisp, zero React re-renders)
+  const drawTimeRuler = useCallback(
+    (cam: CameraState) => {
+      const canvas = rulerCanvasRef.current;
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.max(1, viewportSize.width);
+      const cssH = 38;
+      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-    if (el) {
-      const s = el.style;
-      s.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.zoom})`;
-      s.setProperty('--traj-op-l0', vis.opL0.toFixed(3));
-      s.setProperty('--traj-op-l1', vis.opL1.toFixed(3));
-      s.setProperty('--traj-op-l2', vis.opL2.toFixed(3));
-      s.setProperty('--traj-op-fm', vis.opForkMerge.toFixed(3));
-      s.setProperty('--traj-op-sub', vis.opSubstreams.toFixed(3));
-      s.setProperty('--traj-op-dot', vis.opNodeDot.toFixed(3));
-      s.setProperty('--traj-op-anchor-title', vis.opNodeAnchorTitle.toFixed(3));
-      s.setProperty('--traj-op-std-title', vis.opNodeStdTitle.toFixed(3));
-      s.setProperty('--traj-inv-scale', vis.invScale.toFixed(4));
-      s.setProperty('--traj-dot-scale', vis.dotScale.toFixed(3));
-      s.setProperty(
-        '--traj-l1-offset',
-        `${(vis.primaryHalfWorldW * 1.18 + 20 / cam.zoom).toFixed(1)}px`
-      );
-      s.setProperty(
-        '--traj-edge-w',
-        `${Math.max(1.2, Math.min(4.2, 1.9 / cam.zoom)).toFixed(2)}px`
-      );
-    }
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssW, cssH);
 
-    // Morph primary organic Sankey ribbon polygons smoothly to match continuous zoom
-    for (const track of TRAJECTORY_TRACKS) {
-      const paths = buildRibbonPaths(track.spine, vis.primaryHalfWorldW);
-      primaryFillRefs.current[track.id]?.setAttribute('d', paths.fillPath);
-      primaryTopRimRefs.current[track.id]?.setAttribute('d', paths.topRimPath);
-      primaryBotRimRefs.current[track.id]?.setAttribute('d', paths.bottomRimPath);
-    }
+      const { originX, pxPerMonth, startYear, startMonthIndex } = TRAJECTORY_CALENDAR;
+      const pxPerMonthScreen = pxPerMonth * cam.zoom;
+      const leftWorldX = -cam.x / cam.zoom;
+      const rightWorldX = (cssW - cam.x) / cam.zoom;
 
-    // Morph tangent-continuous Y-shaped alluvial junctions & sub-streams
-    for (const branch of TRAJECTORY_BRANCHES) {
-      const pTrack = TRAJECTORY_TRACK_MAP.get(branch.parentTrackId);
-      const tTrack = TRAJECTORY_TRACK_MAP.get(branch.targetTrackId);
-      if (!pTrack || !tTrack) continue;
-      const paths = buildJunctionRibbonPaths(
-        branch,
-        pTrack.spine,
-        tTrack.spine,
-        vis.primaryHalfWorldW
-      );
-      branchFillRefs.current[branch.id]?.setAttribute('d', paths.fillPath);
-      branchTopRimRefs.current[branch.id]?.setAttribute('d', paths.topRimPath);
-      branchBotRimRefs.current[branch.id]?.setAttribute('d', paths.bottomRimPath);
-    }
+      const startMonthFloat = Math.floor((leftWorldX - originX) / pxPerMonth) - 1;
+      const endMonthFloat = Math.ceil((rightWorldX - originX) / pxPerMonth) + 1;
 
-    if (zoomReadoutRef.current) {
-      zoomReadoutRef.current.textContent = `${Math.round(cam.zoom * 100)}%`;
-    }
-  }, []);
+      const majorTickColor = isDark ? 'rgba(243,241,236,0.28)' : 'rgba(24,23,21,0.26)';
+      const minorTickColor = isDark ? 'rgba(243,241,236,0.12)' : 'rgba(24,23,21,0.12)';
+      const microTickColor = isDark ? 'rgba(243,241,236,0.065)' : 'rgba(24,23,21,0.07)';
+      const majorTextColor = isDark ? 'rgba(243,241,236,0.72)' : 'rgba(24,23,21,0.68)';
+      const subTextColor = isDark ? 'rgba(243,241,236,0.40)' : 'rgba(24,23,21,0.42)';
+      const borderColor = isDark ? 'rgba(255,255,255,0.075)' : 'rgba(24,23,21,0.08)';
+
+      // Subtle architectural baseline strictly along the bottom edge of the top ruler
+      const baseGrad = ctx.createLinearGradient(0, 0, cssW, 0);
+      baseGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      baseGrad.addColorStop(0.06, borderColor);
+      baseGrad.addColorStop(0.94, borderColor);
+      baseGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, cssH - 1, cssW, 1);
+
+      ctx.textBaseline = 'top';
+      ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+      for (let mOff = startMonthFloat; mOff <= endMonthFloat; mOff++) {
+        const year = startYear + Math.floor((startMonthIndex + mOff) / 12);
+        const month0 = (((startMonthIndex + mOff) % 12) + 12) % 12;
+        const monthNum = String(month0 + 1).padStart(2, '0');
+        const monthWorldX = calendarDateToWorldX(year, month0, 1);
+        const sx = monthWorldX * cam.zoom + cam.x;
+
+        // Major month tick
+        if (sx >= -120 && sx <= cssW + 120) {
+          ctx.fillStyle = majorTickColor;
+          ctx.fillRect(Math.round(sx) - 0.5, cssH - 13, 1, 12);
+
+          // Avoid label clipping right under the corner controls
+          if (sx >= 14 && sx <= cssW - 14) {
+            ctx.textAlign = 'left';
+            ctx.fillStyle = majorTextColor;
+            const showCode = pxPerMonthScreen >= 150;
+            const label = showCode
+              ? `${year} · ${monthNum} ${MONTH_SHORT_CODES[month0]}`
+              : `${year}.${monthNum}`;
+            ctx.fillText(label, Math.round(sx) + 6, 11);
+          }
+        }
+
+        const daysInMonth = new Date(year, month0 + 1, 0).getDate();
+
+        // Adaptive intermediate sub-ticks: mid-month → 10-day / weekly → daily
+        if (pxPerMonthScreen >= 640) {
+          // Fine daily ticks + weekly date labels
+          for (let d = 2; d <= daysInMonth; d++) {
+            const dx = calendarDateToWorldX(year, month0, d) * cam.zoom + cam.x;
+            if (dx < -40 || dx > cssW + 40) continue;
+            const isWeekAnchor = d === 8 || d === 15 || d === 22 || d === 29;
+            ctx.fillStyle = isWeekAnchor ? minorTickColor : microTickColor;
+            ctx.fillRect(Math.round(dx) - 0.5, cssH - (isWeekAnchor ? 9 : 5), 1, isWeekAnchor ? 8 : 4);
+            if (isWeekAnchor && dx > 20 && dx < cssW - 20) {
+              ctx.textAlign = 'left';
+              ctx.fillStyle = subTextColor;
+              ctx.fillText(`${monthNum}.${String(d).padStart(2, '0')}`, Math.round(dx) + 5, 13);
+            } else if (pxPerMonthScreen >= 1200 && d % 2 === 1 && dx > 16 && dx < cssW - 16) {
+              ctx.textAlign = 'center';
+              ctx.fillStyle = subTextColor;
+              ctx.fillText(String(d).padStart(2, '0'), Math.round(dx), 14);
+            }
+          }
+        } else if (pxPerMonthScreen >= 240) {
+          // 10-day / mid-month ticks with subtle date markers
+          for (const d of [8, 15, 22]) {
+            const dx = calendarDateToWorldX(year, month0, d) * cam.zoom + cam.x;
+            if (dx < -20 || dx > cssW + 20) continue;
+            const isMid = d === 15;
+            ctx.fillStyle = isMid ? minorTickColor : microTickColor;
+            ctx.fillRect(Math.round(dx) - 0.5, cssH - (isMid ? 8 : 5), 1, isMid ? 7 : 4);
+            if (isMid && pxPerMonthScreen >= 310 && dx > 24 && dx < cssW - 24) {
+              ctx.textAlign = 'center';
+              ctx.fillStyle = subTextColor;
+              ctx.fillText(`${monthNum}.15`, Math.round(dx), 13);
+            }
+          }
+        } else {
+          // Macro overview: delicate mid-month hairline ticks
+          const midDx = calendarDateToWorldX(year, month0, 15) * cam.zoom + cam.x;
+          if (midDx >= 0 && midDx <= cssW) {
+            ctx.fillStyle = microTickColor;
+            ctx.fillRect(Math.round(midDx) - 0.5, cssH - 6, 1, 5);
+          }
+        }
+      }
+
+      // Active pinned node date indicator (mineral dot right on the top border ruler)
+      const pinned = pinnedWorldXRef.current;
+      if (pinned) {
+        const px = pinned.x * cam.zoom + cam.x;
+        if (px >= 8 && px <= cssW - 8) {
+          ctx.fillStyle = pinned.color;
+          ctx.fillRect(Math.round(px) - 0.5, cssH - 14, 1.5, 14);
+          ctx.beginPath();
+          ctx.arc(px, cssH - 1, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Subtle real-time cursor hairline & date readout along the top border
+      const cursorSx = cursorScreenXRef.current;
+      if (cursorSx !== null && cursorSx >= 16 && cursorSx <= cssW - 16) {
+        const hoverWorldX = (cursorSx - cam.x) / cam.zoom;
+        const dt = worldXToCalendarDate(hoverWorldX);
+        const dtStr = `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')}`;
+        ctx.fillStyle = isDark ? 'rgba(232,147,115,0.72)' : 'rgba(217,119,87,0.78)';
+        ctx.fillRect(Math.round(cursorSx) - 0.5, cssH - 10, 1, 10);
+
+        const padX = 6;
+        const textW = ctx.measureText(dtStr).width;
+        const pillW = textW + padX * 2;
+        const pillX = Math.max(8, Math.min(cssW - pillW - 8, cursorSx - pillW * 0.5));
+        ctx.fillStyle = isDark ? '#16161B' : '#FAF8F4';
+        ctx.fillRect(pillX, 5, pillW, 18);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isDark ? 'rgba(243,241,236,0.92)' : 'rgba(24,23,21,0.9)';
+        ctx.fillText(dtStr, pillX + pillW * 0.5, 9);
+      }
+
+      ctx.restore();
+    },
+    [isDark, viewportSize.width]
+  );
+
+  // Direct DOM transform + live variable-width Sankey polygon update + pinned ruler sync (pure 60fps)
+  const applyWorldTransform = useCallback(
+    (cam: CameraState) => {
+      cameraRef.current = cam;
+      const el = worldRef.current;
+      const vis = computeSemanticZoomVisuals(cam.zoom);
+
+      if (el) {
+        const s = el.style;
+        s.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.zoom})`;
+        s.setProperty('--traj-op-l0', vis.opL0.toFixed(3));
+        s.setProperty('--traj-op-l1', vis.opL1.toFixed(3));
+        s.setProperty('--traj-op-l2', vis.opL2.toFixed(3));
+        s.setProperty('--traj-op-fm', vis.opForkMerge.toFixed(3));
+        s.setProperty('--traj-op-sub', vis.opSubstreams.toFixed(3));
+        s.setProperty('--traj-op-dot', vis.opNodeDot.toFixed(3));
+        s.setProperty('--traj-op-anchor-title', vis.opNodeAnchorTitle.toFixed(3));
+        s.setProperty('--traj-op-std-title', vis.opNodeStdTitle.toFixed(3));
+        s.setProperty('--traj-inv-scale', vis.invScale.toFixed(4));
+        s.setProperty('--traj-dot-scale', vis.dotScale.toFixed(3));
+        s.setProperty(
+          '--traj-l1-offset',
+          `${(vis.primaryHalfWorldW * 1.18 + 20 / cam.zoom).toFixed(1)}px`
+        );
+        s.setProperty(
+          '--traj-edge-w',
+          `${Math.max(1.2, Math.min(4.2, 1.9 / cam.zoom)).toFixed(2)}px`
+        );
+      }
+
+      // Morph primary organic Sankey ribbon polygons smoothly to match continuous zoom
+      for (const track of TRAJECTORY_TRACKS) {
+        const paths = buildRibbonPaths(track.spine, vis.primaryHalfWorldW);
+        primaryFillRefs.current[track.id]?.setAttribute('d', paths.fillPath);
+        primaryTopRimRefs.current[track.id]?.setAttribute('d', paths.topRimPath);
+        primaryBotRimRefs.current[track.id]?.setAttribute('d', paths.bottomRimPath);
+      }
+
+      // Morph tangent-continuous Y-shaped junctions, tributaries, tendrils & 2nd-level sub-forks
+      for (const branch of TRAJECTORY_BRANCHES) {
+        const pTrack = TRAJECTORY_TRACK_MAP.get(branch.parentTrackId);
+        const tTrack = TRAJECTORY_TRACK_MAP.get(branch.targetTrackId);
+        if (!pTrack || !tTrack) continue;
+        const pBranch = branch.parentBranchId
+          ? TRAJECTORY_BRANCH_MAP.get(branch.parentBranchId)
+          : undefined;
+        const paths = buildJunctionRibbonPaths(
+          branch,
+          pTrack.spine,
+          tTrack.spine,
+          vis.primaryHalfWorldW,
+          pBranch?.spine,
+          pBranch?.widthShare
+        );
+        branchFillRefs.current[branch.id]?.setAttribute('d', paths.fillPath);
+        branchTopRimRefs.current[branch.id]?.setAttribute('d', paths.topRimPath);
+        branchBotRimRefs.current[branch.id]?.setAttribute('d', paths.bottomRimPath);
+      }
+
+      if (zoomReadoutRef.current) {
+        zoomReadoutRef.current.textContent = `${Math.round(cam.zoom * 100)}%`;
+      }
+
+      drawTimeRuler(cam);
+    },
+    [drawTimeRuler]
+  );
 
   useEffect(() => {
     applyWorldTransform(camera);
@@ -303,17 +474,19 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
 
   const computeOverviewCamera = useCallback(
     (vp: { width: number; height: number }): CameraState => {
+      const topClear = 48; // clear fixed 38px top border Time Ruler
+      const bottomClear = 78; // clear centered Voice Workspace dock
       const fitZoom = clamp(
         Math.min(
-          (vp.width - 24) / TRAJECTORY_WORLD.width,
-          (vp.height - 118) / TRAJECTORY_WORLD.height
+          (vp.width - 16) / TRAJECTORY_WORLD.width,
+          (vp.height - topClear - bottomClear) / TRAJECTORY_WORLD.height
         ),
         TRAJECTORY_ZOOM_BOUNDS.min,
         0.34
       );
       return {
         x: (vp.width - TRAJECTORY_WORLD.width * fitZoom) * 0.5,
-        y: (vp.height - TRAJECTORY_WORLD.height * fitZoom) * 0.5 - 16,
+        y: topClear + (vp.height - topClear - bottomClear - TRAJECTORY_WORLD.height * fitZoom) * 0.5,
         zoom: fitZoom,
       };
     },
@@ -375,12 +548,17 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
     TRAJECTORY_BRANCHES.forEach((b) => {
       const pTrack = TRAJECTORY_TRACK_MAP.get(b.parentTrackId);
       const tTrack = TRAJECTORY_TRACK_MAP.get(b.targetTrackId);
+      const pBranch = b.parentBranchId
+        ? TRAJECTORY_BRANCH_MAP.get(b.parentBranchId)
+        : undefined;
       if (pTrack && tTrack) {
         out[b.id] = buildJunctionRibbonPaths(
           b,
           pTrack.spine,
           tTrack.spine,
-          initialVisuals.primaryHalfWorldW
+          initialVisuals.primaryHalfWorldW,
+          pBranch?.spine,
+          pBranch?.widthShare
         );
       }
     });
@@ -579,8 +757,16 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = viewportRef.current?.getBoundingClientRect();
+    if (rect) {
+      cursorScreenXRef.current = e.clientX - rect.left;
+    }
+
     const drag = dragStateRef.current;
-    if (!drag) return;
+    if (!drag) {
+      drawTimeRuler(cameraRef.current);
+      return;
+    }
 
     const now = performance.now();
     const dt = Math.max(8, now - drag.lastTime);
@@ -597,6 +783,11 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
     applyWorldTransform(
       clampCamera({ ...cameraRef.current, x: drag.camX + dx, y: drag.camY + dy })
     );
+  };
+
+  const handlePointerLeave = () => {
+    cursorScreenXRef.current = null;
+    drawTimeRuler(cameraRef.current);
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -651,6 +842,20 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
   );
 
   const selectedPlacement = selectedNodeId ? placementMap.get(selectedNodeId) : undefined;
+  const hoveredPlacement = hoveredNodeId ? placementMap.get(hoveredNodeId) : undefined;
+
+  // Keep the pinned top-border ruler indicator synced with selected/hovered node
+  useEffect(() => {
+    const active = selectedPlacement || hoveredPlacement;
+    pinnedWorldXRef.current = active
+      ? {
+          x: active.x,
+          color: isDark ? active.accentColorDark : active.accentColor,
+        }
+      : null;
+    drawTimeRuler(cameraRef.current);
+  }, [drawTimeRuler, hoveredPlacement, isDark, selectedPlacement]);
+
   const activeTrackSwatch =
     trackFilter === 'all'
       ? null
@@ -690,6 +895,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onPointerLeave={handlePointerLeave}
         onDoubleClick={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest('[data-traj-interactive="true"]')) return;
@@ -746,7 +952,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                 );
               })}
 
-              {/* Directional userSpaceOnUse gradients for seamless Y-junction forks & merges (shoulder-tone matched!) */}
+              {/* Directional userSpaceOnUse gradients for seamless Y-junctions, tributaries, tendrils & sub-forks */}
               {TRAJECTORY_BRANCHES.map((branch) => {
                 const startTrack = TRAJECTORY_TRACK_MAP.get(branch.parentTrackId);
                 const endTrack = TRAJECTORY_TRACK_MAP.get(branch.targetTrackId);
@@ -777,7 +983,27 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                     x2={branch.gradCoords.x2}
                     y2={branch.gradCoords.y2}
                   >
-                    {branch.kind === 'substream' ? (
+                    {branch.kind === 'tributary' ? (
+                      <>
+                        <stop offset="0%" stopColor={cMid} stopOpacity="0.62" />
+                        <stop offset="32%" stopColor={cMid} stopOpacity="0.96" />
+                        <stop offset="100%" stopColor={cEnd} stopOpacity="1" />
+                      </>
+                    ) : branch.kind === 'tendril' || branch.kind === 'sub-fork' ? (
+                      branch.continuesOut ? (
+                        <>
+                          <stop offset="0%" stopColor={cStart} stopOpacity="1" />
+                          <stop offset="28%" stopColor={cMid} stopOpacity="0.95" />
+                          <stop offset="100%" stopColor={cMid} stopOpacity="0.82" />
+                        </>
+                      ) : (
+                        <>
+                          <stop offset="0%" stopColor={cStart} stopOpacity="0.98" />
+                          <stop offset="35%" stopColor={cMid} stopOpacity="0.84" />
+                          <stop offset="100%" stopColor={cMid} stopOpacity="0.16" />
+                        </>
+                      )
+                    ) : branch.kind === 'substream' ? (
                       <>
                         <stop offset="0%" stopColor={cStart} />
                         <stop offset="22%" stopColor={cMid} />
@@ -852,12 +1078,12 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
               ))}
             </g>
 
-            {/* Layer 1: Intra-track Organic Sub-Streams (peel flush from parent shoulders) */}
+            {/* Layer 1: Intra-track Sub-Streams, Early Tributaries, Exploring Tendrils & 2nd-Level Sub-Forks */}
             <g
               className="pointer-events-none"
-              style={{ opacity: 'var(--traj-op-sub, 0.24)' }}
+              style={{ opacity: 'var(--traj-op-sub, 0.84)' }}
             >
-              {TRAJECTORY_BRANCHES.filter((b) => b.kind === 'substream').map((branch) => {
+              {TRAJECTORY_BRANCHES.filter((b) => b.kind !== 'fork-merge').map((branch) => {
                 const trackMuted = trackFilter !== 'all' && trackFilter !== branch.parentTrackId;
                 const lineageDimmed =
                   lineage.active &&
@@ -865,6 +1091,9 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                   !lineage.trackIds.has(branch.parentTrackId);
                 const opacity = trackMuted ? 0.08 : lineageDimmed ? 0.13 : 0.94;
                 const init = initialBranchPaths[branch.id];
+                const isSoftTip =
+                  (branch.kind === 'tendril' || branch.kind === 'sub-fork') &&
+                  !branch.continuesOut;
                 return (
                   <g
                     key={`sub-${branch.id}`}
@@ -884,7 +1113,8 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                       d={init?.topRimPath || ''}
                       fill="none"
                       stroke={topRimColor}
-                      strokeWidth={0.9}
+                      strokeOpacity={isSoftTip ? 0.45 : 0.88}
+                      strokeWidth={0.85}
                       vectorEffect="non-scaling-stroke"
                     />
                     <path
@@ -894,7 +1124,8 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
                       d={init?.bottomRimPath || ''}
                       fill="none"
                       stroke={botRimColor}
-                      strokeWidth={0.9}
+                      strokeOpacity={isSoftTip ? 0.42 : 0.85}
+                      strokeWidth={0.85}
                       vectorEffect="non-scaling-stroke"
                     />
                   </g>
@@ -1032,24 +1263,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
             )}
           </svg>
 
-          {/* Horizontal Month Tick Anchors (crisp Retina monospace, zero SVG distortion) */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-            {TRAJECTORY_MONTH_TICKS.map((tick) => (
-              <div
-                key={`tk-${tick.code}`}
-                style={{
-                  left: tick.x,
-                  top: 36,
-                  transform: 'translate(-50%, 0) scale(var(--traj-inv-scale, 1))',
-                  transformOrigin: 'top center',
-                  color: mutedInkHex,
-                }}
-                className="absolute font-mono-tabular text-[11px] tracking-[0.16em] whitespace-nowrap"
-              >
-                {tick.label}
-              </div>
-            ))}
-          </div>
+          {/* In-world month labels intentionally removed — time ruler is permanently pinned to the viewport top border! */}
 
           {/* Layer 5: L0 Horizontal Monumental Inverted Serif Titles (razor-sharp HTML glyphs!) */}
           <div
@@ -1322,13 +1536,31 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
           </div>
         </div>
 
+        {/* Permanently Viewport-Pinned Top Frame Time Ruler (synced live to camera pan & zoom!) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 right-0 h-[38px] z-20"
+          style={{
+            background: isDark
+              ? 'linear-gradient(180deg, rgba(7,7,9,0.92) 0%, rgba(7,7,9,0.72) 68%, rgba(7,7,9,0) 100%)'
+              : 'linear-gradient(180deg, rgba(244,242,236,0.94) 0%, rgba(244,242,236,0.74) 68%, rgba(244,242,236,0) 100%)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+          }}
+        >
+          <canvas
+            ref={rulerCanvasRef}
+            className="block w-full h-full"
+          />
+        </div>
+
         {/* Bottom-Left: Ultra-Minimal Single Filter Trigger Icon (replaces bulky 5-pill bar!) */}
         <div
           data-traj-interactive="true"
           className="absolute bottom-5 left-5 z-20 flex flex-col items-start gap-2"
         >
           {filterOpen && (
-            <div className="w-[180px] rounded-xl py-1.5 border border-[#181715]/10 dark:border-white/[0.1] bg-[#FAF8F4]/94 dark:bg-[#111115]/94 backdrop-blur-xl shadow-[0_14px_38px_-14px_rgba(0,0,0,0.28)]">
+            <div className="w-[180px] rounded-xl py-1.5 sidebar-optical-menu">
               <button
                 type="button"
                 onClick={() => {
@@ -1380,7 +1612,7 @@ export const CanvasView: React.FC<CanvasViewProps> = ({
             aria-label="筛选流域"
             title="筛选流域"
             aria-expanded={filterOpen}
-            className="relative w-9 h-9 rounded-full flex items-center justify-center border border-[#181715]/10 dark:border-white/[0.1] bg-[#FAF8F4]/78 dark:bg-[#101014]/72 backdrop-blur-xl text-stone-600 dark:text-zinc-300 hover:text-[#181715] dark:hover:text-white transition-colors cursor-pointer"
+            className="relative w-9 h-9 rounded-full flex items-center justify-center canvas-optical-chip text-stone-600 dark:text-zinc-300 hover:text-[#181715] dark:hover:text-white transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             {activeTrackSwatch && (

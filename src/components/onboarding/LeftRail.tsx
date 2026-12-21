@@ -145,7 +145,7 @@ const FloatingTip: React.FC<FloatingTipProps> = ({ visible, label, shortcut }) =
           {label}
         </span>
         {shortcut && (
-          <kbd className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded-md bg-stone-900/[0.06] dark:bg-white/[0.08] text-stone-500 dark:text-white/55 border border-stone-900/[0.06] dark:border-white/[0.08]">
+          <kbd className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded-md bg-stone-900/[0.05] dark:bg-white/[0.07] text-stone-500 dark:text-white/55">
             {shortcut}
           </kbd>
         )}
@@ -395,13 +395,13 @@ export const LeftRail: React.FC<LeftRailProps> = ({
           aria-label="拖拽调整侧栏宽度，双击切换展开与收起"
           onPointerDown={handleResizePointerDown}
           onDoubleClick={toggleCollapsed}
-          className="group absolute -right-2 top-5 bottom-5 w-3 cursor-col-resize z-30 flex items-center justify-center touch-none"
+          className="group absolute -right-2 top-6 bottom-6 w-3 cursor-col-resize z-30 flex items-center justify-center touch-none"
         >
           <span
-            className={`w-[2px] rounded-full transition-all duration-200 ${
+            className={`w-[1.5px] rounded-full transition-all duration-200 ${
               isResizing
-                ? 'h-20 bg-[#D97757]/80 dark:bg-[#E89373]/85 shadow-[0_0_10px_rgba(232,147,115,0.55)]'
-                : 'h-9 bg-transparent group-hover:bg-stone-900/20 dark:group-hover:bg-white/25 group-hover:h-14'
+                ? 'h-20 bg-gradient-to-b from-transparent via-[#E89373]/85 to-transparent shadow-[0_0_8px_rgba(232,147,115,0.45)]'
+                : 'h-10 bg-transparent group-hover:bg-gradient-to-b group-hover:from-transparent group-hover:via-stone-900/20 group-hover:to-transparent dark:group-hover:via-white/25 group-hover:h-16'
             }`}
           />
         </div>
@@ -482,7 +482,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
               className={`h-9 rounded-xl flex items-center transition-colors cursor-pointer ${
                 collapsed
                   ? 'w-9 mx-auto justify-center text-stone-600 dark:text-zinc-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-900/[0.06] dark:hover:bg-white/[0.08]'
-                  : 'w-full px-2.5 justify-between gap-2 bg-stone-900/[0.04] dark:bg-white/[0.045] hover:bg-stone-900/[0.07] dark:hover:bg-white/[0.075] border border-stone-900/[0.07] dark:border-white/[0.07] text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-100'
+                  : 'w-full px-2.5 justify-between gap-2 bg-stone-900/[0.035] dark:bg-white/[0.035] hover:bg-stone-900/[0.06] dark:hover:bg-white/[0.06] ring-1 ring-inset ring-stone-900/[0.05] dark:ring-white/[0.055] text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-100'
               }`}
             >
               <span className="flex items-center gap-2 min-w-0">
@@ -492,7 +492,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
                 )}
               </span>
               {!collapsed && (
-                <kbd className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded-md bg-white/75 dark:bg-white/[0.07] text-stone-500 dark:text-white/45 border border-stone-900/[0.06] dark:border-white/[0.08] shrink-0">
+                <kbd className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded-md bg-white/70 dark:bg-white/[0.06] text-stone-500 dark:text-white/45 shrink-0">
                   ⌘K
                 </kbd>
               )}
@@ -504,7 +504,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
             />
           </div>
 
-          <div className="my-1 mx-2 h-px bg-gradient-to-r from-transparent via-stone-900/12 dark:via-white/[0.1] to-transparent" />
+          <div className="my-1 mx-2.5 h-px bg-gradient-to-r from-transparent via-stone-900/[0.09] dark:via-white/[0.07] to-transparent" />
 
           {/* Section Caption (expanded only) */}
           {!collapsed && (
@@ -595,7 +595,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
             })}
           </div>
 
-          <div className="my-1 mx-2 h-px bg-gradient-to-r from-transparent via-stone-900/12 dark:via-white/[0.1] to-transparent" />
+          <div className="my-1 mx-2.5 h-px bg-gradient-to-r from-transparent via-stone-900/[0.09] dark:via-white/[0.07] to-transparent" />
 
           {/* Quick Workbench Section */}
           {!collapsed && (
@@ -704,7 +704,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({
 
         {/* Bottom Avatar & Cascading Submenu */}
         <div ref={avatarContainerRef} className="relative px-2 flex flex-col">
-          <div className="mb-2 mx-2 h-px bg-gradient-to-r from-transparent via-stone-900/10 dark:via-white/[0.09] to-transparent" />
+          <div className="mb-2 mx-2.5 h-px bg-gradient-to-r from-transparent via-stone-900/[0.085] dark:via-white/[0.065] to-transparent" />
 
           <div
             className="relative"
